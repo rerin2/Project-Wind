@@ -7,6 +7,7 @@
 
 #include "wind/content/json_reader.hpp"
 #include "wind/save/save_fields.hpp"
+#include "wind/progression/hero_name.hpp"
 #include "wind/progression/rune_wallet.hpp"
 
 #include <algorithm>
@@ -58,6 +59,14 @@ void read_hero(JsonReader& root, SaveData& data) {
         return;
     }
     JsonReader hero(*object, root.file(), "hero", root.errors());
+    // 이름: 바이트 상한(12글자 × 4바이트)으로 먼저 거르고, 글자 규칙은 이름 규칙 함수로 (17a)
+    if (auto name = hero.string("name", progression::kMaxHeroNameChars * 4)) {
+        if (progression::is_valid_hero_name(*name)) {
+            data.hero_name = std::move(*name);
+        } else {
+            hero.error(hero.field_path("name"), "expected a name of 1-12 printable characters without edge spaces");
+        }
+    }
     read_stats(hero, data);
     data.runes = hero.integer("runes", 0, progression::RuneWallet::kMax).value_or(0);
     data.hp = static_cast<int>(hero.integer("hp", 0, kMaxVital).value_or(0));

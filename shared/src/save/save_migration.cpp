@@ -5,6 +5,7 @@
 
 #include "wind/save/save_migration.hpp"
 
+#include "wind/progression/hero_name.hpp"
 #include "wind/save/save_data.hpp"
 
 #include <array>
@@ -12,8 +13,18 @@
 namespace wind::save {
 namespace {
 
-// 진짜 단계 표 (버전 1에는 아직 없어요). 예: [0] = 1 → 2
-const std::array<MigrationStep, 0> kSteps{};
+// 1 → 2 (17a): 주인공 이름 칸이 생겼어요. 옛 저장에는 이름이 없어서 기본 이름 "나비"를 넣어요.
+// "hero"가 묶음이 아니면 고치지 않고 그대로 둬요(읽기 검사가 손상으로 알려 줘요).
+bool add_hero_name(nlohmann::json& doc, content::ErrorList&, const std::string&) {
+    auto hero = doc.find("hero");
+    if (hero != doc.end() && hero->is_object() && !hero->contains("name")) {
+        (*hero)["name"] = std::string(progression::kDefaultHeroName);
+    }
+    return true;
+}
+
+// 진짜 단계 표: [0] = 1 → 2
+const std::array<MigrationStep, 1> kSteps{add_hero_name};
 
 // 지금 버전 = 1 + 단계 수 (표와 상수가 어긋나면 빌드가 멈춰요)
 static_assert(kSaveSchemaVersion == 1 + static_cast<std::int64_t>(std::tuple_size_v<decltype(kSteps)>),

@@ -53,6 +53,12 @@ struct ClientOptions {
         std::uint64_t to = 0;
     };
     std::vector<KeyHold> holds;
+    // 시험용: 정해진 장에서 글자를 입력해요 (이름 입력 화면 확인, 17a). 예: --type 바람@120
+    struct TypedText {
+        std::string text;  // UTF-8, 1~64바이트
+        std::uint64_t frame = 0;
+    };
+    std::vector<TypedText> typed;
     // 시작 시각 (0~24). 비어 있으면 아침 9시.
     std::optional<float> start_hour;
     std::int64_t start_runes = 0;  // 시험용 시작 룬 (--runes, 13c)
@@ -71,6 +77,9 @@ struct ClientOptions {
     int save_slot = 1;
     std::filesystem::path save_dir;
     bool new_game = false;
+    // 타이틀 건너뛰기 (17a, 개발자와 정함): --new-game은 바로 새 게임, --continue는 바로 이어하기 (--slot 슬롯).
+    // 둘 다 없으면 타이틀부터 시작해요
+    bool continue_game = false;
 };
 
 // 시험용 시작 옵션이 하나라도 있나요? (저장을 불러오면 무시하고 경고해요, 16b)

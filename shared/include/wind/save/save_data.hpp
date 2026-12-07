@@ -23,7 +23,7 @@
 namespace wind::save {
 
 // 지금 저장 형식 버전 (바꾸면 save_migration.cpp에 변환 단계를 하나 더해요)
-inline constexpr std::int64_t kSaveSchemaVersion = 1;
+inline constexpr std::int64_t kSaveSchemaVersion = 2;  // 2: 주인공 이름 (17a)
 
 // 파일의 "equipment" 칸 이름. EquipSlot 순서와 같아요 (Weapon, Head, Body, Accessory)
 inline constexpr std::array<std::string_view, items::kEquipSlotCount> kEquipSlotKeys{"weapon", "head", "body",
@@ -82,7 +82,8 @@ struct SaveData {
     double play_time_seconds = 0.0;    // 플레이 시간
 
     // 주인공
-    progression::Stats stats;                       // 원본 능력치 다섯 개
+    std::string hero_name;                          // 이름 (1~12글자, 명세 8.1, 버전 2부터)
+    progression::Stats stats;                    // 원본 능력치 다섯 개
     std::int64_t runes = 0;                         // 지갑의 룬
     int hp = 0;                                     // 지금 HP
     float mp = 0.0f;                                // 지금 MP (스태미나는 저장 안 함)

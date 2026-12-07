@@ -139,7 +139,7 @@ void PauseMenuView::draw_system(const MenuPage& page, game::SystemItem focused) 
     // 저장 안내 (명세 13.1 "저장 안내"): 저장은 쿠션에서만 해요 (명세 12.3)
     ui_line(page.painter, {page.box.x, y, page.box.w, line_h}, "저장은 캣닢 쿠션에서 해요", theme.text_dim, page.alpha,
             engine::TextAlign::Center);
-    ui_line(page.painter, {page.box.x, y + line_h, page.box.w, line_h}, "설정 · 타이틀은 준비 중이에요", theme.text_dim,
+    ui_line(page.painter, {page.box.x, y + line_h, page.box.w, line_h}, "타이틀로는 저장하지 않아요", theme.text_dim,
             page.alpha, engine::TextAlign::Center);
 }
 

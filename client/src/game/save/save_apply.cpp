@@ -95,6 +95,7 @@ bool apply_save(const save::SaveData& data, SaveSources& sources, const items::I
     sources.progress = std::move(*progress);
     sources.loot = rebuild_loot(data);
     sources.clock.set(data.clock.day, data.clock.hour);
+    sources.hero_name = data.hero_name;  // 이름 (17a)
     return true;
 }
 

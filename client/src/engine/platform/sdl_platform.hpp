@@ -51,6 +51,9 @@ public:
     [[nodiscard]] Renderer& renderer() { return *renderer_; }
     // 글자 그리는 화가를 빌려줘요 (SDL_ttf).
     [[nodiscard]] TextRenderer& text() { return *text_; }
+    // 글자 입력(한글 입력기 포함)을 켜고 꺼요 (이름 입력 화면, 17a).
+    // 켜 있는 동안 InputState의 typed_text·composition이 채워져요. 같은 값이면 아무것도 안 해요
+    void set_text_input(bool on);
 
     // 사용자 자료 폴더 (Windows: %APPDATA%\ProjectWIND). 스크린샷·저장·설정을 여기에 둬요.
     // 알 수 없으면 빈 경로를 돌려주고 이유를 기록해요.
@@ -64,6 +67,7 @@ private:
     std::unique_ptr<Renderer> renderer_;    // 우리 엔진의 화가 (SDL 붓을 빌려 씀)
     std::unique_ptr<TextRenderer> text_;    // 글자 화가 (같은 SDL 붓을 빌려 씀)
     bool ttf_started_ = false;              // SDL_ttf를 시작했나 (끝낼 때 TTF_Quit)
+    bool text_input_ = false;               // 글자 입력이 켜져 있나 (17a)
 };
 
 }  // namespace wind::engine

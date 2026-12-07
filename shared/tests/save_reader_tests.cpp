@@ -65,6 +65,19 @@ TEST(SaveReader, RejectsWrongSchemaVersion) {
     expect_rejected(doc, "schema_version");
 }
 
+TEST(SaveReader, RejectsMissingOrBadHeroName) {
+    // 버전 2부터 이름은 꼭 있어야 하고, 이름 규칙(1~12글자, 제어 문자·앞뒤 공백 없음)을 지켜야 해요 (17a)
+    for (const json& bad : {json(nullptr), json(""), json(" 나비"), json("a\nb"), json("가나다라마바사아자차카타파"),
+                            json(42)}) {
+        auto doc = save_to_json(sample_save());
+        doc["hero"]["name"] = bad;
+        expect_rejected(doc, "hero.name");
+    }
+    auto doc = save_to_json(sample_save());
+    doc["hero"].erase("name");
+    expect_rejected(doc, "hero.name");
+}
+
 TEST(SaveReader, RejectsStatsOutsideRange) {
     auto doc = save_to_json(sample_save());
     doc["hero"]["stats"]["strength"] = 61;

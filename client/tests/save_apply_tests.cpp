@@ -34,8 +34,9 @@ struct World {
     wind::items::QuickSlots quick;
     wind::game::LootStore loot;
     wind::game::GameClock clock{9.0f, 60.0f};
+    std::string hero_name{"나비"};
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name}; }
 };
 
 const wind::game::HeroPlace kHere{"maps/test_meadow.json", {208.0f, 408.0f}, 77, 31.5f};
@@ -61,6 +62,7 @@ void play_a_while(World& w) {
     w.quick.assign(1, "hp_potion", w.catalog);
     w.loot.on("maps/test_cave.json").drop({"slime_jelly", 2}, {10.0f, 10.0f}, {64.0f, 96.0f});
     w.clock.skip_hours(30.0f);
+    w.hero_name = "바람 고양이";  // 새 게임에서 지은 이름 (17a)
 }
 
 TEST(SaveApply, CaptureThenApplyRestoresEverything) {
@@ -75,6 +77,7 @@ TEST(SaveApply, CaptureThenApplyRestoresEverything) {
     // 몇 가지는 직접 확인해요
     EXPECT_EQ(after.progress.level(), before.progress.level());
     EXPECT_EQ(after.progress.runes(), before.progress.runes());
+    EXPECT_EQ(after.hero_name, "바람 고양이");
     EXPECT_EQ(after.progress.last_cushion()->id, "meadow_cushion");
     EXPECT_EQ(after.progress.trace()->amount, before.progress.trace()->amount);
     EXPECT_EQ(after.progress.spells().selected(3), "moon_blade");

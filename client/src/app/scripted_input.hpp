@@ -31,4 +31,8 @@ void apply_scripted_presses(const std::vector<ClientOptions::KeyPress>& presses,
 void apply_scripted_holds(const std::vector<ClientOptions::KeyHold>& holds, std::uint64_t frame,
                           engine::InputState& input);
 
+// frame번째 장: 그 장에 입력하기로 한 글자를 넣어요 (--type, 이름 입력 확인, 17a)
+void apply_scripted_text(const std::vector<ClientOptions::TypedText>& typed, std::uint64_t frame,
+                         engine::InputState& input);
+
 }  // namespace wind::client

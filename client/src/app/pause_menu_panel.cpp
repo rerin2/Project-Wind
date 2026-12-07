@@ -39,19 +39,19 @@ PauseMenuPanel::PauseMenuPanel(ItemSetup& items, const game::HeroProgress& progr
     view_.set_bag_info(&items_.weapons, &progress_, &items_.quick);  // 무기 무게 줄(15a), 단축 칸 번호(15f)
 }
 
-bool PauseMenuPanel::handle_input(const engine::InputState& input, const game::InputBindings& bindings,
+PauseExit PauseMenuPanel::handle_input(const engine::InputState& input, const game::InputBindings& bindings,
                                   game::FieldState& field, bool can_open) {
     if (menu_.is_open()) return handle_open(input, bindings, field);
-    if (!can_open) return false;
+    if (!can_open) return PauseExit::None;
     if (bindings.pressed(game::Action::ToggleBag, input)) {
         menu_.open(game::MenuTab::Bag);  // I: 바로 가방 탭으로
     } else if (bindings.pressed(game::Action::Menu, input)) {
         menu_.open();  // Esc / Tab: 마지막으로 보던 탭으로 (이번 장의 Tab은 탭을 넘기지 않아요)
     }
-    return false;
+    return PauseExit::None;
 }
 
-bool PauseMenuPanel::handle_open(const engine::InputState& input, const game::InputBindings& bindings,
+PauseExit PauseMenuPanel::handle_open(const engine::InputState& input, const game::InputBindings& bindings,
                                  game::FieldState& field) {
     if (bindings.pressed(game::Action::ToggleBag, input)) {  // I: 가방 탭이면 닫고, 아니면 가방 탭으로
         if (menu_.tab() == game::MenuTab::Bag) {
@@ -59,14 +59,18 @@ bool PauseMenuPanel::handle_open(const engine::InputState& input, const game::In
         } else {
             menu_.open(game::MenuTab::Bag);
         }
-        return false;
+        return PauseExit::None;
     }
     register_quick_slots(input, bindings);  // 가방 탭에서 1~4: 커서 아이템을 단축 칸에 (15f)
     const std::size_t spell_rows = progress_.spells().learned().size();
     for (const auto& [action, menu_input] : kKeys) {
         if (!menu_.is_open() || !bindings.pressed(action, input)) continue;  // 한 장에 여러 키도 차례로
         const auto command = menu_.handle(menu_input, items_.bag, items_.catalog, items::kEquipSlotCount, spell_rows);
-        if (command.kind == game::PauseCommand::Kind::Quit) return true;  // 게임 끄기
+        if (command.kind == game::PauseCommand::Kind::Quit) return PauseExit::Quit;  // 게임 끄기
+        if (command.kind == game::PauseCommand::Kind::ToTitle) {  // 타이틀로 (17a): 메뉴를 닫고 알려요
+            menu_.close();
+            return PauseExit::ToTitle;
+        }
         if (command.kind != game::PauseCommand::Kind::Bag) continue;
         switch (command.bag.kind) {
             case game::BagCommand::Kind::Drop: field.request_put_down(command.bag.slot); break;  // 다음 박자에 내려놓기
@@ -83,7 +87,7 @@ bool PauseMenuPanel::handle_open(const engine::InputState& input, const game::In
             case game::BagCommand::Kind::None: break;
         }
     }
-    return false;
+    return PauseExit::None;
 }
 
 // 가방 탭에서 작은 메뉴가 닫혀 있을 때만 (명세 15단계 메모: 아이템에 커서를 두고 1~4).

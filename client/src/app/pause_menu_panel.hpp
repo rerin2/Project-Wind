@@ -15,6 +15,8 @@
 #include "game/input/input_bindings.hpp"
 #include "game/ui/pause_menu.hpp"
 
+#include <cstdint>
+
 namespace wind::engine {
 class UiPainter;
 }
@@ -27,6 +29,9 @@ namespace wind::client {
 
 struct ItemSetup;
 
+// 일시정지 메뉴에서 게임 루프를 떠나라는 요청 (15e 게임 끄기, 17a 타이틀로)
+enum class PauseExit : std::uint8_t { None, Quit, ToTitle };
+
 class PauseMenuPanel {
 public:
     // items: 가방·도감·장비·무기·마술 선반, progress: 능력치·마술 공책
@@ -35,8 +40,8 @@ public:
                    engine::TextureHandle spell_icons);
 
     // 키 확인 (필드 입력보다 먼저). can_open: 지금 메뉴를 열 수 있나.
-    // "게임 끄기"를 골랐으면 true
-    bool handle_input(const engine::InputState& input, const game::InputBindings& bindings,
+    // 시스템 탭에서 "게임 끄기"·"타이틀로"를 골랐으면 그것 (17a)
+    PauseExit handle_input(const engine::InputState& input, const game::InputBindings& bindings,
                       game::FieldState& field, bool can_open);
     [[nodiscard]] bool is_open() const { return menu_.is_open(); }
     // 메뉴가 게임 입력을 막고 있나요? (명세 13.3)
@@ -47,7 +52,7 @@ public:
 
 private:
     // 열려 있을 때 키 하나씩 메뉴에 넘기고, 가방 명령을 필드에 요청해요
-    bool handle_open(const engine::InputState& input, const game::InputBindings& bindings, game::FieldState& field);
+    PauseExit handle_open(const engine::InputState& input, const game::InputBindings& bindings, game::FieldState& field);
     // 가방 탭에서 1~4: 커서 아이템을 단축 칸에 등록·풀기 (15f)
     void register_quick_slots(const engine::InputState& input, const game::InputBindings& bindings);
 

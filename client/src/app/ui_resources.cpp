@@ -44,6 +44,7 @@ UiResources load_ui_resources(engine::ResourceManager& resources, engine::TextRe
     }
     load_font(text, engine::FontStyle::Regular, ui.theme.regular, resources.content_root());
     load_font(text, engine::FontStyle::Bold, ui.theme.bold, resources.content_root());
+    if (!ui.theme.title.file.empty()) load_font(text, engine::FontStyle::Title, ui.theme.title, resources.content_root());
     if (!ui.theme.image.empty()) {
         ui.frames = resources.texture(ui.theme.image);
     }

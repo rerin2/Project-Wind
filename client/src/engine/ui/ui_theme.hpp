@@ -27,6 +27,7 @@ struct UiTheme {
     std::string image;  // 테두리 그림 판 (콘텐츠 폴더 기준)
     UiFont regular;
     UiFont bold;
+    UiFont title;            // 큰 글꼴 (타이틀 로고, 17a). 비어 있으면 안 읽어요
     UiFrame panel;           // 창
     UiFrame button;          // 버튼 (보통)
     UiFrame button_focused;  // 버튼 (고른 것)

@@ -511,7 +511,7 @@ Code: `game/ui/pause_menu.*` (rules), `app/pause_menu_panel.*` (keys → menu �
 - **가방:** the 14c bag screen unchanged (see "Bag screen").
 - **장비, 마술 — view only** (decided with the developer): Up/Down pick an equipment slot or a learned spell to read about it. Equipping stays in the bag (15a); changing spell slots belongs to the cushion (15f).
 - **능력치:** level, runes, the five stats and the values derived from them (max HP/MP/stamina, physical attack with the worn weapon, magic attack, carry weight, spell slots); nothing to choose.
-- **시스템:** 설정 and 타이틀로 are dimmed until phase 17; **게임 끄기** quits (decided with the developer, because Esc no longer quits and the title screen does not exist yet). There is no save here: the tab says saving happens at a catnip cushion.
+- **시스템:** 설정 is dimmed until phase 17b. **타이틀로** (since 17a) fades out and returns to the title screen, and **게임 끄기** quits. Neither asks for confirmation or saves, so progress since the last save is lost (the hint line says "타이틀로는 저장하지 않아요"). The cursor starts on 게임 끄기. There is no save here: the tab says saving happens at a catnip cushion.
 - **Esc no longer quits** (spec 13.4: "Esc = 메뉴" once the pause menu exists). Closing the window still quits.
 
 ## Bag screen (phase 14c, spec 10.2, 13.1)

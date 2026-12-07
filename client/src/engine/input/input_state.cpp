@@ -41,6 +41,7 @@ std::string_view to_string(Key key) {
         case Key::Num4: return "4";
         case Key::X: return "X";
         case Key::Shift: return "Shift";
+        case Key::Backspace: return "Backspace";
         case Key::Unknown:
         case Key::Count: break;
     }
@@ -51,6 +52,8 @@ std::string_view to_string(Key key) {
 void InputState::begin_frame() {
     pressed_.fill(false);
     released_.fill(false);
+    typed_.clear();    // 확정된 글자는 한 장 동안만 (조합 중인 글자는 남겨요)
+    backspaces_ = 0;
 }
 
 void InputState::set_key(Key key, bool down) {

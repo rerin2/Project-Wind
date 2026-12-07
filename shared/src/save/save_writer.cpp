@@ -32,6 +32,7 @@ json hero_json(const SaveData& data) {
         stats[std::string(progression::stat_key(id))] = data.stats[id];
     }
     json hero = {
+        {"name", data.hero_name},  // 버전 2 (17a)
         {"stats", stats},
         {"runes", data.runes},
         {"hp", data.hp},

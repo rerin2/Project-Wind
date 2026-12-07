@@ -39,6 +39,7 @@ engine::Key scripted_key(std::string_view name) {
     if (name == "2") return engine::Key::Num2;
     if (name == "3") return engine::Key::Num3;
     if (name == "4") return engine::Key::Num4;
+    if (name == "backspace") return engine::Key::Backspace;  // 이름 입력 (17a)
     if (name == "up") return engine::Key::Up;
     if (name == "down") return engine::Key::Down;
     if (name == "left") return engine::Key::Left;
@@ -51,7 +52,9 @@ void apply_scripted_presses(const std::vector<ClientOptions::KeyPress>& presses,
                             engine::InputState& input) {
     for (const auto& press : presses) {
         if (press.frame == frame) {
-            input.set_key(scripted_key(press.key), true);
+            const engine::Key key = scripted_key(press.key);
+            input.set_key(key, true);
+            if (key == engine::Key::Backspace) input.add_backspace();  // 진짜 키처럼 지우기 한 번 (17a)
         } else if (press.frame + 1 == frame) {
             input.set_key(scripted_key(press.key), false);
         }
@@ -67,6 +70,14 @@ void apply_scripted_holds(const std::vector<ClientOptions::KeyHold>& holds, std:
         } else if (frame == hold.to + 1) {
             input.set_key(scripted_key(hold.key), false);
         }
+    }
+}
+
+// frame번째 장: 그 장의 글자를 "확정된 글자"로 넣어요 (입력기를 거친 것처럼)
+void apply_scripted_text(const std::vector<ClientOptions::TypedText>& typed, std::uint64_t frame,
+                         engine::InputState& input) {
+    for (const auto& entry : typed) {
+        if (entry.frame == frame) input.add_typed_text(entry.text);
     }
 }
 

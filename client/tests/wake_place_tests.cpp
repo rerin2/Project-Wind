@@ -48,8 +48,9 @@ struct World {
     wind::items::QuickSlots quick;
     wind::game::LootStore loot;
     wind::game::GameClock clock{9.0f, 60.0f};
+    std::string hero_name{"나비"};
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name}; }
 };
 
 }  // namespace

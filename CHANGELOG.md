@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Phase 17a — title screen, slots, hero name, back to title
+- The game now opens on a title screen: the meadow at dusk slowly panning behind a gold "Project WIND" logo that
+  drops in, with 새 게임 / 이어하기 / 설정 (17b) / 게임 끄기.
+- 새 게임 and 이어하기 pick one of three slots (name, level, area, play time, or damaged / newer version). A new game
+  asks before overwriting a save, then asks for the heroine's name (Korean or English via the IME, 1–12 characters,
+  empty = "나비") and saves the slot right away.
+- 타이틀로 in the pause menu's system tab now returns to the title (no save, like 게임 끄기).
+- Save schema version 2 adds `hero.name`; version 1 files get "나비" through the first migration step.
+- Options: plain launch shows the title, `--new-game` starts at once, new `--continue` loads `--slot` at once,
+  new `--type text@frame` and `backspace` for scripted checks.
+- New: `shared` `progression/hero_name`; text input in `InputState` / `SdlPlatform`; title font; `SlotSummary`,
+  `TitleMenu`, `SlotPicker`, `NameEntry`, `TitleScreen`, `TitleBackdrop`; app `TitleScene`, `FieldPlay`
+  (the old `ClientApp` loop), `AppContext`, `FrameShots`, title / slot list / name entry views.
+- 890 CTest tests.
+
 ### Phase 16c — cushion menu save, save icon, fall and region saves
 - The cushion menu's 저장 item now works: it saves to the slot and the menu stays open.
 - A gold catnip-leaf icon appears in the top-right corner after every save (rest, menu, fall, region change).

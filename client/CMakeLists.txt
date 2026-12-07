@@ -111,6 +111,7 @@ add_library(wind_game_core STATIC
     src/game/presentation/slash_arc.cpp
     src/game/presentation/ambient_particles.cpp
     src/game/presentation/field_lighting.cpp
+    src/game/presentation/title_backdrop.cpp
     src/game/presentation/field_effects.cpp
     src/game/presentation/field_camera.cpp
     src/game/presentation/spell_view.cpp
@@ -147,6 +148,10 @@ add_library(wind_game_core STATIC
     src/game/ui/spell_slot_sheet.cpp
     src/game/ui/rune_counter.cpp
     src/game/ui/startup_question.cpp
+    src/game/ui/title_menu.cpp
+    src/game/ui/slot_picker.cpp
+    src/game/ui/name_entry.cpp
+    src/game/ui/title_screen.cpp
     src/game/ui/save_icon.cpp
     src/game/states/field_assets.cpp
     src/game/states/field_combat.cpp
@@ -169,6 +174,7 @@ add_library(wind_game_core STATIC
     src/game/save/save_apply.cpp
     src/game/save/save_content_check.cpp
     src/game/save/save_picker.cpp
+    src/game/save/slot_summary.cpp
     src/game/save/wake_place.cpp)
 target_link_libraries(wind_game_core PUBLIC wind_engine_core)
 wind_set_warnings(wind_game_core)
@@ -207,6 +213,12 @@ add_executable(wind_client
     src/app/ui_test_panel.cpp
     src/app/ui_resources.cpp
     src/app/transition_view.cpp
+    src/app/frame_shots.cpp
+    src/app/field_play.cpp
+    src/app/title_scene.cpp
+    src/app/title_view.cpp
+    src/app/slot_list_view.cpp
+    src/app/name_entry_view.cpp
     src/engine/ui/ui_painter.cpp
     src/engine/platform/sdl_platform.cpp
     src/engine/render/renderer.cpp
@@ -322,6 +334,11 @@ if(WIND_BUILD_TESTS)
         tests/save_apply_tests.cpp
         tests/save_content_check_tests.cpp
         tests/save_picker_tests.cpp
+        tests/slot_summary_tests.cpp
+        tests/title_menu_tests.cpp
+        tests/slot_picker_tests.cpp
+        tests/name_entry_tests.cpp
+        tests/title_screen_tests.cpp
         tests/save_icon_tests.cpp
         tests/wake_place_tests.cpp
         tests/startup_question_tests.cpp

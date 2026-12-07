@@ -29,6 +29,7 @@ struct SaveSources {
     items::QuickSlots& quick; // 단축 칸 1~4
     LootStore& loot;          // 맵마다 바닥 아이템
     GameClock& clock;         // 게임 시계
+    std::string& hero_name;  // 주인공 이름 (17a)
 };
 
 // 지금 필드의 주인공 (어느 맵 어디, HP·MP)

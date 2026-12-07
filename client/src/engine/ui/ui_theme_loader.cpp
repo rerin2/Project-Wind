@@ -92,6 +92,7 @@ content::LoadResult<UiTheme> parse_ui_theme(const nlohmann::json& document, cons
             JsonReader font_reader(*fonts, file, "fonts", errors);
             read_font(font_reader, "regular", theme.regular);
             read_font(font_reader, "bold", theme.bold);
+            if (font_reader.has("title")) read_font(font_reader, "title", theme.title);  // 없어도 돼요 (17a)
         }
         read_frame(reader, "panel", theme.panel);
         read_frame(reader, "button", theme.button);

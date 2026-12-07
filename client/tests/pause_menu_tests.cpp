@@ -114,16 +114,19 @@ TEST(PauseMenu, GearAndSpellRowsStopAtTheEnds) {
     EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);  // 보기만 (아무 일도 없어요)
 }
 
-// 시스템 탭: 설정·타이틀로는 흐려서 고를 수 없고, "게임 끄기"를 고르면 Quit 명령
-TEST(PauseMenu, SystemTabOnlyQuitIsEnabled) {
+// 시스템 탭: 설정은 흐려서(17b) 고를 수 없고, "타이틀로"는 ToTitle(17a), "게임 끄기"는 Quit 명령
+TEST(PauseMenu, SystemTabTitleAndQuit) {
     Fixture f;
     f.menu.open(MenuTab::System);
     EXPECT_FALSE(PauseMenu::system_enabled(SystemItem::Settings));
-    EXPECT_FALSE(PauseMenu::system_enabled(SystemItem::Title));
-    EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);
-    f.press(PauseInput::Up);  // 위는 흐린 항목뿐: 그대로
+    EXPECT_TRUE(PauseMenu::system_enabled(SystemItem::Title));
     EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);
     EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::Quit);
+    f.press(PauseInput::Up);  // 타이틀로
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Title);
+    f.press(PauseInput::Up);  // 위는 흐린 설정뿐: 그대로
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Title);
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::ToTitle);
 }
 
 TEST(PauseMenu, ClosedMenuIgnoresInput) {

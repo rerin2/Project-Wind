@@ -67,6 +67,9 @@ public:
     [[nodiscard]] bool take_menu_request() { return std::exchange(menu_request_, false); }
     // 쿠션 메뉴 "저장" (16c): 쿠션에 앉은 지금 자리를 본 슬롯에. 성공하면 true (실패하면 배너도)
     bool save_at_cushion();
+    // 새 게임 첫 저장 (17a): 처음 선 자리를 본 슬롯에. 그래야 이름이 남고, 슬롯의 옛 저장이 .bak으로 물러나며,
+    // 타이틀 "이어하기"에 바로 보여요. 성공하면 true (실패하면 배너)
+    bool save_new_game();
     // 필드를 정리해요 (게임을 끝낼 때, 그림 관리자보다 먼저)
     void shutdown() { field_.reset(); }
 

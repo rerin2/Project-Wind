@@ -214,6 +214,20 @@ TEST(SaveSlots, RefusesToWriteASaveItCouldNotReadBack) {
     EXPECT_FALSE(fs::exists(saves.main_file()));
 }
 
+// 16단계(버전 1)에 쓴 파일도 읽혀요: 버전을 올리며 기본 이름이 들어가요 (17a)
+TEST(SaveSlots, VersionOneFileLoadsWithTheDefaultName) {
+    TempSaves saves("version1");
+    saves.write(sample_save());  // 폴더를 만들어요
+    auto doc = wind::save::save_to_json(sample_save());
+    doc["schema_version"] = 1;
+    doc["hero"].erase("name");  // 버전 1에는 이름 칸이 없었어요
+    overwrite(saves.main_file(), doc.dump());
+    const auto read = saves.slots.read(1, SaveKind::Main);
+    ASSERT_EQ(read.status, SaveStatus::Ok);
+    EXPECT_EQ(read.data->hero_name, "나비");
+    EXPECT_EQ(read.data->runes, sample_save().runes);  // 나머지는 그대로
+}
+
 TEST(SaveSlots, SetAsideMovesTheFile) {
     TempSaves saves("aside");
     std::string error;

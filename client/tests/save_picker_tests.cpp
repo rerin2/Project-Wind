@@ -26,6 +26,7 @@ wind::save::SaveData save_with(std::int64_t runes, std::int64_t saved_at) {
     wind::save::SaveData d;
     d.game_version = "test";
     d.saved_at = saved_at;
+    d.hero_name = "나비";  // 버전 2부터 꼭 있어야 해요 (17a)
     d.runes = runes;
     d.position = {"maps/test_meadow.json", 208.0f, 408.0f};
     d.bag.resize(1);

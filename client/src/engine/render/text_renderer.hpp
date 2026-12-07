@@ -28,7 +28,8 @@ struct TTF_TextEngine;
 namespace wind::engine {
 
 // 글꼴 종류
-enum class FontStyle : std::uint8_t { Regular, Bold, Count };
+// Title: 타이틀 로고처럼 크게 (17a, 테마에 없으면 안 읽혀서 쓰는 쪽이 Bold로 대신해요)
+enum class FontStyle : std::uint8_t { Regular, Bold, Title, Count };
 
 class TextRenderer {
 public:

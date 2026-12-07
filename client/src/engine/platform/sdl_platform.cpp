@@ -50,6 +50,7 @@ Key translate(SDL_Scancode code) {
         case SDL_SCANCODE_F6: return Key::F6;
         case SDL_SCANCODE_F7: return Key::F7;
         case SDL_SCANCODE_F12: return Key::F12;
+        case SDL_SCANCODE_BACKSPACE: return Key::Backspace;  // 이름 입력 (17a)
         default: return Key::Unknown;  // 우리 게임이 안 쓰는 키
     }
 }
@@ -57,6 +58,11 @@ Key translate(SDL_Scancode code) {
 }  // namespace
 
 std::unique_ptr<SdlPlatform> SdlPlatform::create(const WindowConfig& config) {
+    // 한글 입력기의 "조합 중인 글자"는 우리가 이름 칸에 직접 그려요 (17a). 창을 만들기 전에 알려 둬야 해요.
+    // 실패해도 입력기가 자기 작은 창에 조합 글자를 보여 줄 뿐이라 계속해요.
+    if (!SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition")) {
+        log::warn("IME composition hint not accepted: {}", SDL_GetError());
+    }
     // SDL 시작하기 (영상 기능만). SDL3 함수는 성공하면 true를 돌려줘요.
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         log::critical("SDL_Init failed: {}", SDL_GetError());
@@ -144,6 +150,18 @@ bool SdlPlatform::pump_events(InputState& input) {
                 if (!event.key.repeat) {
                     input.set_key(translate(event.key.scancode), event.type == SDL_EVENT_KEY_DOWN);
                 }
+                // 글자 지우기는 꾹 누르면 계속 지워져야 해서 자동 반복도 세요 (17a)
+                if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_BACKSPACE) {
+                    input.add_backspace();
+                }
+                break;
+            case SDL_EVENT_TEXT_INPUT:
+                input.add_typed_text(event.text.text);  // 확정된 글자 (UTF-8)
+                input.set_composition({});               // 확정되면 조합은 끝나요
+                break;
+            case SDL_EVENT_TEXT_EDITING:
+                // 한글 입력기가 조합 중인 글자 (예: "ㄴ" → "나"). 우리가 이름 칸에 밑줄로 그려요
+                input.set_composition(event.edit.text != nullptr ? event.edit.text : "");
                 break;
             case SDL_EVENT_WINDOW_FOCUS_LOST:
                 // 다른 창으로 옮겨 가면 키를 뗀 소식을 못 받을 수 있어서, 모든 키를 뗀 것으로 해요.
@@ -154,6 +172,17 @@ bool SdlPlatform::pump_events(InputState& input) {
         }
     }
     return keep_running;
+}
+
+void SdlPlatform::set_text_input(bool on) {
+    if (on == text_input_ || window_ == nullptr) return;
+    // 켜면 운영체제가 글자 입력(한글 입력기 포함) 소식을 보내 줘요. 끄면 조합 중이던 글자도 버려요
+    const bool ok = on ? SDL_StartTextInput(window_) : SDL_StopTextInput(window_);
+    if (!ok) {
+        log::error("Cannot {} text input: {}", on ? "start" : "stop", SDL_GetError());
+        return;
+    }
+    text_input_ = on;
 }
 
 std::filesystem::path SdlPlatform::user_data_dir() {

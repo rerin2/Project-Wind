@@ -34,13 +34,13 @@ const std::array<MigrationStep, 2> kFakeSteps{
     },
 };
 
-TEST(SaveMigration, CurrentVersionHasNoStepsYet) {
-    EXPECT_EQ(wind::save::kSaveSchemaVersion, 1);
-    EXPECT_TRUE(wind::save::save_migration_steps().empty());
+TEST(SaveMigration, CurrentVersionIsOnePlusSteps) {
+    EXPECT_EQ(wind::save::kSaveSchemaVersion, 2);
+    EXPECT_EQ(wind::save::save_migration_steps().size(), 1u);
 }
 
 TEST(SaveMigration, CurrentVersionPassesUnchanged) {
-    json doc = {{"schema_version", 1}, {"runes", 5}};
+    json doc = {{"schema_version", 2}, {"runes", 5}};
     const auto before = doc;
     ErrorList errors;
     EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
@@ -78,6 +78,24 @@ TEST(SaveMigration, FailedStepIsInvalid) {
     ErrorList errors;
     EXPECT_EQ(migrate_save(doc, "slot_1.json", errors, kFakeSteps), MigrateResult::Invalid);
     EXPECT_FALSE(errors.empty());
+}
+
+// 진짜 단계 1 → 2 (17a): 이름이 없는 옛 저장에 기본 이름 "나비"를 넣어요
+TEST(SaveMigration, VersionOneGetsTheDefaultHeroName) {
+    json doc = {{"schema_version", 1}, {"hero", {{"runes", 3}}}};
+    ErrorList errors;
+    EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
+    EXPECT_EQ(doc["schema_version"], 2);
+    EXPECT_EQ(doc["hero"]["name"], "나비");
+    EXPECT_EQ(doc["hero"]["runes"], 3);  // 다른 칸은 그대로
+}
+
+TEST(SaveMigration, VersionOneWithoutHeroIsLeftForTheReader) {
+    // "hero"가 없거나 묶음이 아니면 고치지 않아요. 손상 판정은 읽기 검사가 해요
+    json doc = {{"schema_version", 1}, {"hero", 7}};
+    ErrorList errors;
+    EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
+    EXPECT_EQ(doc["hero"], 7);
 }
 
 TEST(SaveMigration, MissingOrBadVersionIsInvalid) {

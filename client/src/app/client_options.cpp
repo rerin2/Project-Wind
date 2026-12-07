@@ -34,11 +34,13 @@ constexpr std::size_t kMaxGiveItems = 24;
 
 // --learn 개수 상한 (마술은 다섯 개, 넉넉히, 15b)
 constexpr std::size_t kMaxLearnSpells = 16;
+// --type 글자 길이 상한 (이름 12글자 × 4바이트보다 넉넉히, 17a)
+constexpr std::size_t kMaxTypedBytes = 64;
 
 // --press로 누를 수 있는 키 이름인가요?
 bool is_scriptable_key(std::string_view name) {
     for (const std::string_view known :
-         {"f3", "f4", "f5", "f6", "f7", "f12", "space", "shift", "enter", "esc", "up", "down", "left", "right", "j", "l", "e", "i", "r", "q", "tab", "1", "2", "3", "4"}) {
+         {"f3", "f4", "f5", "f6", "f7", "f12", "space", "shift", "enter", "esc", "up", "down", "left", "right", "j", "l", "e", "i", "r", "q", "tab", "1", "2", "3", "4", "backspace"}) {
         if (name == known) {
             return true;
         }
@@ -78,6 +80,11 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
         // --new-game도 값이 없어요 (16b): 있는 저장을 무시하고 새로 시작
         if (arg == "--new-game") {
             options.new_game = true;
+            continue;
+        }
+        // --continue도 값이 없어요 (17a): 타이틀을 건너뛰고 --slot 슬롯을 이어해요
+        if (arg == "--continue") {
+            options.continue_game = true;
             continue;
         }
 
@@ -164,9 +171,22 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
                                                      std::numeric_limits<std::uint64_t>::max());
             const std::string_view key = at == std::string_view::npos ? value : value.substr(0, at);
             if (!frame || !is_scriptable_key(key)) {
-                return fail("--press must look like f6@60 (keys: f3 f4 f5 f6 f7 f12 space shift enter esc up down left right j l e)");
+                return fail("--press must look like f6@60 (keys: f3 f4 f5 f6 f7 f12 space shift enter esc up down left right j l e i r q tab 1-4 backspace)");
             }
             options.presses.push_back({std::string(key), *frame});
+        }
+        else if (arg == "--type") {
+            // 시험용 글자 입력: "글자@장번호" (예: 바람@120). 글자에 @가 들어갈 수 있어 마지막 @로 나눠요 (17a)
+            const auto at = value.rfind('@');
+            const auto frame = at == std::string_view::npos
+                                   ? std::nullopt
+                                   : cli::parse_uint(value.substr(at + 1), 1,
+                                                     std::numeric_limits<std::uint64_t>::max());
+            const std::string_view text = at == std::string_view::npos ? value : value.substr(0, at);
+            if (!frame || text.empty() || text.size() > kMaxTypedBytes) {
+                return fail("--type must look like text@120 (1-" + std::to_string(kMaxTypedBytes) + " bytes of text)");
+            }
+            options.typed.push_back({std::string(text), *frame});
         }
         else if (arg == "--hold") {
             // 시험용 키 누르고 있기: "키이름@시작장-끝장" (예: shift@30-200)
@@ -265,6 +285,8 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
             return fail("unknown argument: " + std::string(arg));
         }
     }
+    // 바로 새 게임과 바로 이어하기는 함께 쓸 수 없어요 (17a)
+    if (options.new_game && options.continue_game) return fail("use only one of --new-game and --continue");
 
     return ClientParseResult{.options = options};
 }
@@ -291,11 +313,14 @@ std::string_view client_usage() {
            "  --save-dir <dir>     save folder (default %APPDATA%\\ProjectWIND\\saves)\n"
            "  --new-game           ignore the slot's save and start a new game\n"
            "                       (test-only options apply only to a new game)\n"
+           "  --continue           skip the title and continue the --slot save\n"
+           "                       (without --new-game or --continue the game opens on the title)\n"
            "  --fx-stress <n>      keep about n extra particles on screen, 0-4000 (perf check)\n"
            "  --light-stress <n>   add n lights around the start, 0-64; needs a lit map (perf check)\n"
            "  --auto-move <dir>    hold up|down|left|right for the whole run (for checks)\n"
            "  --press <key@frame>  tap a key at a frame, e.g. f6@60; may repeat (for checks)\n"
            "  --hold <key@a-b>     hold a key from frame a to b, e.g. shift@30-200; may repeat\n"
+           "  --type <text@frame>  type text at a frame (name entry check), e.g. wind@120; may repeat\n"
            "  --time <hours>       start time of day, 0 to below 24 (default 9)\n"
            "  --runes <n>          test only: start with n runes (0-999999999, default 0)\n"
            "  --fill-bag <item>    test only: start with every bag slot full of this item\n"

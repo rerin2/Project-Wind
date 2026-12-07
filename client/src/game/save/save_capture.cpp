@@ -48,6 +48,7 @@ save::SaveData capture_save(const SaveSources& sources, const HeroPlace& hero) {
         data.ground.push_back(std::move(saved));
     }
     data.clock = {sources.clock.day(), sources.clock.hour()};
+    data.hero_name = sources.hero_name;  // 이름 (17a)
     return data;
 }
 

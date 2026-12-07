@@ -14,6 +14,7 @@ inline SaveData sample_save() {
     d.game_version = "0.1.0";
     d.saved_at = 1'795'400'000;
     d.play_time_seconds = 1234.5;
+    d.hero_name = "바람 고양이";
     d.stats[progression::StatId::Vigor] = 12;
     d.stats[progression::StatId::Intelligence] = 20;
     d.runes = 1500;

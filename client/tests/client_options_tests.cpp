@@ -185,3 +185,25 @@ TEST(ClientOptions, ParsesSaveOptions) {
     EXPECT_FALSE(parse({"--slot", "0"}).options.has_value());
     EXPECT_FALSE(parse({"--slot", "4"}).options.has_value());
 }
+
+// 타이틀 건너뛰기와 시험용 글자 입력 (17a)
+TEST(ClientOptions, ParsesContinueAndTypedText) {
+    const auto defaults = parse({});
+    ASSERT_TRUE(defaults.options.has_value());
+    EXPECT_FALSE(defaults.options->continue_game);  // 아무것도 없으면 타이틀부터
+
+    const auto result = parse({"--continue", "--slot", "2", "--type", "바람@120", "--type", "a@b@7",
+                               "--press", "backspace@130"});
+    ASSERT_TRUE(result.options.has_value()) << result.error;
+    EXPECT_TRUE(result.options->continue_game);
+    ASSERT_EQ(result.options->typed.size(), 2u);
+    EXPECT_EQ(result.options->typed[0].text, "바람");
+    EXPECT_EQ(result.options->typed[0].frame, 120u);
+    EXPECT_EQ(result.options->typed[1].text, "a@b");  // 마지막 @로 나눠요
+    EXPECT_EQ(result.options->typed[1].frame, 7u);
+
+    EXPECT_FALSE(parse({"--continue", "--new-game"}).options.has_value());  // 둘 다는 안 돼요
+    EXPECT_FALSE(parse({"--type", "@5"}).options.has_value());             // 빈 글자
+    EXPECT_FALSE(parse({"--type", "abc"}).options.has_value());            // 장 번호 없음
+    EXPECT_FALSE(parse({"--type", std::string(65, 'a') + "@5"}).options.has_value());  // 너무 김
+}

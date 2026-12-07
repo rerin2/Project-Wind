@@ -3,7 +3,8 @@
   "image": "ui/ui_frames.bmp",
   "fonts": {
     "regular": { "file": "fonts/Galmuri11.ttf", "size": 12 },
-    "bold": { "file": "fonts/Galmuri11-Bold.ttf", "size": 12 }
+    "bold": { "file": "fonts/Galmuri11-Bold.ttf", "size": 12 },
+    "title": { "file": "fonts/Galmuri11-Bold.ttf", "size": 24 }
   },
   "panel": { "source": [0, 0, 24, 24], "border": 8 },
   "button": { "source": [24, 0, 24, 16], "border": 5 },

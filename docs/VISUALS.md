@@ -384,6 +384,19 @@ Code: `client/src/app/pause_menu_view.*` (window, tabs, system tab, hints), page
 - 시스템: three 120 × 20 px buttons (dimmed ones at 40 % and never focused), then two dim centred lines about saving and the settings/title screens.
 - Screen check (noon, `--stat intelligence=20 --learn moon_blade --give dagger`): all five tabs drawn, no clipped text in the log after the title fix, "게임 끄기" quit the client.
 
+## Title screen (phase 17a)
+
+Code: `client/src/game/presentation/title_backdrop.*` (background), `client/src/app/title_view.*` (shade, logo, menu), `slot_list_view.*`, `name_entry_view.*`; timing rules in `game/ui/title_screen.*`. All sizes are in the 640 × 360 logical frame.
+
+- Background: the meadow map (`maps/test_meadow.json`) with its tiles, ambient particles, clear weather and lighting. The clock starts at **17:00** and runs a whole day in **120 s**, so the field slowly turns to dusk and night. The camera sits at spawn height and sweeps left and right on a sine curve once every **70 s**, keeping 1 tile from the map edges. If the map cannot be loaded the title draws on plain `#0c1018`.
+- Shade: dark `#080a14` bands at the top (110 px, 55 % at the edge) and bottom (120 px, 65 %), fading inwards in 12 strips, so the logo and menu stay readable over bright grass.
+- Logo: "Project WIND" in the new title font (Galmuri11-Bold 24 px, warm gold `#ffe296`, deep `#141022` shadow). Over the 1.6 s logo time it drops 18 px into place at y = 62 with OutBack and fades in during the first 60 %. From 40 % a 220 px gold line `#e6be6e` grows from the centre 8 px below the text; afterwards a 26 px glint `#fffae1` runs along it at 70 px/s, resting about 1.7 s between passes.
+- Menu: four 132 × 20 px buttons from y = 188, 6 px apart, rising 12 px into place while fading in over 0.45 s (OutQuad). Disabled buttons (이어하기 without saves, 설정 until 17b) are drawn at 40 % and skipped. Footer: hint "방향키 고르기 · Enter 정하기" centred and the version at the bottom right, 8 px from the edges, dim.
+- Slot list: a 380 px panel at y = 108 that pops in over 0.22 s from 94 % size. Each 40 px row shows "슬롯 N" and either "비어 있음", the hero name, level, area name and play time, or "손상됨" / "새 버전의 저장" in pale red `#ff9682`. Unselectable rows are drawn at 45 %. A refused choice shakes the panel 4 px three times over 0.3 s. Overwriting a save asks in a 260 × 84 px window on top.
+- Name entry: a 300 px panel at y = 124 with the same pop-in. The 24 px field shows the typed name, the IME composition in pale sky blue `#aac8ff` with an underline, and a blinking caret (1 s period); "N/12" sits at the top right. A refused character shakes the panel 3 px.
+- Transitions: the title fades in from black over 0.8 s and fades out over 0.5 s after a choice. 타이틀로 in the pause menu fades the field to black over 0.5 s first.
+- Screen check: logo, menu, slot list and name entry ("바람Go 4/12") drawn with no clipped text in the log.
+
 ## Bag screen (phase 14c)
 
 Code: `client/src/app/bag_screen_view.*`, colours in `client/src/game/presentation/rarity_color.hpp`. Since 15e it draws inside the pause menu's bag tab (no window, entrance or hint line of its own).

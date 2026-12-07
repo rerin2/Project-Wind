@@ -92,8 +92,11 @@ PauseCommand PauseMenu::handle_system(PauseInput input) {
         system_item_ = static_cast<SystemItem>(index);
         return {};
     }
-    if (input == PauseInput::Confirm && system_enabled(system_item_) && system_item_ == SystemItem::Quit) {
-        return {PauseCommand::Kind::Quit, {}};
+    if (input != PauseInput::Confirm || !system_enabled(system_item_)) return {};
+    switch (system_item_) {
+        case SystemItem::Quit: return {PauseCommand::Kind::Quit, {}};
+        case SystemItem::Title: return {PauseCommand::Kind::ToTitle, {}};  // 17a
+        case SystemItem::Settings: break;  // 17b
     }
     return {};
 }

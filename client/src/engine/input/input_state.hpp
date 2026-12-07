@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace wind::engine {
@@ -43,6 +44,7 @@ enum class Key : std::uint8_t {
     Num3,
     Num4,
     Shift,  // 왼쪽·오른쪽 Shift 둘 다
+    Backspace,  // 이름 입력에서 한 글자 지우기 (17a)
     F3,
     F4,
     F5,
@@ -82,6 +84,17 @@ public:
     // 이번 장에서 손을 뗐나요?
     [[nodiscard]] bool released(Key key) const;
 
+    // --- 글자 입력 (이름 입력, 17a). 플랫폼이 글자 입력을 켰을 때만 채워져요 ---
+    // 이번 장에 확정된 글자 (UTF-8, 한글은 조합이 끝난 글자). begin_frame이 비워요
+    void add_typed_text(std::string_view text) { typed_ += text; }
+    [[nodiscard]] const std::string& typed_text() const { return typed_; }
+    // 아직 조합 중인 글자 (예: "ㄴ", "나"). 다음 조합 소식이 올 때까지 남아요 (빈 글자 = 조합 없음)
+    void set_composition(std::string_view text) { composition_ = text; }
+    [[nodiscard]] const std::string& composition() const { return composition_; }
+    // 이번 장에 Backspace를 몇 번 눌렀나요? 꾹 누르면 자동 반복도 세요 (지우기를 계속할 수 있게)
+    void add_backspace() { ++backspaces_; }
+    [[nodiscard]] int backspaces() const { return backspaces_; }
+
 private:
     static constexpr std::size_t kKeyCount = static_cast<std::size_t>(Key::Count);
     // 키를 출석부의 몇 번째 줄인지(번호)로 바꿔요.
@@ -90,6 +103,9 @@ private:
     std::array<bool, kKeyCount> held_{};      // 누르고 있는 키
     std::array<bool, kKeyCount> pressed_{};   // 이번 장에 새로 누른 키
     std::array<bool, kKeyCount> released_{};  // 이번 장에 뗀 키
+    std::string typed_;        // 이번 장에 확정된 글자
+    std::string composition_;  // 조합 중인 글자
+    int backspaces_ = 0;       // 이번 장 Backspace 횟수 (자동 반복 포함)
     bool ui_capture_ = false;                 // UI가 키보드를 쓰고 있는지
 };
 

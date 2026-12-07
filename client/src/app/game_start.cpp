@@ -28,7 +28,7 @@ StartPoint loaded_start(const save::SaveData& data) {
     vitals.hp = data.hp;
     vitals.mana = data.mp;
     vitals.stamina = std::numeric_limits<float>::max();
-    return {data.position.map, engine::Vec2{data.position.x, data.position.y}, vitals};
+    return {data.position.map, engine::Vec2{data.position.x, data.position.y}, vitals, false};
 }
 
 // 손상 질문에 답한 대로 파일을 정리해요. 실패하면 false (안전하게 계속할 수 없어 게임을 꺼요)
@@ -38,6 +38,21 @@ bool resolve_corrupt(game::SavePicker& picker, game::StartupQuestion::Answer ans
                                                                         : picker.set_aside_corrupt(error);
     if (!ok) log::critical("Could not tidy the save files: {}", error);
     return ok;
+}
+
+// 새 게임 (17a): 이 슬롯의 손상된 본·자동 파일을 .corrupt로 치워요 (지우지 않고 보관).
+// 올바른 옛 파일은 그대로 두면 첫 저장 때 본 파일이 .bak이 되고, 옛 자동 저장은 더 오래되어 불러오지 않아요.
+void set_aside_corrupt_files(SaveKeeper& saver) {
+    for (const auto kind : {save::SaveKind::Main, save::SaveKind::Auto}) {
+        if (saver.slots().read(saver.slot(), kind).status != save::SaveStatus::Corrupt) continue;
+        std::string error;
+        if (saver.slots().set_aside(saver.slot(), kind, error)) {
+            log::info("Set aside a corrupt {} file of slot {} for the new game",
+                      kind == save::SaveKind::Main ? "main" : "auto", saver.slot());
+        } else {
+            log::warn("Could not set aside a corrupt file of slot {}: {}", saver.slot(), error);
+        }
+    }
 }
 
 }  // namespace
@@ -52,13 +67,14 @@ std::filesystem::path save_folder(const ClientOptions& options) {
     return user_dir / "saves";
 }
 
-std::optional<StartPoint> choose_start(const ClientOptions& options, SaveKeeper& saver, ItemSetup& items,
+std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_game, SaveKeeper& saver, ItemSetup& items,
                                        engine::SdlPlatform& platform, engine::UiPainter& painter,
                                        const game::InputBindings& bindings, std::uint64_t& frame) {
-    const StartPoint fresh{options.map, std::nullopt, std::nullopt};
-    if (options.new_game) {
-        log::info("--new-game: starting a new game in slot {} (the old save becomes the backup on the first save)",
+    const StartPoint fresh{options.map, std::nullopt, std::nullopt, true};
+    if (new_game) {
+        log::info("New game in slot {} (the old save becomes the backup on the first save)",
                   saver.slot());
+        set_aside_corrupt_files(saver);  // 손상된 옛 파일이 다음 이어하기에서 확인 창을 띄우지 않게 (17a)
         return fresh;
     }
     // 콘텐츠 확인: 아이템·마술·맵·쿠션 (배운 마술은 여기서 선반에 올라가요)
