@@ -18,10 +18,10 @@ namespace {
 
 // 키 동작 -> 메뉴 입력 (쿠션 메뉴처럼 E와 공격 키도 "확인")
 constexpr std::array<std::pair<game::Action, game::PauseInput>, 10> kKeys{{
-    {game::Action::MoveUp, game::PauseInput::Up},
-    {game::Action::MoveDown, game::PauseInput::Down},
-    {game::Action::MoveLeft, game::PauseInput::Left},
-    {game::Action::MoveRight, game::PauseInput::Right},
+    {game::Action::UiUp, game::PauseInput::Up},
+    {game::Action::UiDown, game::PauseInput::Down},
+    {game::Action::UiLeft, game::PauseInput::Left},
+    {game::Action::UiRight, game::PauseInput::Right},
     {game::Action::Confirm, game::PauseInput::Confirm},
     {game::Action::Interact, game::PauseInput::Confirm},
     {game::Action::Attack, game::PauseInput::Confirm},
@@ -67,6 +67,7 @@ PauseExit PauseMenuPanel::handle_open(const engine::InputState& input, const gam
         if (!menu_.is_open() || !bindings.pressed(action, input)) continue;  // 한 장에 여러 키도 차례로
         const auto command = menu_.handle(menu_input, items_.bag, items_.catalog, items::kEquipSlotCount, spell_rows);
         if (command.kind == game::PauseCommand::Kind::Quit) return PauseExit::Quit;  // 게임 끄기
+        if (command.kind == game::PauseCommand::Kind::Settings) return PauseExit::Settings;  // 설정 (17b): 메뉴는 열린 채
         if (command.kind == game::PauseCommand::Kind::ToTitle) {  // 타이틀로 (17a): 메뉴를 닫고 알려요
             menu_.close();
             return PauseExit::ToTitle;

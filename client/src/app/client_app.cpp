@@ -9,8 +9,10 @@
 #include "app/app_context.hpp"
 #include "app/field_play.hpp"
 #include "app/frame_shots.hpp"
+#include "app/settings_keeper.hpp"
 #include "app/title_scene.hpp"
 #include "app/ui_resources.hpp"
+#include "engine/platform/frame_pacer.hpp"
 #include "engine/platform/sdl_platform.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/ui/ui_painter.hpp"
@@ -49,10 +51,13 @@ int ClientApp::run() {
 
     // 준비물을 만드는 순서가 중요해요. C++에서는 나중에 만든 것이 먼저 정리돼요.
     // 그래서 (한 판의 필드) → 그림 관리자 → 창·렌더러 순서로 안전하게 치워져요.
+    // 설정 파일을 창보다 먼저 읽어요: 창 크기를 설정의 배율로 만들 수 있게 (17b)
+    SettingsKeeper settings(options_);
+    const WindowSize window = settings.first_window_size();
     auto platform = engine::SdlPlatform::create({
         .title = std::string(kGameName),
-        .width = options_.window_width,
-        .height = options_.window_height,
+        .width = window.width,
+        .height = window.height,
         .logical_width = kLogicalWidth,
         .logical_height = kLogicalHeight,
     });
@@ -60,13 +65,15 @@ int ClientApp::run() {
         log::critical("Client failed to initialize the platform layer");
         return 1;  // 창을 못 만들면 게임을 할 수 없어요
     }
+    engine::FramePacer pacer;                                     // 프레임 제한 (17b)
+    game::InputBindings bindings = game::InputBindings::defaults();  // 키 버튼표 (아래에서 설정대로 채워요)
+    settings.apply_startup(*platform, pacer, bindings);           // 창 모드·VSync·프레임 제한·키
     engine::ResourceManager resources(platform->renderer(), options_.content_dir);  // 그림 파일 보관 담당
     // UI 준비물: 테마·글꼴·테두리 그림. 화가(painter)는 이걸 빌려 쓰니까 먼저 만들어요.
     const UiResources ui_resources = load_ui_resources(resources, platform->text(), kUiTheme);
     engine::UiPainter painter(platform->renderer(), platform->text(), ui_resources.theme, ui_resources.frames);
-    const auto bindings = game::InputBindings::defaults();  // 키 버튼표
-    FrameShots shots(options_);                              // F12·--screenshot-at 사진
-    AppContext app{options_, *platform, resources, painter, bindings, shots, frames_rendered_};
+    FrameShots shots(options_);  // F12·--screenshot-at 사진
+    AppContext app{options_, *platform, resources, painter, bindings, settings, pacer, shots, frames_rendered_};
 
     int exit_code = 0;
     std::optional<PlayRequest> request = skip_title_request(options_);

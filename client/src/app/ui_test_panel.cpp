@@ -52,10 +52,10 @@ UiCommand UiTestPanel::handle_input(const engine::InputState& input,
         open_ = false;
         return UiCommand::None;
     }
-    if (bindings.pressed(game::Action::MoveUp, input)) {
+    if (bindings.pressed(game::Action::UiUp, input)) {
         focus_.move(-1);
     }
-    if (bindings.pressed(game::Action::MoveDown, input)) {
+    if (bindings.pressed(game::Action::UiDown, input)) {
         focus_.move(1);
     }
     if (bindings.pressed(game::Action::Confirm, input)) {

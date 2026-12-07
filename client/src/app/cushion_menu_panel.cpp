@@ -17,10 +17,10 @@ namespace {
 
 // 키 동작 -> 메뉴 입력 (E와 공격 키도 "확인"으로 받아요: 쿠션 앞에서 E를 누르는 손 그대로)
 constexpr std::array<std::pair<game::Action, game::MenuInput>, 8> kKeys{{
-    {game::Action::MoveUp, game::MenuInput::Up},
-    {game::Action::MoveDown, game::MenuInput::Down},
-    {game::Action::MoveLeft, game::MenuInput::Left},
-    {game::Action::MoveRight, game::MenuInput::Right},
+    {game::Action::UiUp, game::MenuInput::Up},
+    {game::Action::UiDown, game::MenuInput::Down},
+    {game::Action::UiLeft, game::MenuInput::Left},
+    {game::Action::UiRight, game::MenuInput::Right},
     {game::Action::Confirm, game::MenuInput::Confirm},
     {game::Action::Interact, game::MenuInput::Confirm},
     {game::Action::Attack, game::MenuInput::Confirm},

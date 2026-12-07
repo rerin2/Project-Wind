@@ -55,6 +55,15 @@ public:
     // 켜 있는 동안 InputState의 typed_text·composition이 채워져요. 같은 값이면 아무것도 안 해요
     void set_text_input(bool on);
 
+    // --- 화면 설정 (17b) ---
+    // fullscreen이면 바탕화면 해상도·주사율 그대로 테두리 없는 전체 화면,
+    // 아니면 창 크기 = 논리 크기(640×360) × scale, 모니터 가운데. 실패하면 false와 로그
+    bool set_display(bool fullscreen, int scale);
+    // 지금 창이 있는 모니터(작업 표시줄을 뺀 넓이)에 들어가는 가장 큰 창 배율 (1 이상)
+    [[nodiscard]] int max_window_scale() const;
+    // 수직 동기화 켜기·끄기. 실패하면 false와 로그
+    bool set_vsync(bool on);
+
     // 사용자 자료 폴더 (Windows: %APPDATA%\ProjectWIND). 스크린샷·저장·설정을 여기에 둬요.
     // 알 수 없으면 빈 경로를 돌려주고 이유를 기록해요.
     [[nodiscard]] static std::filesystem::path user_data_dir();
@@ -68,6 +77,8 @@ private:
     std::unique_ptr<TextRenderer> text_;    // 글자 화가 (같은 SDL 붓을 빌려 씀)
     bool ttf_started_ = false;              // SDL_ttf를 시작했나 (끝낼 때 TTF_Quit)
     bool text_input_ = false;               // 글자 입력이 켜져 있나 (17a)
+    std::int32_t logical_width_ = 640;      // 게임 화면 기본 크기 (창 배율 계산용, 17b)
+    std::int32_t logical_height_ = 360;
 };
 
 }  // namespace wind::engine

@@ -6,6 +6,7 @@
 //   로고 등장 ──(다 나타나거나 아무 키)──▶ 메뉴 ──새 게임──▶ 슬롯(새 게임) ──▶ 이름 입력 ──▶ 끝: 새 게임
 //                                          │                 ▲ Esc            ▲ Esc
 //                                          ├──이어하기──▶ 슬롯(이어하기) ──▶ 끝: 이어하기
+//                                          ├──설정──▶ (앱이 설정 화면을 열어요, 17b)
 //                                          └──게임 끄기──▶ 끝: 끄기
 //
 // 입력은 TitleInput 한 묶음으로 받아서 창 없이 테스트할 수 있어요.
@@ -21,6 +22,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace wind::game {
 
@@ -71,6 +73,8 @@ public:
     // 슬롯 화면 (Slots·Name 페이지에서만 있어요)
     [[nodiscard]] const std::optional<SlotPicker>& picker() const { return picker_; }
     [[nodiscard]] const NameEntry& name_entry() const { return name_; }
+    // 메뉴에서 "설정"을 골랐나요? 한 번 읽으면 지워져요 (앱이 설정 화면을 열어요, 17b)
+    [[nodiscard]] bool take_settings_request() { return std::exchange(settings_requested_, false); }
 
 private:
     std::optional<TitleChoice> update_menu(const TitleInput& input);
@@ -88,6 +92,7 @@ private:
     float page_seconds_ = 0.0f;  // 지금 페이지에 온 뒤 흐른 시간
     float menu_seconds_ = 0.0f;  // 메뉴가 나타나기 시작한 뒤 (로고를 건너뛰면 바로)
     bool done_ = false;
+    bool settings_requested_ = false;  // 메뉴에서 설정을 골랐어요 (17b)
 };
 
 }  // namespace wind::game

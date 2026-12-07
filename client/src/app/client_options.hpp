@@ -4,7 +4,6 @@
 // 게임을 켤 때 고를 수 있는 설정(창 크기, 맵 파일 등)을 담는 "주문서"의 모양을 정해요.
 // SDL(창 도구 상자)을 쓰지 않아서, 창을 띄우지 않고도 숙제 검사(테스트)를 할 수 있어요.
 
-#include "game/presentation/feel_settings.hpp"
 
 #include "wind/log.hpp"
 #include "wind/progression/stats.hpp"
@@ -22,8 +21,10 @@ namespace wind::client {
 
 // 실행 설정. 아무것도 안 적어도 기본값으로 잘 실행돼요.
 struct ClientOptions {
-    std::uint32_t window_width = 1280;   // 창 너비(픽셀)
-    std::uint32_t window_height = 720;   // 창 높이(픽셀)
+    // 창 크기(픽셀). 하나라도 주면 이번 실행만 그 크기의 창으로 열어요(설정의 창 모드·배율보다 이김, 17b).
+    // 하나만 주면 다른 쪽은 16:9로 맞춰요. 비면 설정 파일대로
+    std::optional<std::uint32_t> window_width;
+    std::optional<std::uint32_t> window_height;
     // 이 장수만큼 그리면 창을 저절로 닫아요. (자동 시험용) 비어 있으면 사용자가 닫을 때까지 실행.
     std::optional<std::uint64_t> max_frames;
     log::Level log_level = log::Level::Info;  // 기록(로그)을 얼마나 자세히 남길지
@@ -66,8 +67,9 @@ struct ClientOptions {
     std::vector<std::string> learn_spells;  // 시험용: 배우고 빈 칸에 넣을 마술 id (--learn, 여러 번, 15b)
     std::string fill_bag_item;     // 시험용: 가방 모든 칸을 이 아이템으로 채워요 (--fill-bag, 14b). 비면 빈 가방
     std::vector<std::string> give_items;  // 시험용: 가방에 하나씩 넣을 아이템들 (--give, 여러 번, 15a)
-    // 접근성: 화면 흔들림·번쩍임 세기 0~1 (--shake, --flash). 설정 화면은 15단계
-    game::FeelSettings feel;
+    // 접근성: 화면 흔들림·번쩍임 세기 0~1 (--shake, --flash). 주면 이번 실행만 설정보다 이겨요 (17b)
+    std::optional<float> shake;
+    std::optional<float> flash;
     // 처음 날씨 이름 ("rain" 등). 비어 있으면 날씨 표의 확률대로.
     std::string start_weather;
     // 스크린샷 저장 폴더. 비어 있으면 %APPDATA%\ProjectWIND\screenshots
@@ -76,6 +78,8 @@ struct ClientOptions {
     // 시험용 옵션(--stat·--give·--learn·--runes·--fill-bag)은 새 게임에서만 써요.
     int save_slot = 1;
     std::filesystem::path save_dir;
+    // 설정 파일 폴더 (17b). 비면 %APPDATA%\ProjectWIND (settings.json)
+    std::filesystem::path settings_dir;
     bool new_game = false;
     // 타이틀 건너뛰기 (17a, 개발자와 정함): --new-game은 바로 새 게임, --continue는 바로 이어하기 (--slot 슬롯).
     // 둘 다 없으면 타이틀부터 시작해요

@@ -391,11 +391,23 @@ Code: `client/src/game/presentation/title_backdrop.*` (background), `client/src/
 - Background: the meadow map (`maps/test_meadow.json`) with its tiles, ambient particles, clear weather and lighting. The clock starts at **17:00** and runs a whole day in **120 s**, so the field slowly turns to dusk and night. The camera sits at spawn height and sweeps left and right on a sine curve once every **70 s**, keeping 1 tile from the map edges. If the map cannot be loaded the title draws on plain `#0c1018`.
 - Shade: dark `#080a14` bands at the top (110 px, 55 % at the edge) and bottom (120 px, 65 %), fading inwards in 12 strips, so the logo and menu stay readable over bright grass.
 - Logo: "Project WIND" in the new title font (Galmuri11-Bold 24 px, warm gold `#ffe296`, deep `#141022` shadow). Over the 1.6 s logo time it drops 18 px into place at y = 62 with OutBack and fades in during the first 60 %. From 40 % a 220 px gold line `#e6be6e` grows from the centre 8 px below the text; afterwards a 26 px glint `#fffae1` runs along it at 70 px/s, resting about 1.7 s between passes.
-- Menu: four 132 × 20 px buttons from y = 188, 6 px apart, rising 12 px into place while fading in over 0.45 s (OutQuad). Disabled buttons (이어하기 without saves, 설정 until 17b) are drawn at 40 % and skipped. Footer: hint "방향키 고르기 · Enter 정하기" centred and the version at the bottom right, 8 px from the edges, dim.
+- Menu: four 132 × 20 px buttons from y = 188, 6 px apart, rising 12 px into place while fading in over 0.45 s (OutQuad). Disabled buttons (이어하기 without saves) are drawn at 40 % and skipped. Footer: hint "방향키 고르기 · Enter 정하기" centred and the version at the bottom right, 8 px from the edges, dim.
 - Slot list: a 380 px panel at y = 108 that pops in over 0.22 s from 94 % size. Each 40 px row shows "슬롯 N" and either "비어 있음", the hero name, level, area name and play time, or "손상됨" / "새 버전의 저장" in pale red `#ff9682`. Unselectable rows are drawn at 45 %. A refused choice shakes the panel 4 px three times over 0.3 s. Overwriting a save asks in a 260 × 84 px window on top.
 - Name entry: a 300 px panel at y = 124 with the same pop-in. The 24 px field shows the typed name, the IME composition in pale sky blue `#aac8ff` with an underline, and a blinking caret (1 s period); "N/12" sits at the top right. A refused character shakes the panel 3 px.
 - Transitions: the title fades in from black over 0.8 s and fades out over 0.5 s after a choice. 타이틀로 in the pause menu fades the field to black over 0.5 s first.
 - Screen check: logo, menu, slot list and name entry ("바람Go 4/12") drawn with no clipped text in the log.
+
+## Settings screen (phase 17b)
+
+Code: `client/src/app/settings_view.*` (drawing), `settings_panel.*` (open/close, toast timing). Sizes in the 640 × 360 logical frame.
+
+- Window: centred, the shared UI panel style with 12 px padding; **340 px** wide on the main page and **404 px** on the key page (an action-name column of 116 px plus three key cells 4 px apart). It appears over **0.18 s** (spec 6.9), rising 8 px while fading in. On the title the logo and menu are hidden while it is open; in the field it is drawn over the pause menu.
+- Main page: title "설정" in pale gold `#ffe9a8`; 16 px rows in four groups (화면, 접근성, 소리, buttons) 6 px apart. The focused row gets a pale gold fill (16 %) and its value is wrapped as "◀ 값 ▶". A value that differs from what is applied is drawn in deep gold `#ffcd6e`, and "• 적용하지 않은 변경" shows at the top right. A disabled row (창 배율 in fullscreen) is at 40 %. The hint line at the bottom changes to "소리는 오디오 단계부터 들려요 · 값은 지금 저장돼요" on volume rows.
+- Key page: title "키 설정" with a dim note "Esc·Enter·F키는 바꿀 수 없어요"; 15 px rows so all 16 actions fit; key cells have a dark `#0000005a` fill and show key labels (arrows as ↑↓←→). A cell waiting for a key blinks "키 입력…" (0.8 s period). An action with no key is labelled in pale red `#ff9682`.
+- Refusal (reserved key): the window shakes 3 px, 3 waves over 0.3 s.
+- Toast: "적용했어요" or "두 칸의 키를 맞바꿨어요" in deep gold under the window for 1.5 s, fading out over the last 0.4 s.
+- Discard question: a 250 × 72 px window on top ("적용하지 않은 변경이 있어요" / "바꾼 것을 버리고 닫을까요?" / "Enter 버리기 · Esc 돌아가기").
+- Screen check: main page with gold unapplied values, key page with arrows, swap toast, discard window, settings over the pause menu. Fullscreen was checked only through the log.
 
 ## Bag screen (phase 14c)
 

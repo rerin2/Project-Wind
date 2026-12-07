@@ -22,7 +22,10 @@
 #include "app/save_icon_view.hpp"
 #include "app/save_keeper.hpp"
 #include "app/scripted_input.hpp"
+#include "app/settings_keeper.hpp"
+#include "app/settings_panel.hpp"
 #include "app/transition_view.hpp"
+#include "engine/platform/frame_pacer.hpp"
 #include "engine/core/frame_clock.hpp"
 #include "engine/fx/screen_fade.hpp"
 #include "engine/input/input_state.hpp"
@@ -104,7 +107,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     auto make_field = [&](std::string_view map_path, std::string_view spawn_id, std::optional<engine::Vec2> feet) {
         auto made = game::FieldState::create(resources, renderer, map_path, kPlayerSheet, renderer.logical_size(),
                                              *progress, items, gear, spawn_id, stress, options.start_weather, feet);
-        if (made) made->set_feel(options.feel);  // 흔들림·번쩍임 세기 (접근성, 새 맵마다)
+        if (made) made->set_feel(app_.settings.feel());  // 흔들림·번쩍임 세기 (접근성, 새 맵마다, 17b부터 설정)
         return made;
     };
     // 지금 필드와 필드 바꾸기(출구·부활·쉬기)를 맡는 곳 (13b)
@@ -129,6 +132,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     PauseMenuPanel pause_menu(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
                               resources.texture(kSpellIconsTexture));  // 일시정지 메뉴 (15e)
     engine::ScreenFade leaving(kLeaveSeconds);               // "타이틀로" 어두워지기 (17a)
+    SettingsPanel settings_panel(app_);                      // 일시정지 메뉴의 "설정" (17b)
 
     PlayEnd end = PlayEnd::Quit;
     auto last_frame = Clock::now();
@@ -141,20 +145,27 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         apply_scripted_presses(options.presses, frames + 1, input);
         apply_scripted_holds(options.holds, frames + 1, input);
         apply_scripted_text(options.typed, frames + 1, input);
+        // 설정 화면 (17b): 열려 있으면 키는 설정 화면만 받아요 (아래 메뉴들은 키를 안 누른 셈)
+        const bool settings_open = settings_panel.is_open();
+        if (settings_open && settings_panel.handle_input(input)) {
+            session.field().set_feel(app_.settings.feel());  // 적용: 흔들림·번쩍임을 지금 필드에도
+        }
+        const engine::InputState& ui_input = settings_open ? no_input : input;
         // UI가 먼저 키를 봐요. 시험판이 열려 있으면 Esc는 시험판만 닫아요.
         bool esc_used = false;
-        const UiCommand command = field_ui.handle_input(input, bindings, esc_used);
+        const UiCommand command = field_ui.handle_input(ui_input, bindings, esc_used);
         // 쿠션 메뉴 (13c): 열려 있으면 키를 메뉴가 써요 (Esc = 떠나기). 이번 장은 게임 입력도 막아요.
         const bool menu_open = cushion_menu.is_open();
-        if (menu_open && cushion_menu.handle_input(input, bindings, *progress, session, field_ui)) esc_used = true;
+        if (menu_open && cushion_menu.handle_input(ui_input, bindings, *progress, session, field_ui)) esc_used = true;
         // 일시정지 메뉴 (15e): 옮기는 중·쓰러짐·쉬는 중·쿠션 메뉴·시험판·떠나는 중이 아니면 Esc/Tab(I는 가방 탭)으로 열어요.
         const bool pause_allowed = !session.busy() && !session.field().hero_down() && !session.field().hero_resting() &&
                                    !menu_open && !field_ui.captures_input() && !leaving.busy();
-        const PauseExit exit = pause_menu.handle_input(input, bindings, session.field(), pause_allowed && !esc_used);
+        const PauseExit exit = pause_menu.handle_input(ui_input, bindings, session.field(), pause_allowed && !esc_used);
         if (exit == PauseExit::Quit) {
             log::info("Quit requested from the pause menu");
             break;
         }
+        if (exit == PauseExit::Settings) settings_panel.open();  // 시스템 탭 "설정" (17b), 메뉴는 아래에 열린 채
         if (exit == PauseExit::ToTitle && !leaving.busy()) {
             log::info("Back to the title requested from the pause menu (progress since the last save is not saved)");
             leaving.fade_out();  // 다 어두워지면 끝나요
@@ -163,12 +174,12 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
             log::info("Reached --max-frames {}", *options.max_frames);
             break;  // 시험용: 정해진 장수를 다 그렸어요
         }
-        if (bindings.pressed(game::Action::ToggleDebug, input)) overlay.toggle();  // F3
-        if (bindings.pressed(game::Action::SkipTime, input) || command == UiCommand::SkipTime) {
+        if (bindings.pressed(game::Action::ToggleDebug, ui_input)) overlay.toggle();  // F3
+        if (bindings.pressed(game::Action::SkipTime, ui_input) || command == UiCommand::SkipTime) {
             game_clock.skip_hours(kSkipHours);  // F5 (또는 시험판 버튼): 시간 3시간 앞으로
             log::info("Time skipped to {}", game_clock.text());
         }
-        if (bindings.pressed(game::Action::NextWeather, input) || command == UiCommand::NextWeather) {
+        if (bindings.pressed(game::Action::NextWeather, ui_input) || command == UiCommand::NextWeather) {
             session.field().next_weather();  // F6 (또는 시험판 버튼): 다음 날씨
         }
 
@@ -213,6 +224,9 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         item_hud.update(static_cast<float>(frame_seconds), session.field());  // 알림·무기·마술 칸 (14b·15b)
         // 일시정지 메뉴: 쓰러짐·쉬기·맵 옮기기·쿠션 메뉴가 되면 저절로 닫혀요 (15e)
         pause_menu.update(static_cast<float>(frame_seconds), pause_allowed && !cushion_menu.is_open());
+        // 설정 화면은 일시정지 메뉴 위에서만: 메뉴가 저절로 닫히면(쓰러짐 등) 적용 안 한 변경은 버리고 같이 닫아요
+        if (settings_panel.is_open() && !pause_menu.is_open()) settings_panel.close();
+        settings_panel.update(static_cast<float>(frame_seconds));
 
         // 6. 그리기: 그릴 것을 목록에 모으고, 순서대로 줄 세운 다음, 한 번에 그려요.
         queue.clear();
@@ -234,6 +248,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         field_ui.draw_hud(painter, screen);
         item_hud.draw(painter, screen);    // 왼쪽 아래 무기·마술 칸과 알림 줄 (14b·15b)
         pause_menu.draw(painter, screen);  // 일시정지 메뉴 (15e)
+        settings_panel.draw(painter, screen);  // 설정 화면 (17b, 메뉴 위)
         // 8. 맵을 옮기는 중이면 화면을 검게 가려요. 아이리스는 주인공을 가운데 두고 오므라들어요.
         draw_transition(renderer, session.fade(), session.field().focus_on_screen());
         draw_notice(painter, session.notice());
@@ -254,6 +269,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         const bool shot = app_.shots.request(renderer, bindings.pressed(game::Action::Screenshot, input), frames + 1);
         renderer.end_frame();  // 다 그린 그림을 화면에 "짠" 하고 보여 줘요
         app_.shots.presented(shot);
+        app_.pacer.wait();  // 프레임 제한 (17b): 남은 시간만큼 쉬어요
         ++frames;
     }
 

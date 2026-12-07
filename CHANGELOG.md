@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Phase 17b — settings screen and settings file
+- 설정 on the title and in the pause menu's system tab opens a settings screen: window mode (windowed / borderless
+  fullscreen), window scale, VSync, frame limit (30/60/120/144/none), shake and flash 0–100 %, master/music/effects
+  volume (saved, heard from 17c) and key settings.
+- Key settings: 16 actions × 3 keys; a key already used elsewhere swaps places; Esc, Enter, Backspace and F-keys are
+  reserved. Menus now use their own Ui direction actions (arrows + current move keys).
+- Changes apply only on 적용, which writes `settings.json` atomically (`SAVE_FORMAT.md` section 7); closing with
+  unapplied changes asks first. Bad fields reset only themselves; bad keys reset all keys.
+- `--width`/`--height`/`--shake`/`--flash` now win for one run only; new `--settings-dir`. Fixed a debug-build stop
+  when only `--width` or `--height` was given.
+- New: `engine/input/key_names`, `engine/platform/FramePacer`, `SdlPlatform` display/vsync, `KeyBindingSet`,
+  `GameSettings`, `settings_file`, `SettingsMenu`, `KeyBindingSheet`, app `SettingsKeeper`, `SettingsPanel`,
+  `settings_view`. More `Key`s (A–Z, 0–9, Ctrl, Alt).
+- 921 CTest tests.
+
 ### Phase 17a — title screen, slots, hero name, back to title
 - The game now opens on a title screen: the meadow at dusk slowly panning behind a gold "Project WIND" logo that
   drops in, with 새 게임 / 이어하기 / 설정 (17b) / 게임 끄기.

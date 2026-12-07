@@ -48,7 +48,7 @@ public:
 private:
     // 탭 줄 (고른 탭 금빛 + 밑줄)
     void draw_tabs(engine::UiPainter& painter, engine::RectF row, game::MenuTab tab, float alpha) const;
-    // 시스템 탭: 설정 · 타이틀로 (흐림) · 게임 끄기, 저장 안내
+    // 시스템 탭: 설정 · 타이틀로 · 게임 끄기, 저장 안내
     static void draw_system(const MenuPage& page, game::SystemItem focused);
 
     BagScreenView bag_view_;

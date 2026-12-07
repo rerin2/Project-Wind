@@ -59,4 +59,18 @@ TEST(InputState, UiCaptureBlocksGameQueries) {
     EXPECT_TRUE(input.held(Key::D));
 }
 
+// 키 설정의 "누를 키 기다리기" (17b): 이번 장에 새로 누른 키만, 누르고 있던 키는 아니에요
+TEST(InputState, FirstPressedIsOnlyANewPressThisFrame) {
+    InputState input;
+    input.begin_frame();
+    EXPECT_EQ(input.first_pressed(), Key::Unknown);
+    input.set_key(Key::P, true);
+    EXPECT_EQ(input.first_pressed(), Key::P);
+    input.begin_frame();  // 다음 장: 아직 누르고 있지만 새로 누른 건 아니에요
+    EXPECT_EQ(input.first_pressed(), Key::Unknown);
+    input.set_key(Key::Num7, true);
+    input.set_ui_capture(true);  // UI가 키보드를 쓰면 없는 것으로
+    EXPECT_EQ(input.first_pressed(), Key::Unknown);
+}
+
 }  // namespace

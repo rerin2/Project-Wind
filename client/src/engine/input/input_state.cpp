@@ -3,49 +3,13 @@
 
 #include "engine/input/input_state.hpp"
 
+#include "engine/input/key_names.hpp"
+
 namespace wind::engine {
 
-// 키마다 사람이 읽을 이름을 붙여요.
+// 디버그 화면용 키 이름: 키 이름표(key_names)의 보여 줄 이름과 같아요 (17b)
 std::string_view to_string(Key key) {
-    switch (key) {
-        case Key::Up: return "Up";
-        case Key::Down: return "Down";
-        case Key::Left: return "Left";
-        case Key::Right: return "Right";
-        case Key::W: return "W";
-        case Key::A: return "A";
-        case Key::S: return "S";
-        case Key::D: return "D";
-        case Key::Escape: return "Esc";
-        case Key::Enter: return "Enter";
-        case Key::F3: return "F3";
-        case Key::F4: return "F4";
-        case Key::F5: return "F5";
-        case Key::F6: return "F6";
-        case Key::F7: return "F7";
-        case Key::F12: return "F12";
-        case Key::Space: return "Space";
-        case Key::J: return "J";
-        case Key::K: return "K";
-        case Key::Z: return "Z";
-        case Key::L: return "L";
-        case Key::C: return "C";
-        case Key::E: return "E";
-        case Key::I: return "I";
-        case Key::R: return "R";
-        case Key::Q: return "Q";
-        case Key::Tab: return "Tab";
-        case Key::Num1: return "1";
-        case Key::Num2: return "2";
-        case Key::Num3: return "3";
-        case Key::Num4: return "4";
-        case Key::X: return "X";
-        case Key::Shift: return "Shift";
-        case Key::Backspace: return "Backspace";
-        case Key::Unknown:
-        case Key::Count: break;
-    }
-    return "Unknown";
+    return key_label(key);
 }
 
 // 새 장이 시작되면 "방금 눌렀음/뗐음" 표시만 지워요. "누르고 있음"은 그대로 둬요.
@@ -91,6 +55,15 @@ bool InputState::pressed(Key key) const {
 
 bool InputState::released(Key key) const {
     return !ui_capture_ && key != Key::Count && released_[index(key)];
+}
+
+// 이번 장에 새로 누른 키를 목록 앞에서부터 찾아요. UI가 키보드를 쓰고 있으면 없는 것으로 봐요.
+Key InputState::first_pressed() const {
+    if (ui_capture_) return Key::Unknown;
+    for (std::size_t i = 1; i < kKeyCount; ++i) {  // 0번은 Unknown이라 건너뛰어요
+        if (pressed_[i]) return static_cast<Key>(i);
+    }
+    return Key::Unknown;
 }
 
 }  // namespace wind::engine

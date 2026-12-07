@@ -7,7 +7,7 @@
 // - 장비·마술 탭은 보기만 해요 (개발자와 정함): 위·아래로 칸·마술을 골라 설명을 봐요.
 //   장착은 가방 탭에서(15a), 마술 칸 바꾸기는 쿠션에서(15f).
 // - 능력치 탭은 보기만 하고 고를 것이 없어요.
-// - 시스템 탭: 설정(흐림, 17b) · 타이틀로(17a, 저장하지 않고 타이틀로) · 게임 끄기 (개발자와 정함).
+// - 시스템 탭: 설정(17b, 설정 창 열기) · 타이틀로(17a, 저장하지 않고 타이틀로) · 게임 끄기 (개발자와 정함).
 // - Esc(뒤로): 가방의 작은 메뉴가 열려 있으면 그것만 닫고, 아니면 메뉴를 닫아요.
 // - 열려 있는 동안 게임은 계속 흐르고, 게임 루프가 주인공 입력을 막아 주인공은 제자리에 서요 (개발자와 정함).
 // 키 대신 PauseInput을 받아서 창 없이 테스트할 수 있어요.
@@ -38,6 +38,7 @@ struct PauseCommand {
         Close,  // 메뉴가 닫혔어요
         Quit,   // 게임을 꺼 주세요 (시스템 탭 "게임 끄기")
         ToTitle,  // 타이틀로 돌아가 주세요 (시스템 탭 "타이틀로", 17a)
+        Settings, // 설정 화면을 열어 주세요 (시스템 탭 "설정", 17b)
         Bag,    // 가방 탭의 명령 (bag에 들어 있어요: 사용·장착·버리기·정렬)
     };
     Kind kind = Kind::None;
@@ -68,8 +69,8 @@ public:
     [[nodiscard]] std::size_t gear_row() const { return gear_row_; }
     [[nodiscard]] std::size_t spell_row() const { return spell_row_; }
     [[nodiscard]] SystemItem system_item() const { return system_item_; }
-    // 이 시스템 항목을 고를 수 있나요? (설정은 17b까지 흐림)
-    [[nodiscard]] static bool system_enabled(SystemItem item) { return item != SystemItem::Settings; }
+    // 이 시스템 항목을 고를 수 있나요? (17b부터 모두 켜져서 지금은 늘 예)
+    [[nodiscard]] static bool system_enabled(SystemItem) { return true; }
 
 private:
     // 위·아래로 줄을 옮겨요 (끝에서 멈춰요, 줄이 없으면 0)

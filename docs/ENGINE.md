@@ -358,7 +358,9 @@ Invalid map or sprite *data* stops the client with a non-zero exit code and the 
 - `InputBuffer` remembers a dodge, attack or cast press for **0.15 s**, so a press slightly before a dodge becomes possible still fires. Presses are recorded per frame and consumed in fixed steps, so a press is never lost on a frame that runs zero steps.
 - `InputState::set_ui_capture(true)` makes all game queries return false (for menus and text input, phases 15 and 17). In phase 8 the game loop gives the field an empty input while `FieldUi::captures_input()` (UI test panel open) or a map transition is running; the UI itself reads the real input first.
 - Text input (phase 17a, name entry): `SdlPlatform::set_text_input(true)` starts SDL text input only while a screen needs it (otherwise an IME could swallow arrow keys). `SDL_EVENT_TEXT_INPUT` adds UTF-8 to `InputState::typed_text()`, `SDL_EVENT_TEXT_EDITING` sets `composition()` (the unfinished Korean syllable), and Backspace presses including key repeats are counted in `backspaces()`. Typed text and backspaces are cleared each frame; the composition stays until the IME changes it. The hint `SDL_HINT_IME_IMPLEMENTED_UI = "composition"` is set before `SDL_Init`, so the game draws the composition itself. Scripted checks: `--type text@frame`, `--press backspace@frame`.
-- Saving custom bindings is not implemented yet.
+- Key settings (phase 17b): `Key` now covers A–Z, 0–9, arrows, Space, Tab, Shift, Ctrl, Alt, Esc, Enter, Backspace, F3–F7, F12 (SDL scancodes; letters and digits by range). `engine/input/key_names` is the one name table: `key_id` (file and `--press` name, e.g. `a`, `up`), `key_label` (on-screen, e.g. `A`, `↑`), `key_from_id`. `InputState::first_pressed()` returns the first key pressed this frame (Unknown while UI capture is on) for the "press a key" prompt.
+- `game/input/KeyBindingSet`: 16 rebindable actions (move ×4, run, dodge, attack, cast, next spell, interact, menu, bag, quick slots 1–4), **3 keys each**. Reserved keys (Esc, Enter, Backspace, F3–F7, F12) are refused. Giving a key that another slot already has **swaps** the two slots, so one key never does two rebindable jobs. `make_bindings(set)` builds `InputBindings` = the set + fixed keys: Confirm = Enter, Back = Esc, Menu also Esc, NextTab = Tab, SortBag = R, debug F-keys, and `UiUp/UiDown/UiLeft/UiRight` = arrow keys **plus** the current move keys. Menus read the Ui actions, so arrows always work in menus even if movement is rebound.
+- Saved in `settings.json` (see `SAVE_FORMAT.md` section 7); applied by the app's `SettingsKeeper` at start and on 적용.
 
 ## Movement (phase 2, running and stamina in phase 8)
 
@@ -395,6 +397,12 @@ UI theme (`content/ui/theme.json`):
 - `DelayedBar`: a drop shows instantly, the trail waits 0.35 s then shrinks at 1.2 bar/s; a rise fills at 2.5 bar/s; with auto-hide the bar dims to 30 % after 1.2 s at full. HP and MP bars (phases 9 and 12) reuse it.
 - Draw order after lighting: world `Glow…DebugOverlay` → damage numbers → grayscale (12b, only while the hero is down) → HUD + banner + fallen screen → transition cover → travel notice → UI test panel → F3 panel → screenshot flash.
 - Test-only `--hold <key>@<from>-<to>` holds a key for a range of frames (same key names as `--press`, plus `shift`, `enter`, `esc`, `f7`).
+
+## Display settings and frame pacing (phase 17b)
+
+- `SdlPlatform::set_display(fullscreen, scale)`: fullscreen is **borderless desktop** (`SDL_SetWindowFullscreenMode(nullptr)`), windowed is 640×360 × scale, clamped to `max_window_scale()` (largest scale that fits the usable display bounds minus a 40 px margin) and centred. `set_vsync(on)` sets the renderer vsync; failures are logged and the game continues.
+- `engine/platform/FramePacer`: optional frame limit (30/60/120/144 or none). `wait()` at the end of each drawn frame sleeps until the next frame time with `SDL_DelayPrecise`, measured with `SDL_GetTicksNS`; if a frame is late it restarts from now instead of rushing to catch up. Simulation still runs at the fixed step, so the limit changes only how often we draw.
+- Command-line `--width`/`--height` open that window size for this run and skip the settings window mode; only one given keeps 16:9.
 
 ## Effects (phases 2 and 4)
 
@@ -476,7 +484,7 @@ F3 toggles: FPS and average frame time (0.5 s window), dropped-time frames, map 
 - Text is laid out by our code and drawn line by line; no right-to-left or complex shaping (HarfBuzz is off), which Korean Hangul and Latin do not need.
 - No audio yet (spec 5.9).
 - UI and world share the logical resolution; a separate UI scale comes with real UI work.
-- Key binding persistence is not implemented.
+- Fixed hint texts ("[E] 쉬기", "R 정렬 · I 닫기" …) do not follow rebound keys yet.
 - Sprites have 4 directions; 8-way movement picks the nearest of the four (`facing_from_vector`). There is no dedicated dodge animation yet (the walk clip plays at 2× speed).
 - Movement tuning lives in code (`MovementTuning`) until a character data file exists.
 - Shards are stopped by every non-walkable tile, water included (there is no "blocks shots" tile flag yet).

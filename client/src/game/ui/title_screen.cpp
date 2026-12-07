@@ -62,7 +62,7 @@ std::optional<TitleChoice> TitleScreen::update_menu(const TitleInput& input) {
             go(Page::Slots);
             break;
         case TitleMenu::Item::Quit: return TitleChoice{TitleChoice::Kind::Quit, 0, {}};
-        case TitleMenu::Item::Settings: break;  // 17b (지금은 고를 수 없어요)
+        case TitleMenu::Item::Settings: settings_requested_ = true; break;  // 앱이 설정 화면을 열어요 (17b)
     }
     return std::nullopt;
 }

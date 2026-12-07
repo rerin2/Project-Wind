@@ -38,6 +38,12 @@ enum class Action : std::uint8_t {
     QuickSlot2,
     QuickSlot3,
     QuickSlot4,
+    // 메뉴 안에서 고르기 (17b): 화살표 키는 언제나 되고, 이동 키(예: WASD)도 따라와요.
+    // 이동 키를 바꿔도 화살표로 메뉴를 쓸 수 있어서 키 설정에 갇히지 않아요.
+    UiUp,
+    UiDown,
+    UiLeft,
+    UiRight,
     Count  // 개수 표시용 (진짜 동작은 아니고, 동작이 몇 개인지 세는 데 써요)
 };
 

@@ -14,37 +14,28 @@
 
 namespace wind::engine {
 
-// 엔진이 알아듣는 키 목록. 새 키가 필요하면 여기에 더해요.
+// 엔진이 알아듣는 키 목록. 새 키가 필요하면 여기에 더하고 key_names.cpp 표에도 더해요.
+// 17b: 키 설정에서 아무 글자·숫자 키나 고를 수 있게 A~Z, 0~9, Ctrl, Alt를 모두 더했어요.
+// 번호는 파일에 저장하지 않아요(설정 파일은 키 이름 "a"를 써요). 그래서 순서를 바꿔도 괜찮아요.
 enum class Key : std::uint8_t {
     Unknown,  // 모르는 키
     Up,
     Down,
     Left,
     Right,
-    W,
-    A,
-    S,
-    D,
+    // 글자 키 A~Z (이 순서 그대로여야 해요: SDL 번호에서 한 번에 바꿔요)
+    A, B, C, D, E, F, G, H, I, J, K, L, M,
+    N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+    // 숫자 키 0~9 (이 순서 그대로)
+    Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9,
     Escape,
     Enter,
     Space,
-    J,
-    K,
-    X,
-    Z,
-    L,
-    C,
-    E,      // 살펴보기·쉬기 (13b)
-    I,      // 인벤토리 열기·닫기 (14c)
-    R,      // 인벤토리 정렬 (14c)
-    Q,      // 마술 고르기 (15b)
-    Tab,    // 메뉴 열기·다음 탭 (15e)
-    Num1,   // 단축 아이템 칸 1~4 (15f)
-    Num2,
-    Num3,
-    Num4,
-    Shift,  // 왼쪽·오른쪽 Shift 둘 다
-    Backspace,  // 이름 입력에서 한 글자 지우기 (17a)
+    Tab,        // 메뉴 열기·다음 탭 (15e)
+    Shift,      // 왼쪽·오른쪽 Shift 둘 다
+    Ctrl,       // 왼쪽·오른쪽 Ctrl 둘 다 (17b)
+    Alt,        // 왼쪽·오른쪽 Alt 둘 다 (17b)
+    Backspace,  // 이름 입력에서 한 글자 지우기 (17a), 키 설정에서 칸 비우기 (17b)
     F3,
     F4,
     F5,
@@ -54,7 +45,7 @@ enum class Key : std::uint8_t {
     Count  // 키가 몇 개인지 세는 용도 (진짜 키가 아니에요)
 };
 
-// 키 이름을 글자로 바꿔요. (디버그 화면에 보여 줄 때 써요)
+// 키 이름을 글자로 바꿔요. (디버그 화면에 보여 줄 때 써요, key_label과 같아요)
 [[nodiscard]] std::string_view to_string(Key key);
 
 // 키보드 출석부
@@ -83,6 +74,8 @@ public:
     [[nodiscard]] bool pressed(Key key) const;
     // 이번 장에서 손을 뗐나요?
     [[nodiscard]] bool released(Key key) const;
+    // 이번 장에 새로 누른 키 중 첫 번째 (없으면 Key::Unknown). 키 설정에서 "누를 키 기다리기"에 써요 (17b)
+    [[nodiscard]] Key first_pressed() const;
 
     // --- 글자 입력 (이름 입력, 17a). 플랫폼이 글자 입력을 켰을 때만 채워져요 ---
     // 이번 장에 확정된 글자 (UTF-8, 한글은 조합이 끝난 글자). begin_frame이 비워요

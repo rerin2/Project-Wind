@@ -3,6 +3,8 @@
 
 #include "app/scripted_input.hpp"
 
+#include "engine/input/key_names.hpp"
+
 namespace wind::client {
 
 // 방향 -> 화살표 키
@@ -16,35 +18,9 @@ engine::Key move_key(world::Direction dir) {
     return engine::Key::Down;
 }
 
-// 시험용 --press 키 이름을 엔진 키로 바꿔요. (이름은 실행 옵션을 읽을 때 이미 검사했어요)
+// 시험용 --press 키 이름을 엔진 키로 바꿔요. 이름은 설정 파일과 같은 키 이름표를 써요 (17b)
 engine::Key scripted_key(std::string_view name) {
-    if (name == "f3") return engine::Key::F3;
-    if (name == "f4") return engine::Key::F4;
-    if (name == "f5") return engine::Key::F5;
-    if (name == "f6") return engine::Key::F6;
-    if (name == "f7") return engine::Key::F7;
-    if (name == "enter") return engine::Key::Enter;
-    if (name == "esc") return engine::Key::Escape;
-    if (name == "f12") return engine::Key::F12;
-    if (name == "space") return engine::Key::Space;
-    if (name == "shift") return engine::Key::Shift;
-    if (name == "j") return engine::Key::J;
-    if (name == "l") return engine::Key::L;
-    if (name == "e") return engine::Key::E;  // 쿠션에서 쉬기 (13b)
-    if (name == "i") return engine::Key::I;  // 인벤토리 (14c)
-    if (name == "r") return engine::Key::R;  // 인벤토리 정렬 (14c)
-    if (name == "q") return engine::Key::Q;  // 마술 고르기 (15b)
-    if (name == "tab") return engine::Key::Tab;  // 메뉴 (15e)
-    if (name == "1") return engine::Key::Num1;  // 단축 칸 (15f)
-    if (name == "2") return engine::Key::Num2;
-    if (name == "3") return engine::Key::Num3;
-    if (name == "4") return engine::Key::Num4;
-    if (name == "backspace") return engine::Key::Backspace;  // 이름 입력 (17a)
-    if (name == "up") return engine::Key::Up;
-    if (name == "down") return engine::Key::Down;
-    if (name == "left") return engine::Key::Left;
-    if (name == "right") return engine::Key::Right;
-    return engine::Key::Unknown;
+    return engine::key_from_id(name).value_or(engine::Key::Unknown);
 }
 
 // frame번째 장: 그 장에 누르기로 한 키는 누르고, 바로 전 장에 눌렀던 키는 떼요.

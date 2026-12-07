@@ -29,8 +29,8 @@ namespace wind::client {
 
 struct ItemSetup;
 
-// 일시정지 메뉴에서 게임 루프를 떠나라는 요청 (15e 게임 끄기, 17a 타이틀로)
-enum class PauseExit : std::uint8_t { None, Quit, ToTitle };
+// 일시정지 메뉴가 게임 루프에 보내는 요청 (15e 게임 끄기, 17a 타이틀로, 17b 설정)
+enum class PauseExit : std::uint8_t { None, Quit, ToTitle, Settings };  // Settings: 설정 화면 열기 (17b)
 
 class PauseMenuPanel {
 public:

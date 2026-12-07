@@ -8,6 +8,9 @@
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 
+#include <algorithm>
+#include <string>
+
 namespace wind::engine {
 namespace {
 
@@ -15,35 +18,30 @@ namespace {
 // 스캔코드 = 키보드 위 "자리" 번호예요. 글자가 아니라 위치라서,
 // 한글/영어 자판을 바꿔도 W·A·S·D 자리는 그대로예요. 그래서 이동 키로 쓰기 좋아요.
 Key translate(SDL_Scancode code) {
+    // 글자 A~Z: SDL 번호도 우리 Key도 알파벳 순서로 붙어 있어서 차이만큼 더해요 (17b)
+    if (code >= SDL_SCANCODE_A && code <= SDL_SCANCODE_Z) {
+        return static_cast<Key>(static_cast<int>(Key::A) + (code - SDL_SCANCODE_A));
+    }
+    // 숫자 1~9: SDL은 1,2,...,9,0 순서라 0은 따로 봐요
+    if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9) {
+        return static_cast<Key>(static_cast<int>(Key::Num1) + (code - SDL_SCANCODE_1));
+    }
     switch (code) {
+        case SDL_SCANCODE_0: return Key::Num0;
         case SDL_SCANCODE_UP: return Key::Up;
         case SDL_SCANCODE_DOWN: return Key::Down;
         case SDL_SCANCODE_LEFT: return Key::Left;
         case SDL_SCANCODE_RIGHT: return Key::Right;
-        case SDL_SCANCODE_W: return Key::W;
-        case SDL_SCANCODE_A: return Key::A;
-        case SDL_SCANCODE_S: return Key::S;
-        case SDL_SCANCODE_D: return Key::D;
         case SDL_SCANCODE_ESCAPE: return Key::Escape;
         case SDL_SCANCODE_RETURN: return Key::Enter;
         case SDL_SCANCODE_SPACE: return Key::Space;
-        case SDL_SCANCODE_J: return Key::J;
-        case SDL_SCANCODE_K: return Key::K;
-        case SDL_SCANCODE_Z: return Key::Z;
-        case SDL_SCANCODE_L: return Key::L;
-        case SDL_SCANCODE_C: return Key::C;
-        case SDL_SCANCODE_E: return Key::E;
-        case SDL_SCANCODE_I: return Key::I;
-        case SDL_SCANCODE_R: return Key::R;
-        case SDL_SCANCODE_Q: return Key::Q;
         case SDL_SCANCODE_TAB: return Key::Tab;
-        case SDL_SCANCODE_1: return Key::Num1;  // 단축 칸 (15f)
-        case SDL_SCANCODE_2: return Key::Num2;
-        case SDL_SCANCODE_3: return Key::Num3;
-        case SDL_SCANCODE_4: return Key::Num4;
-        case SDL_SCANCODE_X: return Key::X;
         case SDL_SCANCODE_LSHIFT:
         case SDL_SCANCODE_RSHIFT: return Key::Shift;
+        case SDL_SCANCODE_LCTRL:
+        case SDL_SCANCODE_RCTRL: return Key::Ctrl;  // 17b
+        case SDL_SCANCODE_LALT:
+        case SDL_SCANCODE_RALT: return Key::Alt;    // 17b
         case SDL_SCANCODE_F3: return Key::F3;
         case SDL_SCANCODE_F4: return Key::F4;
         case SDL_SCANCODE_F5: return Key::F5;
@@ -106,6 +104,8 @@ std::unique_ptr<SdlPlatform> SdlPlatform::create(const WindowConfig& config) {
     if (!platform->renderer_->set_logical_size(config.logical_width, config.logical_height)) {
         return nullptr;
     }
+    platform->logical_width_ = config.logical_width;  // 창 배율 계산용 (17b)
+    platform->logical_height_ = config.logical_height;
 
     // 준비 완료! 어떤 SDL 버전과 붓을 쓰는지 기록해요.
     const int version = SDL_GetVersion();
@@ -183,6 +183,52 @@ void SdlPlatform::set_text_input(bool on) {
         return;
     }
     text_input_ = on;
+}
+
+bool SdlPlatform::set_display(bool fullscreen, int scale) {
+    if (window_ == nullptr) return false;
+    if (fullscreen) {
+        // 모드 nullptr = "바탕화면 그대로" 전체 화면 (해상도·주사율을 바꾸지 않아서 화면이 깜빡이지 않아요)
+        if (!SDL_SetWindowFullscreenMode(window_, nullptr) || !SDL_SetWindowFullscreen(window_, true)) {
+            log::error("Cannot enter fullscreen: {}", SDL_GetError());
+            return false;
+        }
+    } else {
+        const int clamped = std::clamp(scale, 1, max_window_scale());  // 모니터보다 큰 창은 만들지 않아요
+        if (!SDL_SetWindowFullscreen(window_, false) ||
+            !SDL_SetWindowSize(window_, logical_width_ * clamped, logical_height_ * clamped) ||
+            !SDL_SetWindowPosition(window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED)) {
+            log::error("Cannot resize the window: {}", SDL_GetError());
+            return false;
+        }
+    }
+    // 창 바꾸기는 운영체제가 조금 뒤에 해요. 끝날 때까지 기다려야 다음 장이 새 크기로 그려져요
+    if (!SDL_SyncWindow(window_)) {
+        log::warn("Window change still pending: {}", SDL_GetError());
+    }
+    log::info("Display: {}", fullscreen ? std::string("fullscreen") : "window x" + std::to_string(scale));
+    return true;
+}
+
+int SdlPlatform::max_window_scale() const {
+    const SDL_DisplayID display = window_ != nullptr ? SDL_GetDisplayForWindow(window_) : SDL_GetPrimaryDisplay();
+    SDL_Rect usable{};
+    if (display == 0 || !SDL_GetDisplayUsableBounds(display, &usable) || logical_width_ <= 0 || logical_height_ <= 0) {
+        return 1;  // 모니터를 모르면 가장 작은 배율만
+    }
+    // 창 테두리·제목 줄 몫으로 조금 남겨요 (딱 맞으면 제목 줄이 화면 밖으로 나가요)
+    constexpr int kDecorationMargin = 40;
+    const int by_width = usable.w / logical_width_;
+    const int by_height = (usable.h - kDecorationMargin) / logical_height_;
+    return std::max(1, std::min(by_width, by_height));
+}
+
+bool SdlPlatform::set_vsync(bool on) {
+    if (!SDL_SetRenderVSync(sdl_renderer_, on ? 1 : SDL_RENDERER_VSYNC_DISABLED)) {
+        log::warn("Cannot turn VSync {}: {}", on ? "on" : "off", SDL_GetError());
+        return false;
+    }
+    return true;
 }
 
 std::filesystem::path SdlPlatform::user_data_dir() {

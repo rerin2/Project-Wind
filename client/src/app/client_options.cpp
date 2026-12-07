@@ -6,6 +6,7 @@
 #include "app/client_options.hpp"
 
 #include "app/option_values.hpp"
+#include "engine/input/key_names.hpp"
 #include "wind/save/save_slots.hpp"
 
 #include "wind/cli.hpp"
@@ -37,15 +38,9 @@ constexpr std::size_t kMaxLearnSpells = 16;
 // --type 글자 길이 상한 (이름 12글자 × 4바이트보다 넉넉히, 17a)
 constexpr std::size_t kMaxTypedBytes = 64;
 
-// --press로 누를 수 있는 키 이름인가요?
+// --press로 누를 수 있는 키 이름인가요? 키 이름표(설정 파일과 같은 이름)에 있는 키는 모두 돼요 (17b)
 bool is_scriptable_key(std::string_view name) {
-    for (const std::string_view known :
-         {"f3", "f4", "f5", "f6", "f7", "f12", "space", "shift", "enter", "esc", "up", "down", "left", "right", "j", "l", "e", "i", "r", "q", "tab", "1", "2", "3", "4", "backspace"}) {
-        if (name == known) {
-            return true;
-        }
-    }
-    return false;
+    return engine::key_from_id(name).has_value();
 }
 
 // 0 이상 1 이하의 숫자 글자를 읽어요 ("0.5"). 숫자가 아니거나 범위 밖이면 nullopt
@@ -140,6 +135,9 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
         else if (arg == "--save-dir") {
             options.save_dir = std::filesystem::path(value);  // 시험 실행은 스크래치 폴더에 (16b)
         }
+        else if (arg == "--settings-dir") {
+            options.settings_dir = std::filesystem::path(value);  // 시험 실행은 스크래치 폴더에 (17b)
+        }
         else if (arg == "--slot") {
             const auto parsed = cli::parse_uint(value, 1, kSaveSlotCount);
             if (!parsed) return fail("--slot must be 1-" + std::to_string(kSaveSlotCount));
@@ -171,7 +169,7 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
                                                      std::numeric_limits<std::uint64_t>::max());
             const std::string_view key = at == std::string_view::npos ? value : value.substr(0, at);
             if (!frame || !is_scriptable_key(key)) {
-                return fail("--press must look like f6@60 (keys: f3 f4 f5 f6 f7 f12 space shift enter esc up down left right j l e i r q tab 1-4 backspace)");
+                return fail("--press must look like f6@60 (keys: a-z 0-9 up down left right space shift ctrl alt tab enter esc backspace f3-f7 f12)");
             }
             options.presses.push_back({std::string(key), *frame});
         }
@@ -255,7 +253,7 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
             if (!strength) {
                 return fail(std::string(arg) + " must be a number from 0 to 1 (0 turns it off)");
             }
-            (arg == "--shake" ? options.feel.shake : options.feel.flash) = *strength;
+            (arg == "--shake" ? options.shake : options.flash) = *strength;  // 이번 실행만 (17b)
         }
         else if (arg == "--weather") {
             // 처음 날씨 이름. 맵의 날씨 표에 없는 이름이면 확률대로 골라요.
@@ -299,8 +297,11 @@ bool has_test_start_options(const ClientOptions& options) {
 // --help를 입력하면 보여 주는 사용 설명서 (영어)
 std::string_view client_usage() {
     return "Usage: wind_client [options]\n"
-           "  --width <px>         window width, 320-7680 (default 1280)\n"
-           "  --height <px>        window height, 320-7680 (default 720)\n"
+           "  --width <px>         window width for this run, 320-7680 (default: settings)\n"
+           "  --height <px>        window height for this run, 320-7680 (default: settings)\n"
+           "                       (either one opens a window of that size and ignores the saved\n"
+           "                       window mode and scale for this run; the settings file is not changed)\n"
+           "  --settings-dir <dir> settings.json folder (default %APPDATA%\\ProjectWIND)\n"
            "  --max-frames <n>     close after n frames (for smoke tests)\n"
            "  --content-dir <dir>  content root folder (default: repository content/)\n"
            "  --map <path>         map to enter, relative to the content root\n"
@@ -328,8 +329,8 @@ std::string_view client_usage() {
            "  --learn <spell>      test only: learn a spell and put it in a free slot (repeatable)\n"
            "  --stat <name>=<n>    test only: start with this stat (e.g. intelligence=20, 1-60)\n"
            "  --weather <id>       start weather from the map's table, e.g. rain\n"
-           "  --shake <0-1>        screen shake strength (default 1, 0 = off)\n"
-           "  --flash <0-1>        hit flash strength (default 1, 0 = off)\n"
+           "  --shake <0-1>        screen shake strength for this run (default: settings, 0 = off)\n"
+           "  --flash <0-1>        hit flash strength for this run (default: settings, 0 = off)\n"
            "  --help               show this message\n";
 }
 

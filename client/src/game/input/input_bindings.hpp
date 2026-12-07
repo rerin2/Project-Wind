@@ -4,7 +4,7 @@
 // 키 바인딩(리모컨 버튼마다 기능을 정해 두는 것)을 맡아요.
 // 예: "위로 가기" 동작 = 위 방향키 또는 W 키
 // 그래서 나중에 키를 바꿔도 게임 코드는 그대로 둘 수 있어요. (명세 5.8)
-// 바꾼 키를 저장하는 기능은 나중 단계에서 만들어요.
+// 플레이어가 바꾼 키는 KeyBindingSet(17b)이 정하고, make_bindings가 이 표를 만들어요.
 
 #include "engine/input/input_state.hpp"
 #include "game/input/action.hpp"
@@ -17,7 +17,7 @@ namespace wind::game {
 // "동작 ↔ 키" 연결표
 class InputBindings {
 public:
-    // 기본 바인딩: 방향키/WASD 이동, Space/K/X 구르기, F3 디버그, F4 충돌 표시, F5 시간, F6 날씨, F12 스크린샷, Esc 종료
+    // 기본 바인딩 (KeyBindingSet::defaults + 고정 키): 방향키/WASD 이동, Space/K/X 구르기, Esc 메뉴·뒤로, F키 디버그
     [[nodiscard]] static InputBindings defaults();
 
     // 동작에 키를 하나 더 연결해요. (한 동작에 키 여러 개 가능)

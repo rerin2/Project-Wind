@@ -3,6 +3,8 @@
 
 #include "game/input/input_bindings.hpp"
 
+#include "game/input/key_binding_set.hpp"
+
 #include <algorithm>
 
 namespace wind::game {
@@ -17,45 +19,9 @@ constexpr std::size_t index(Action action) {
 
 }  // namespace
 
-// 처음 게임을 켰을 때 쓰는 기본 버튼표
+// 처음 게임을 켰을 때 쓰는 기본 버튼표: 기본 키 연결표 + 고정 키 (17b부터 KeyBindingSet이 정해요)
 InputBindings InputBindings::defaults() {
-    InputBindings b;
-    b.bind(Action::MoveUp, Key::Up);
-    b.bind(Action::MoveUp, Key::W);
-    b.bind(Action::MoveDown, Key::Down);
-    b.bind(Action::MoveDown, Key::S);
-    b.bind(Action::MoveLeft, Key::Left);
-    b.bind(Action::MoveLeft, Key::A);
-    b.bind(Action::MoveRight, Key::Right);
-    b.bind(Action::MoveRight, Key::D);
-    b.bind(Action::Dodge, Key::Space);
-    b.bind(Action::Dodge, Key::K);
-    b.bind(Action::Dodge, Key::X);
-    b.bind(Action::Run, Key::Shift);
-    b.bind(Action::Attack, Key::J);
-    b.bind(Action::Attack, Key::Z);
-    b.bind(Action::Cast, Key::L);
-    b.bind(Action::Cast, Key::C);
-    b.bind(Action::Interact, Key::E);  // 캣닢 쿠션에서 쉬기 (명세 8.7, 13b)
-    b.bind(Action::ToggleBag, Key::I);  // 인벤토리 (14c)
-    b.bind(Action::SortBag, Key::R);    // 인벤토리 정렬 (14c)
-    b.bind(Action::NextSpell, Key::Q);  // 마술 고르기 (15b)
-    b.bind(Action::ToggleDebug, Key::F3);
-    b.bind(Action::ToggleCollision, Key::F4);
-    b.bind(Action::Screenshot, Key::F12);
-    b.bind(Action::SkipTime, Key::F5);
-    b.bind(Action::NextWeather, Key::F6);
-    b.bind(Action::ToggleUiTest, Key::F7);
-    b.bind(Action::Confirm, Key::Enter);
-    b.bind(Action::Back, Key::Escape);    // UI에서 뒤로·닫기
-    b.bind(Action::Menu, Key::Escape);    // 필드에서 일시정지 메뉴 열기 (명세 13.4: Esc / Tab, 15e)
-    b.bind(Action::Menu, Key::Tab);
-    b.bind(Action::NextTab, Key::Tab);    // 메뉴 안에서 다음 탭 (15e)
-    b.bind(Action::QuickSlot1, Key::Num1);  // 단축 아이템 칸 (명세 13.4: 1~4, 15f)
-    b.bind(Action::QuickSlot2, Key::Num2);
-    b.bind(Action::QuickSlot3, Key::Num3);
-    b.bind(Action::QuickSlot4, Key::Num4);
-    return b;
+    return make_bindings(KeyBindingSet::defaults());
 }
 
 void InputBindings::bind(Action action, engine::Key key) {

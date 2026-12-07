@@ -12,6 +12,7 @@ namespace wind::engine {
 class SdlPlatform;
 class ResourceManager;
 class UiPainter;
+class FramePacer;
 }  // namespace wind::engine
 
 namespace wind::game {
@@ -22,6 +23,7 @@ namespace wind::client {
 
 struct ClientOptions;
 class FrameShots;
+class SettingsKeeper;
 
 // 플레이어 캐릭터 그림 설명서 위치 (콘텐츠 폴더 기준). 필드와 타이틀 배경(맵 준비물 읽기)이 같이 써요
 inline constexpr std::string_view kPlayerSheet = "sprites/test_hero.json";
@@ -31,7 +33,9 @@ struct AppContext {
     engine::SdlPlatform& platform;
     engine::ResourceManager& resources;
     engine::UiPainter& painter;
-    const game::InputBindings& bindings;
+    game::InputBindings& bindings;  // 키 버튼표 (설정에서 키를 바꾸면 SettingsKeeper가 새로 채워요, 17b)
+    SettingsKeeper& settings;       // 설정 파일·적용 (17b)
+    engine::FramePacer& pacer;      // 프레임 제한 (17b)
     FrameShots& shots;
     std::uint64_t& frames;  // 지금까지 그린 화면 장수 (--press·--screenshot-at 번호가 이어져요)
 };

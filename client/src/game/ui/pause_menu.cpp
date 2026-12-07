@@ -96,7 +96,7 @@ PauseCommand PauseMenu::handle_system(PauseInput input) {
     switch (system_item_) {
         case SystemItem::Quit: return {PauseCommand::Kind::Quit, {}};
         case SystemItem::Title: return {PauseCommand::Kind::ToTitle, {}};  // 17a
-        case SystemItem::Settings: break;  // 17b
+        case SystemItem::Settings: return {PauseCommand::Kind::Settings, {}};  // 17b
     }
     return {};
 }

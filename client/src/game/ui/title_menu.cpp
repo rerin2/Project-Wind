@@ -7,7 +7,6 @@ namespace wind::game {
 
 TitleMenu::TitleMenu(bool can_continue) {
     focus_.set_enabled(static_cast<std::size_t>(Item::Continue), can_continue);
-    focus_.set_enabled(static_cast<std::size_t>(Item::Settings), false);  // 설정 화면은 17b
     // 이어할 저장이 있으면 이어하기부터 (대부분 이어서 하니까요)
     if (can_continue) focus_.move(1);
 }

@@ -89,10 +89,21 @@ TEST(TitleScreen, BackWalksUpTheScreens) {
 
 TEST(TitleScreen, QuitFromTheMenu) {
     auto title = at_menu(one_save());
-    (void)title.update(kFrame, press_down());  // 이어하기 → (설정 흐림) → 게임 끄기
+    (void)title.update(kFrame, press_down());  // 이어하기 → 설정 → 게임 끄기
+    (void)title.update(kFrame, press_down());
     const auto choice = title.update(kFrame, press_confirm());
     ASSERT_TRUE(choice.has_value());
     EXPECT_EQ(choice->kind, TitleChoice::Kind::Quit);
+}
+
+// 설정 (17b): 고르면 요청만 남기고 타이틀은 메뉴에 그대로 (한 번 읽으면 지워져요)
+TEST(TitleScreen, SettingsIsARequestNotAnEnding) {
+    auto title = at_menu(one_save());
+    (void)title.update(kFrame, press_down());  // 이어하기 → 설정
+    EXPECT_FALSE(title.update(kFrame, press_confirm()).has_value());
+    EXPECT_EQ(title.page(), Page::Menu);
+    EXPECT_TRUE(title.take_settings_request());
+    EXPECT_FALSE(title.take_settings_request());
 }
 
 TEST(TitleScreen, LettersDoNotMoveTheMenuWhileNaming) {

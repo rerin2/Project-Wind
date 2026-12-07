@@ -13,9 +13,11 @@ using Item = TitleMenu::Item;
 TEST(TitleMenu, WithoutSavesContinueIsOffAndNewGameIsFirst) {
     TitleMenu menu(false);
     EXPECT_FALSE(menu.enabled(Item::Continue));
-    EXPECT_FALSE(menu.enabled(Item::Settings));  // 설정은 17b
+    EXPECT_TRUE(menu.enabled(Item::Settings));  // 설정은 17b부터 켜져요
     EXPECT_EQ(menu.current(), Item::NewGame);
-    (void)menu.handle(MenuInput::Down);  // 이어하기·설정은 흐려서 건너뛰어요
+    (void)menu.handle(MenuInput::Down);  // 이어하기는 흐려서 건너뛰어요
+    EXPECT_EQ(menu.current(), Item::Settings);
+    (void)menu.handle(MenuInput::Down);
     EXPECT_EQ(menu.current(), Item::Quit);
     (void)menu.handle(MenuInput::Down);  // 끝에서 처음으로
     EXPECT_EQ(menu.current(), Item::NewGame);

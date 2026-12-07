@@ -12,7 +12,7 @@ add_library(wind_client_options STATIC
     src/app/option_values.cpp
     src/app/screenshot_name.cpp)
 target_include_directories(wind_client_options PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(wind_client_options PUBLIC wind::shared)
+target_link_libraries(wind_client_options PUBLIC wind::shared wind_engine_core)  # 키 이름표 (17b)
 # 코드 안의 WIND_DEFAULT_CONTENT_DIR 자리에 content 폴더의 실제 위치를 채워 넣어요.
 target_compile_definitions(wind_client_options PUBLIC
     WIND_DEFAULT_CONTENT_DIR="${PROJECT_SOURCE_DIR}/content")
@@ -28,6 +28,7 @@ add_library(wind_engine_core STATIC
     src/engine/camera/camera2d.cpp
     src/engine/camera/look_ahead.cpp
     src/engine/input/input_state.cpp
+    src/engine/input/key_names.cpp
     src/engine/animation/sprite_sheet.cpp
     src/engine/animation/animator.cpp
     src/engine/animation/sprite_sheet_loader.cpp
@@ -67,6 +68,7 @@ wind_set_warnings(wind_engine_core)
 #   states/field_assets : 필드 화면 준비물(맵·캐릭터·효과 파일) 읽기
 add_library(wind_game_core STATIC
     src/game/input/input_bindings.cpp
+    src/game/input/key_binding_set.cpp
     src/game/input/movement_intent.cpp
     src/game/input/input_buffer.cpp
     src/game/physics/tile_collision.cpp
@@ -149,6 +151,8 @@ add_library(wind_game_core STATIC
     src/game/ui/rune_counter.cpp
     src/game/ui/startup_question.cpp
     src/game/ui/title_menu.cpp
+    src/game/ui/key_binding_sheet.cpp
+    src/game/ui/settings_menu.cpp
     src/game/ui/slot_picker.cpp
     src/game/ui/name_entry.cpp
     src/game/ui/title_screen.cpp
@@ -175,6 +179,7 @@ add_library(wind_game_core STATIC
     src/game/save/save_content_check.cpp
     src/game/save/save_picker.cpp
     src/game/save/slot_summary.cpp
+    src/game/settings/settings_file.cpp
     src/game/save/wake_place.cpp)
 target_link_libraries(wind_game_core PUBLIC wind_engine_core)
 wind_set_warnings(wind_game_core)
@@ -216,11 +221,15 @@ add_executable(wind_client
     src/app/frame_shots.cpp
     src/app/field_play.cpp
     src/app/title_scene.cpp
+    src/app/settings_keeper.cpp
+    src/app/settings_panel.cpp
+    src/app/settings_view.cpp
     src/app/title_view.cpp
     src/app/slot_list_view.cpp
     src/app/name_entry_view.cpp
     src/engine/ui/ui_painter.cpp
     src/engine/platform/sdl_platform.cpp
+    src/engine/platform/frame_pacer.cpp
     src/engine/render/renderer.cpp
     src/engine/render/frame_readback.cpp
     src/engine/render/surface_painter.cpp
@@ -336,6 +345,11 @@ if(WIND_BUILD_TESTS)
         tests/save_picker_tests.cpp
         tests/slot_summary_tests.cpp
         tests/title_menu_tests.cpp
+        tests/key_names_tests.cpp
+        tests/key_binding_set_tests.cpp
+        tests/key_binding_sheet_tests.cpp
+        tests/settings_file_tests.cpp
+        tests/settings_menu_tests.cpp
         tests/slot_picker_tests.cpp
         tests/name_entry_tests.cpp
         tests/title_screen_tests.cpp

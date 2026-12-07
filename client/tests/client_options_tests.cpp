@@ -16,13 +16,28 @@ wind::client::ClientParseResult parse(std::initializer_list<std::string_view> ar
     return parse_client_options(list);
 }
 
-// 인자가 없으면 1280x720, 프레임 제한 없음이 기본값이다.
+// 인자가 없으면 창 크기는 비어 있고(설정 파일대로, 17b), 프레임 제한 없음이 기본값이다.
 TEST(ClientOptions, DefaultsWhenNoArguments) {
     const auto result = parse({});
     ASSERT_TRUE(result.options.has_value());
-    EXPECT_EQ(result.options->window_width, 1280u);
-    EXPECT_EQ(result.options->window_height, 720u);
+    EXPECT_FALSE(result.options->window_width.has_value());
+    EXPECT_FALSE(result.options->window_height.has_value());
+    EXPECT_TRUE(result.options->settings_dir.empty());
     EXPECT_FALSE(result.options->max_frames.has_value());
+}
+
+// 설정 폴더 (17b): 시험 실행이 진짜 settings.json을 건드리지 않게
+TEST(ClientOptions, ParsesSettingsDir) {
+    const auto result = parse({"--settings-dir", "D:/tmp/settings"});
+    ASSERT_TRUE(result.options.has_value()) << result.error;
+    EXPECT_EQ(result.options->settings_dir, std::filesystem::path("D:/tmp/settings"));
+}
+
+// --press는 키 이름표의 모든 키를 받아요 (17b): 글자·숫자·ctrl, 모르는 이름은 거절
+TEST(ClientOptions, PressAcceptsEveryNamedKey) {
+    EXPECT_TRUE(parse({"--press", "p@10", "--press", "0@11", "--press", "ctrl@12"}).options.has_value());
+    EXPECT_FALSE(parse({"--press", "P@10"}).options.has_value());
+    EXPECT_FALSE(parse({"--press", "f9@10"}).options.has_value());
 }
 
 // 모든 옵션을 한 번에 지정하면 각각 반영되어야 한다.
@@ -114,21 +129,22 @@ TEST(ClientOptions, ParsesHold) {
     EXPECT_EQ(result.options->holds[0].from, 30u);
     EXPECT_EQ(result.options->holds[0].to, 200u);
     EXPECT_FALSE(parse({"--hold", "shift@200-30"}).options.has_value());
-    EXPECT_FALSE(parse({"--hold", "ctrl@1-2"}).options.has_value());
+    EXPECT_FALSE(parse({"--hold", "f9@1-2"}).options.has_value());  // 키 이름표에 없는 키 (ctrl은 17b부터 돼요)
     EXPECT_FALSE(parse({"--hold", "shift@30"}).options.has_value());
 }
 
-// 접근성 (10b): 흔들림·번쩍임 세기 0~1. 기본은 1, 0이면 끔. 범위 밖이나 숫자가 아니면 거절해요.
+// 접근성 (10b): 흔들림·번쩍임 세기 0~1. 안 주면 비어 있어요(설정 파일대로, 17b), 0이면 끔.
+// 범위 밖이나 숫자가 아니면 거절해요.
 TEST(ClientOptions, ParsesFeelStrengths) {
     const auto plain = parse({});
     ASSERT_TRUE(plain.options.has_value());
-    EXPECT_FLOAT_EQ(plain.options->feel.shake, 1.0f);
-    EXPECT_FLOAT_EQ(plain.options->feel.flash, 1.0f);
+    EXPECT_FALSE(plain.options->shake.has_value());
+    EXPECT_FALSE(plain.options->flash.has_value());
 
     const auto result = parse({"--shake", "0", "--flash", "0.5"});
     ASSERT_TRUE(result.options.has_value()) << result.error;
-    EXPECT_FLOAT_EQ(result.options->feel.shake, 0.0f);
-    EXPECT_FLOAT_EQ(result.options->feel.flash, 0.5f);
+    EXPECT_FLOAT_EQ(*result.options->shake, 0.0f);
+    EXPECT_FLOAT_EQ(*result.options->flash, 0.5f);
 
     EXPECT_FALSE(parse({"--shake", "1.5"}).options.has_value());
     EXPECT_FALSE(parse({"--flash", "-0.1"}).options.has_value());

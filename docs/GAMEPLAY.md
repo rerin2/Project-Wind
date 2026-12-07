@@ -511,8 +511,19 @@ Code: `game/ui/pause_menu.*` (rules), `app/pause_menu_panel.*` (keys → menu �
 - **가방:** the 14c bag screen unchanged (see "Bag screen").
 - **장비, 마술 — view only** (decided with the developer): Up/Down pick an equipment slot or a learned spell to read about it. Equipping stays in the bag (15a); changing spell slots belongs to the cushion (15f).
 - **능력치:** level, runes, the five stats and the values derived from them (max HP/MP/stamina, physical attack with the worn weapon, magic attack, carry weight, spell slots); nothing to choose.
-- **시스템:** 설정 is dimmed until phase 17b. **타이틀로** (since 17a) fades out and returns to the title screen, and **게임 끄기** quits. Neither asks for confirmation or saves, so progress since the last save is lost (the hint line says "타이틀로는 저장하지 않아요"). The cursor starts on 게임 끄기. There is no save here: the tab says saving happens at a catnip cushion.
+- **시스템:** **설정** (since 17b) opens the settings screen over the menu (see "Settings"). **타이틀로** (since 17a) fades out and returns to the title screen, and **게임 끄기** quits. Neither asks for confirmation or saves, so progress since the last save is lost (the hint line says "타이틀로는 저장하지 않아요"). The cursor starts on 게임 끄기. There is no save here: the tab says saving happens at a catnip cushion.
 - **Esc no longer quits** (spec 13.4: "Esc = 메뉴" once the pause menu exists). Closing the window still quits.
+
+## Settings (phase 17b, spec 13.3)
+
+Code: `game/settings/*` (values, file), `game/ui/settings_menu.*`, `game/ui/key_binding_sheet.*` (rules, no SDL), `app/settings_keeper.*` (apply, save), `app/settings_panel.*`, `app/settings_view.*`; tested in `settings_menu_tests`, `key_binding_sheet_tests`, `key_binding_set_tests`, `settings_file_tests`.
+
+- Opened from the title menu (설정) and the pause menu's system tab. While it is open only the settings screen gets input; in the field **the game keeps running** like the pause menu (the heroine stands still).
+- Rows: 화면 (창 모드 · 창 배율 · VSync · 프레임 제한), 접근성 (흔들림 · 번쩍임), 소리 (전체 · 음악 · 효과음), 키 설정 ▶, 적용, 취소. Left/Right change a value (wrapping for lists, 10 % steps for percents), Enter on 키 설정 / 적용 / 취소. 창 배율 is skipped while 창 모드 is 전체 화면.
+- **Nothing changes until 적용** (decided with the developer): the screen edits a draft. 적용 applies everything at once (window, vsync, frame limit, shake/flash and keys at once) and writes `settings.json`; the screen stays open. 취소 or Esc with unapplied changes asks "바꾼 것을 버리고 닫을까요?" (Enter discards, Esc returns); with no changes it just closes.
+- Key settings: one row per rebindable action with three key cells. Enter on a cell waits for a key: a normal key is placed (or swapped with the slot that had it), Esc stops waiting, Backspace clears the cell, a reserved key is refused (the window shakes). An action with no key is shown in pale red but allowed. Esc leaves the key page back to the main page (still a draft).
+- Volumes are saved but there is no sound until 17c.
+- Command-line `--width/--height/--shake/--flash` win for that run only; after 적용 the chosen settings win.
 
 ## Bag screen (phase 14c, spec 10.2, 13.1)
 

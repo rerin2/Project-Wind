@@ -147,3 +147,37 @@ id(아이템·마술·쿠션·깃발)는 1~64바이트 글자, 맵은 콘텐츠 
 | 룬 흔적 되찾기 | 저장 안 함 | 명세 12.3 |
 
 저장이 성공하면 화면 오른쪽 위에 저장 아이콘(금빛 잎)이 잠깐 떠요. 어느 저장이든 실패하면 "저장하지 못했다" 배너가 뜨고 게임은 그대로 계속해요(이유는 로그). 쿠션 밖에서는 직접 저장할 수 없어요(일시정지 메뉴에는 안내만). `saved_at`은 초 단위라, 같은 초에 본과 자동을 쓰면 불러올 때 본을 써요.
+
+## 7. 설정 파일 `settings.json` (명세 13.3, 17b)
+
+게임 저장과 따로, 슬롯과 상관없이 하나예요. 위치는 `%APPDATA%\ProjectWIND\settings.json`(`SDL_GetPrefPath`), 시험 실행은 `--settings-dir 폴더`로 바꿔요(파일 이름은 코드가 정함). 사용자 폴더를 모르면 기본값으로 켜지고 저장하지 않아요(로그 경고).
+
+- 쓰기: 설정 화면에서 **적용**할 때만, 저장 파일과 같은 안전한 쓰기(`.tmp`에 쓰고 바꿔 넣기, `save::write_file_atomically`). 실패해도 적용은 그대로이고 이유는 로그.
+- 읽기: 64 KB를 넘거나, JSON이 아니거나, 최상위 `settings_version`이 정수 1이 아니면 **전부 기본값**(`Unreadable`). 파일이 없으면 기본값(`Missing`).
+- 한 칸이 틀리면(종류·범위) **그 칸만 기본값**으로 두고 나머지는 읽어요(`Repaired`, 칸마다 로그 한 줄). 없는 칸·없는 묶음도 기본값.
+- `keys`는 예외: 동작 하나라도 틀리면(모르는 키 이름, 바꿀 수 없는 키, 4개 이상, 같은 키 두 번) **키 설정 전체**를 기본으로 돌려요. 키끼리 엮여 있어서 반만 고치면 겹칠 수 있기 때문이에요. 파일에 없는 동작은 기본 키를 채우고, 그 기본 키가 이미 쓰였으면 역시 전체를 기본으로.
+- 버전 변환은 아직 없어요(버전 1뿐). 버전이 바뀌면 저장 파일처럼 단계 함수와 테스트를 둬요.
+
+```json
+{
+  "settings_version": 1,
+  "display": { "window_mode": "windowed", "window_scale": 2, "vsync": true, "frame_limit": 0 },
+  "accessibility": { "shake": 100, "flash": 100 },
+  "audio": { "master": 100, "music": 80, "effects": 80 },
+  "keys": { "move_up": ["up", "w", null], "attack": ["j", "z", null], "...": [] }
+}
+```
+
+| 칸 | 값 | 기본 |
+|---|---|---|
+| `display.window_mode` | `"windowed"` 또는 `"fullscreen"`(테두리 없는 바탕화면 크기) | `"windowed"` |
+| `display.window_scale` | 정수 1~12 (창 = 640×360 × 배율, 화면보다 크면 맞는 가장 큰 배율) | 2 |
+| `display.vsync` | true/false | true |
+| `display.frame_limit` | 30, 60, 120, 144, 0(제한 없음) 중 하나 | 0 |
+| `accessibility.shake`, `flash` | 정수 0~100 (%) | 100 |
+| `audio.master`, `music`, `effects` | 정수 0~100 (%), 17c부터 들림 | 100, 80, 80 |
+| `keys.<동작>` | 키 이름 3칸 배열, 빈 칸은 `null` | 기본 키표 |
+
+동작 id: `move_up move_down move_left move_right run dodge attack cast next_spell interact menu bag quick_1 quick_2 quick_3 quick_4`. 키 이름은 `--press`와 같은 이름표(`a`~`z`, `0`~`9`, `up` `down` `left` `right` `space` `tab` `shift` `ctrl` `alt`, `engine/input/key_names`). Esc·Enter·Backspace·F3~F7·F12는 바꿀 수 없는 키라 파일에 있으면 틀린 값이에요.
+
+실행 옵션 `--width`/`--height`(창 크기)와 `--shake`/`--flash`는 **이번 실행에만** 이기고 파일을 바꾸지 않아요. 설정 화면에서 적용하면 그때부터는 고른 설정이 이겨요(2026-12-07 개발자와 정함).

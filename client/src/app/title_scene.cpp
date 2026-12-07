@@ -9,6 +9,8 @@
 #include "app/game_start.hpp"
 #include "app/name_entry_view.hpp"
 #include "app/scripted_input.hpp"
+#include "app/settings_panel.hpp"
+#include "engine/platform/frame_pacer.hpp"
 #include "app/slot_list_view.hpp"
 #include "app/title_view.hpp"
 #include "engine/fx/screen_fade.hpp"
@@ -42,8 +44,8 @@ constexpr double kMaxFrameSeconds = 0.25;                           // 멈췄다
 // 메뉴·슬롯 화면의 키: 방향키·WASD, Enter·E·J(확인), Esc(뒤로)
 game::TitleInput menu_input(const engine::InputState& input, const game::InputBindings& bindings) {
     game::TitleInput keys;
-    keys.up = bindings.pressed(game::Action::MoveUp, input);
-    keys.down = bindings.pressed(game::Action::MoveDown, input);
+    keys.up = bindings.pressed(game::Action::UiUp, input);
+    keys.down = bindings.pressed(game::Action::UiDown, input);
     keys.confirm = bindings.pressed(game::Action::Confirm, input) || bindings.pressed(game::Action::Interact, input) ||
                    bindings.pressed(game::Action::Attack, input);
     keys.back = bindings.pressed(game::Action::Back, input);
@@ -106,6 +108,7 @@ game::TitleChoice TitleScene::run() {
     MapNames map_names(app_.resources.content_root());
     SlotListView slot_view([&map_names](std::string_view map) { return map_names(map); });
     NameEntryView name_view;
+    SettingsPanel settings(app_);  // 메뉴의 "설정" (17b)
     engine::RenderQueue queue;
     engine::InputState input;
     engine::ScreenFade fade_out(kFadeOutSeconds);
@@ -130,11 +133,17 @@ game::TitleChoice TitleScene::run() {
         seconds += dt;
 
         // 1) 흐름: 고르기 전까지만 입력을 받아요 (고른 뒤에는 어두워지기만)
-        if (!chosen) {
+        //    설정 화면이 열려 있으면 키는 설정 화면만 받고, 타이틀은 시계만 돌아요 (17b)
+        if (settings.is_open()) {
+            (void)settings.handle_input(input);
+            (void)title.update(dt, {});
+        } else if (!chosen) {
             const auto keys = title.wants_text() ? name_input(input, bindings) : menu_input(input, bindings);
             chosen = title.update(dt, keys);
             if (chosen) fade_out.fade_out();
+            if (title.take_settings_request()) settings.open();  // 메뉴에서 "설정"
         }
+        settings.update(dt);
         fade_out.update(dt);
         if (chosen && fade_out.phase() == engine::ScreenFade::Phase::Covered) break;
         // 이름 입력 화면에서만 글자 입력을 켜요 (다른 화면에서 한글 입력기가 방향키를 먹지 않게)
@@ -159,10 +168,12 @@ game::TitleChoice TitleScene::run() {
         }
         const engine::Vec2 screen = renderer.logical_size();
         draw_title_shade(painter, screen);
-        draw_title_logo(painter, screen, title, 1.0f);
+        if (!settings.is_open()) draw_title_logo(painter, screen, title, 1.0f);  // 설정 화면 뒤로 비치지 않게 (17b)
         switch (title.page()) {
             case game::TitleScreen::Page::Logo:
-            case game::TitleScreen::Page::Menu: draw_title_menu(painter, screen, title); break;
+            case game::TitleScreen::Page::Menu:
+                if (!settings.is_open()) draw_title_menu(painter, screen, title);  // 설정 화면이 메뉴 자리를 써요
+                break;
             case game::TitleScreen::Page::Slots:
                 slot_view.draw(painter, screen, *title.picker(), title.page_seconds());
                 break;
@@ -170,6 +181,7 @@ game::TitleChoice TitleScene::run() {
                 name_view.draw(painter, screen, title.name_entry(), input.composition(), title.page_seconds());
                 break;
         }
+        settings.draw(painter, screen);  // 설정 화면 (열려 있을 때만, 17b)
         // 검은 덮개: 처음 밝아지기와 고른 뒤 어두워지기 중 더 진한 것
         const float intro = 1.0f - std::clamp(seconds / kFadeInSeconds, 0.0f, 1.0f);
         const float dark = std::max(intro, fade_out.darkness());
@@ -182,6 +194,7 @@ game::TitleChoice TitleScene::run() {
         const bool shot = app_.shots.request(renderer, bindings.pressed(game::Action::Screenshot, input), frames + 1);
         renderer.end_frame();
         app_.shots.presented(shot);
+        app_.pacer.wait();  // 프레임 제한 (17b)
         ++frames;
     }
     platform.set_text_input(false);
