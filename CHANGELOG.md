@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Pause menu system tab cleanup (after 17b)
+- 타이틀로 and 게임 끄기 now ask first in a small confirm box ("저장하지 않은 진행은 사라져요") with the cursor on
+  돌아가기, so Enter twice never leaves by accident; Esc closes only the box.
+- The system tab cursor starts on 설정 every time instead of 게임 끄기.
+- 924 CTest tests.
+
 ### Phase 17b — settings screen and settings file
 - 설정 on the title and in the pause menu's system tab opens a settings screen: window mode (windowed / borderless
   fullscreen), window scale, VSync, frame limit (30/60/120/144/none), shake and flash 0–100 %, master/music/effects

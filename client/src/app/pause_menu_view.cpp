@@ -32,13 +32,18 @@ constexpr float kContentWidth = 196.0f;   // 페이지 너비 (탭 다섯 개가
 constexpr float kTabGap = 6.0f;           // 탭 줄과 페이지 사이
 constexpr float kSystemButton = 20.0f;    // 시스템 탭 버튼 높이
 constexpr float kSystemButtonWidth = 120.0f;
+constexpr float kConfirmButtonWidth = 90.0f;  // 확인 창 버튼 두 개 (90 + 8 + 90 = 188, 페이지 196 안)
+constexpr float kConfirmButtonGap = 8.0f;
 constexpr engine::Color kTabLine{90, 96, 112, 160};  // 탭 줄 아래 가는 줄
+constexpr engine::Color kLossColor{255, 150, 130, 255};  // "사라져요" 경고 (설정 화면 경고와 같은 옅은 빨강)
 
 constexpr std::array<std::string_view, game::kMenuTabCount> kTabLabels{"가방", "장비", "마술", "능력치", "시스템"};
 constexpr std::array<std::string_view, game::kSystemItemCount> kSystemLabels{"설정", "타이틀로", "게임 끄기"};
 
 // 탭마다 맨 아래 키 안내 (창 폭 196픽셀 안에 들어가게 짧게)
-std::string_view hint_for(game::MenuTab tab) {
+std::string_view hint_for(const game::PauseMenu& menu) {
+    const game::MenuTab tab = menu.tab();
+    if (menu.confirming()) return "←→ 고르기 · Esc 돌아가기";  // 나가기 확인 창
     if (tab == game::MenuTab::Bag) return "R 정렬 · 1~4 단축 칸 · Esc 닫기";  // 15f: Tab 안내 대신 단축 칸
     return "Tab 다음 탭 · Esc 닫기";
 }
@@ -53,11 +58,14 @@ void PauseMenuView::update(float dt_seconds, const game::PauseMenu& menu) {
         appear_ = 0.0f;  // 닫히면 다음에 다시 미끄러져 들어와요
         tab_fade_ = 1.0f;
         shown_tab_ = menu.tab();
+        shown_confirm_ = false;
         return;
     }
     appear_ = std::min(1.0f, appear_ + dt_seconds / kAppearSeconds);
-    if (menu.tab() != shown_tab_) {  // 탭이 바뀌었어요: 페이지를 새로 나타나게
+    // 탭이 바뀌었거나 확인 창이 뜨고 닫혔어요: 페이지를 새로 나타나게
+    if (menu.tab() != shown_tab_ || menu.confirming() != shown_confirm_) {
         shown_tab_ = menu.tab();
+        shown_confirm_ = menu.confirming();
         tab_fade_ = 0.0f;
     }
     tab_fade_ = std::min(1.0f, tab_fade_ + dt_seconds / kTabFadeSeconds);
@@ -97,11 +105,11 @@ void PauseMenuView::draw(engine::UiPainter& painter, engine::Vec2 screen, const 
         case game::MenuTab::Gear: draw_gear_page(page, menu.gear_row()); break;
         case game::MenuTab::Spells: draw_spell_page(page, menu.spell_row()); break;
         case game::MenuTab::Stats: draw_stats_page(page); break;
-        case game::MenuTab::System: draw_system(page, menu.system_item()); break;
+        case game::MenuTab::System: draw_system(page, menu); break;
     }
     y += page_h + 6.0f;
     // 3) 키 안내
-    ui_line(painter, {x, y, kContentWidth, line_h}, hint_for(menu.tab()), theme.text_dim, eased,
+    ui_line(painter, {x, y, kContentWidth, line_h}, hint_for(menu), theme.text_dim, eased,
             engine::TextAlign::Center);
 }
 
@@ -122,7 +130,12 @@ void PauseMenuView::draw_tabs(engine::UiPainter& painter, engine::RectF row, gam
     }
 }
 
-void PauseMenuView::draw_system(const MenuPage& page, game::SystemItem focused) {
+void PauseMenuView::draw_system(const MenuPage& page, const game::PauseMenu& menu) {
+    if (menu.confirming()) {
+        draw_confirm(page, menu);
+        return;
+    }
+    const game::SystemItem focused = menu.system_item();
     const auto& theme = page.painter.theme();
     const float line_h = page.painter.line_height(engine::FontStyle::Regular);
     float y = page.box.y + 4.0f;
@@ -141,6 +154,30 @@ void PauseMenuView::draw_system(const MenuPage& page, game::SystemItem focused) 
             engine::TextAlign::Center);
     ui_line(page.painter, {page.box.x, y + line_h, page.box.w, line_h}, "타이틀로는 저장하지 않아요", theme.text_dim,
             page.alpha, engine::TextAlign::Center);
+}
+
+void PauseMenuView::draw_confirm(const MenuPage& page, const game::PauseMenu& menu) {
+    const auto& theme = page.painter.theme();
+    const float line_h = page.painter.line_height(engine::FontStyle::Regular);
+    const bool quit = menu.system_item() == game::SystemItem::Quit;  // 무엇을 묻나요 (게임 끄기 / 타이틀로)
+    const engine::RectF box = page.box;
+    float y = box.y + 4.0f;
+    // 질문 (굵게) → 무엇을 잃는지 (옅은 빨강) → 어디서 저장하는지 (흐리게)
+    ui_line(page.painter, {box.x, y, box.w, line_h}, quit ? "게임을 끌까요?" : "타이틀로 갈까요?", theme.text,
+            page.alpha, engine::TextAlign::Center, engine::FontStyle::Bold);
+    y += line_h + 4.0f;
+    ui_line(page.painter, {box.x, y, box.w, line_h}, "저장하지 않은 진행은 사라져요", kLossColor, page.alpha,
+            engine::TextAlign::Center);
+    y += line_h;
+    ui_line(page.painter, {box.x, y, box.w, line_h}, "저장은 캣닢 쿠션에서 해요", theme.text_dim, page.alpha,
+            engine::TextAlign::Center);
+    y += line_h + 8.0f;
+    // 버튼 두 개: 왼쪽 나가기, 오른쪽 돌아가기 (가운데 맞춤)
+    const float left = std::round(box.x + (box.w - kConfirmButtonWidth * 2.0f - kConfirmButtonGap) * 0.5f);
+    page.painter.button({left, y, kConfirmButtonWidth, kSystemButton}, quit ? "게임 끄기" : "타이틀로",
+                        menu.confirm_leave_focused(), page.alpha);
+    page.painter.button({left + kConfirmButtonWidth + kConfirmButtonGap, y, kConfirmButtonWidth, kSystemButton},
+                        "돌아가기", !menu.confirm_leave_focused(), page.alpha);
 }
 
 }  // namespace wind::client

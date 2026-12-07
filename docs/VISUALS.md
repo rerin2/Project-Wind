@@ -382,6 +382,7 @@ Code: `client/src/app/pause_menu_view.*` (window, tabs, system tab, hints), page
 - 마술: "마술 칸 3/4" in bold gold and four 22 px slot cells on the right (locked slots at 40 %, the selected slot outlined in the HUD's strong gold `#ffcc5c`); a five-row list of learned spells (icon, name, "칸 N" when slotted); details at a fixed height (required intelligence in red when short, MP, cast time, power, motion); bottom note "마술 칸은 캣닢 쿠션에서 바꿔요". The title box was first 60 px and clipped the bold title, so it now takes the width left of the slot cells.
 - 능력치: name left in `text_dim`, value right, sections split by 1 px rules; carry weight turns red when heavy.
 - 시스템: three 120 × 20 px buttons (dimmed ones at 40 % and never focused), then two dim centred lines about saving and the settings/title screens.
+- Leave confirm (after 17b): replaces the system page and fades/rises in like a tab change. Bold question ("게임을 끌까요?" / "타이틀로 갈까요?"), "저장하지 않은 진행은 사라져요" in pale red `#ff9682`, "저장은 캣닢 쿠션에서 해요" dim, then two 90 × 20 px buttons 8 px apart (leave on the left, 돌아가기 on the right, focused one gold). Hint line: "←→ 고르기 · Esc 돌아가기". Screen check: drawn with no clipped text in the log.
 - Screen check (noon, `--stat intelligence=20 --learn moon_blade --give dagger`): all five tabs drawn, no clipped text in the log after the title fix, "게임 끄기" quit the client.
 
 ## Title screen (phase 17a)

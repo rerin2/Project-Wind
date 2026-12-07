@@ -8,6 +8,9 @@
 //   장착은 가방 탭에서(15a), 마술 칸 바꾸기는 쿠션에서(15f).
 // - 능력치 탭은 보기만 하고 고를 것이 없어요.
 // - 시스템 탭: 설정(17b, 설정 창 열기) · 타이틀로(17a, 저장하지 않고 타이틀로) · 게임 끄기 (개발자와 정함).
+//   탭에 들어올 때마다 커서는 "설정"에서 시작해요(가장 안전한 항목).
+//   타이틀로·게임 끄기는 바로 나가지 않고 확인 창을 띄워요: [나가기] [돌아가기], 커서는 "돌아가기"에서.
+//   (2026-12-07 개발자와 정함: Enter를 연달아 눌러도 실수로 나가지 않게)
 // - Esc(뒤로): 가방의 작은 메뉴가 열려 있으면 그것만 닫고, 아니면 메뉴를 닫아요.
 // - 열려 있는 동안 게임은 계속 흐르고, 게임 루프가 주인공 입력을 막아 주인공은 제자리에 서요 (개발자와 정함).
 // 키 대신 PauseInput을 받아서 창 없이 테스트할 수 있어요.
@@ -71,18 +74,27 @@ public:
     [[nodiscard]] SystemItem system_item() const { return system_item_; }
     // 이 시스템 항목을 고를 수 있나요? (17b부터 모두 켜져서 지금은 늘 예)
     [[nodiscard]] static bool system_enabled(SystemItem) { return true; }
+    // 확인 창이 떠 있나요? 무엇을 묻는지는 system_item()이 알려 줘요 (타이틀로 또는 게임 끄기)
+    [[nodiscard]] bool confirming() const { return confirming_; }
+    // 확인 창 커서가 "나가기" 쪽인가요? (아니면 "돌아가기")
+    [[nodiscard]] bool confirm_leave_focused() const { return leave_focused_; }
 
 private:
     // 위·아래로 줄을 옮겨요 (끝에서 멈춰요, 줄이 없으면 0)
     static void move_row(std::size_t& row, PauseInput input, std::size_t rows);
     PauseCommand handle_system(PauseInput input);
+    PauseCommand handle_confirm(PauseInput input);
+    // 시스템 탭에 들어왔어요: 커서를 "설정"으로, 확인 창은 닫아요
+    void enter_system_tab();
 
     bool open_ = false;
     MenuTab tab_ = MenuTab::Bag;
     BagScreen bag_;
     std::size_t gear_row_ = 0;
     std::size_t spell_row_ = 0;
-    SystemItem system_item_ = SystemItem::Quit;  // 고를 수 있는 항목에서 시작
+    SystemItem system_item_ = SystemItem::Settings;  // 시스템 탭 커서 (들어올 때마다 설정)
+    bool confirming_ = false;     // 타이틀로·게임 끄기 확인 창
+    bool leave_focused_ = false;  // 확인 창 커서: true = 나가기, false = 돌아가기
 };
 
 }  // namespace wind::game

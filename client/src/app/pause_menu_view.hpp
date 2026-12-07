@@ -48,8 +48,10 @@ public:
 private:
     // 탭 줄 (고른 탭 금빛 + 밑줄)
     void draw_tabs(engine::UiPainter& painter, engine::RectF row, game::MenuTab tab, float alpha) const;
-    // 시스템 탭: 설정 · 타이틀로 · 게임 끄기, 저장 안내
-    static void draw_system(const MenuPage& page, game::SystemItem focused);
+    // 시스템 탭: 설정 · 타이틀로 · 게임 끄기, 저장 안내 (확인 창이 떠 있으면 그 창을 대신 그려요)
+    static void draw_system(const MenuPage& page, const game::PauseMenu& menu);
+    // 나가기 확인 창: 질문 · 저장 안내 · [타이틀로|게임 끄기] [돌아가기]
+    static void draw_confirm(const MenuPage& page, const game::PauseMenu& menu);
 
     BagScreenView bag_view_;
     engine::TextureHandle icons_;
@@ -57,6 +59,7 @@ private:
     float appear_ = 0.0f;     // 열릴 때 0 -> 1
     float tab_fade_ = 1.0f;   // 탭을 바꾼 뒤 0 -> 1
     game::MenuTab shown_tab_ = game::MenuTab::Bag;  // 지난 장에 보인 탭 (바뀌었는지 보려고)
+    bool shown_confirm_ = false;  // 지난 장에 확인 창이 보였나요 (바뀌면 페이지를 새로 나타나게)
 };
 
 }  // namespace wind::client

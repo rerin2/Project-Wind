@@ -115,20 +115,82 @@ TEST(PauseMenu, GearAndSpellRowsStopAtTheEnds) {
 }
 
 // 시스템 탭: "설정"은 Settings(17b), "타이틀로"는 ToTitle(17a), "게임 끄기"는 Quit 명령
-TEST(PauseMenu, SystemTabSettingsTitleAndQuit) {
+// 시스템 탭은 늘 "설정"에서 시작해요 (열 때도, Tab으로 들어올 때도). 설정은 바로 열려요.
+TEST(PauseMenu, SystemTabStartsOnSettings) {
     Fixture f;
     f.menu.open(MenuTab::System);
     EXPECT_TRUE(PauseMenu::system_enabled(SystemItem::Settings));
     EXPECT_TRUE(PauseMenu::system_enabled(SystemItem::Title));
-    EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);
-    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::Quit);
-    f.press(PauseInput::Up);  // 타이틀로
-    EXPECT_EQ(f.menu.system_item(), SystemItem::Title);
-    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::ToTitle);
-    f.press(PauseInput::Up);  // 설정
     EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);
     EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::Settings);
     f.press(PauseInput::Up);  // 맨 위: 그대로
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);
+    f.press(PauseInput::Down);
+    f.press(PauseInput::Down);
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);
+    f.press(PauseInput::NextTab);  // 가방 탭으로 갔다가
+    for (int i = 0; i < 4; ++i) f.press(PauseInput::NextTab);  // 한 바퀴 돌아 다시 시스템 탭
+    EXPECT_EQ(f.menu.tab(), MenuTab::System);
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);  // 지난 자리(게임 끄기)가 아니라 설정
+    f.press(PauseInput::Down);
+    f.menu.close();
+    f.menu.open();  // 마지막 탭(시스템)으로 다시 열어도 설정에서
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);
+}
+
+// 타이틀로: 바로 나가지 않고 확인 창. 커서는 돌아가기라 Enter 두 번으로는 안 나가요.
+TEST(PauseMenu, TitleAsksFirstAndStartsOnStay) {
+    Fixture f;
+    f.menu.open(MenuTab::System);
+    f.press(PauseInput::Down);  // 타이틀로
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);
+    EXPECT_TRUE(f.menu.confirming());
+    EXPECT_FALSE(f.menu.confirm_leave_focused());
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);  // 돌아가기
+    EXPECT_FALSE(f.menu.confirming());
+    EXPECT_TRUE(f.menu.is_open());
+    f.press(PauseInput::Confirm);  // 다시 묻기
+    f.press(PauseInput::Left);     // 나가기 쪽
+    EXPECT_TRUE(f.menu.confirm_leave_focused());
+    f.press(PauseInput::Right);    // 다시 돌아가기 쪽
+    EXPECT_FALSE(f.menu.confirm_leave_focused());
+    f.press(PauseInput::Left);
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::ToTitle);
+    EXPECT_FALSE(f.menu.confirming());
+}
+
+TEST(PauseMenu, QuitAsksFirst) {
+    Fixture f;
+    f.menu.open(MenuTab::System);
+    f.press(PauseInput::Down);
+    f.press(PauseInput::Down);  // 게임 끄기
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);
+    EXPECT_TRUE(f.menu.confirming());
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);  // 무엇을 묻는지
+    f.press(PauseInput::Left);
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::Quit);
+}
+
+// 확인 창이 떠 있으면: Esc는 창만 닫고, Tab·위아래·정렬은 무시해요. 메뉴를 다시 열면 창은 닫혀 있어요.
+TEST(PauseMenu, ConfirmOnlyTakesItsOwnKeys) {
+    Fixture f;
+    f.menu.open(MenuTab::System);
+    f.press(PauseInput::Down);
+    f.press(PauseInput::Confirm);
+    f.press(PauseInput::NextTab);
+    f.press(PauseInput::Up);
+    f.press(PauseInput::Sort);
+    EXPECT_EQ(f.menu.tab(), MenuTab::System);
+    EXPECT_EQ(f.menu.system_item(), SystemItem::Title);
+    EXPECT_TRUE(f.menu.confirming());
+    EXPECT_EQ(f.press(PauseInput::Back).kind, PauseCommand::Kind::None);  // 창만 닫혀요
+    EXPECT_FALSE(f.menu.confirming());
+    EXPECT_TRUE(f.menu.is_open());
+    f.press(PauseInput::Confirm);
+    f.press(PauseInput::Left);
+    f.menu.close();
+    f.menu.open();
+    EXPECT_FALSE(f.menu.confirming());
     EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);
 }
 
