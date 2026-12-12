@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 17c — audio engine.** The game now has sound: a calm title theme and a bright meadow tune that crossfade when you start or leave a game, and soft cues when you move, confirm or go back in menus. The volume settings work after 적용. All sounds are synthesized by a script in this repository (`tools/test_content/generate_test_audio.ps1`). `--no-audio` starts the game silent.
+
 **Phase 17b — settings.** 설정 (on the title or in the pause menu's system tab) now changes the window (windowed / borderless fullscreen, window scale), VSync, a frame limit, screen shake and flash strength, volumes (heard from 17c) and every gameplay key (three keys per action). Nothing changes until 적용; settings are saved to `%APPDATA%\ProjectWIND\settings.json`. `--width`/`--height`/`--shake`/`--flash` win for one run only; `--settings-dir` points at another folder.
 
 **Phase 17a — title screen.** The game now opens on a title screen over the meadow at dusk. Pick 새 게임 or 이어하기, choose one of three save slots (each shows the heroine's name, level, area and play time), and for a new game type her name in Korean or English (1–12 characters; leave it empty for "나비"). 타이틀로 in the pause menu's system tab takes you back to the title without saving. `--new-game` and the new `--continue` skip the title.

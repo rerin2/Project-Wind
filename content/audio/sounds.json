@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "sounds": [
+    { "id": "ui_move", "file": "audio/sfx/ui_move.wav", "volume": 0.45, "max_voices": 2, "pitch_jitter": 0.03 },
+    { "id": "ui_confirm", "file": "audio/sfx/ui_confirm.wav", "volume": 0.6, "max_voices": 2 },
+    { "id": "ui_back", "file": "audio/sfx/ui_back.wav", "volume": 0.55, "max_voices": 2 }
+  ],
+  "music": [
+    { "id": "title", "file": "audio/music/title.wav", "volume": 0.7 },
+    { "id": "meadow", "file": "audio/music/meadow.wav", "volume": 0.6 }
+  ]
+}

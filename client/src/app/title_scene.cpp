@@ -13,6 +13,8 @@
 #include "engine/platform/frame_pacer.hpp"
 #include "app/slot_list_view.hpp"
 #include "app/title_view.hpp"
+#include "app/ui_sounds.hpp"
+#include "engine/audio/sdl_audio.hpp"
 #include "engine/fx/screen_fade.hpp"
 #include "engine/input/input_state.hpp"
 #include "engine/platform/sdl_platform.hpp"
@@ -40,6 +42,8 @@ using Clock = std::chrono::steady_clock;
 constexpr std::string_view kBackdropMap = "maps/test_meadow.json";  // 타이틀 배경 (개발자와 정함: 초원)
 constexpr engine::Color kClearColor{12, 16, 24, 255};               // 배경 맵이 없을 때 바탕
 constexpr double kMaxFrameSeconds = 0.25;                           // 멈췄다 돌아와도 한 번에 이만큼만
+constexpr std::string_view kTitleMusic = "title";                   // 타이틀 음악 (소리 목록 id, 17c)
+constexpr float kMusicFadeSeconds = 1.5f;                           // 필드에서 돌아올 때 교차 페이드
 
 // 메뉴·슬롯 화면의 키: 방향키·WASD, Enter·E·J(확인), Esc(뒤로)
 game::TitleInput menu_input(const engine::InputState& input, const game::InputBindings& bindings) {
@@ -115,6 +119,7 @@ game::TitleChoice TitleScene::run() {
     std::optional<game::TitleChoice> chosen;
     float seconds = 0.0f;
     auto last_frame = Clock::now();
+    app_.audio.play_music(kTitleMusic, kMusicFadeSeconds);  // 처음 켤 때는 조용한 데서 커지고, 필드에서 오면 교차
 
     while (true) {
         input.begin_frame();
@@ -132,6 +137,13 @@ game::TitleChoice TitleScene::run() {
         last_frame = now;
         seconds += dt;
 
+        // 0) 메뉴 소리 (17c): 고르기 전까지만. 설정은 Enter만, 이름 입력은 Enter·Esc만 소리가 나요
+        if (!chosen) {
+            play_ui_cue(app_.audio, input, bindings,
+                        settings.is_open()  ? game::UiCueKeys::Settings
+                        : title.wants_text() ? game::UiCueKeys::Typing
+                                             : game::UiCueKeys::Menu);
+        }
         // 1) 흐름: 고르기 전까지만 입력을 받아요 (고른 뒤에는 어두워지기만)
         //    설정 화면이 열려 있으면 키는 설정 화면만 받고, 타이틀은 시계만 돌아요 (17b)
         if (settings.is_open()) {
@@ -145,6 +157,7 @@ game::TitleChoice TitleScene::run() {
         }
         settings.update(dt);
         fade_out.update(dt);
+        app_.audio.update(dt);  // 소리 칸 시계·음악 페이드 (17c)
         if (chosen && fade_out.phase() == engine::ScreenFade::Phase::Covered) break;
         // 이름 입력 화면에서만 글자 입력을 켜요 (다른 화면에서 한글 입력기가 방향키를 먹지 않게)
         platform.set_text_input(!chosen && title.wants_text());

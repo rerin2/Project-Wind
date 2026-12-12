@@ -1,9 +1,10 @@
 // 이 파일은 무엇을 하나요?
-// 설정 담당: settings.json 읽기, 실행 옵션과 합치기, 화면·키에 적용하기, 파일에 쓰기. (17b)
+// 설정 담당: settings.json 읽기, 실행 옵션과 합치기, 화면·키·볼륨에 적용하기, 파일에 쓰기. (17b, 볼륨 17c)
 
 #include "app/settings_keeper.hpp"
 
 #include "app/client_options.hpp"
+#include "engine/audio/sdl_audio.hpp"
 #include "engine/platform/frame_pacer.hpp"
 #include "engine/platform/sdl_platform.hpp"
 #include "game/input/input_bindings.hpp"
@@ -78,23 +79,21 @@ WindowSize SettingsKeeper::first_window_size() const {
     return {kLogicalWidth * scale, kLogicalHeight * scale};
 }
 
-void SettingsKeeper::apply_startup(engine::SdlPlatform& platform, engine::FramePacer& pacer,
-                                   game::InputBindings& bindings) {
+void SettingsKeeper::apply_startup(const SettingsTargets& targets) {
     if (window_override_) {
         log::info("Window size {}x{} from the command line (settings window mode ignored for this run)",
                   window_override_->width, window_override_->height);
     }
-    apply_now(platform, pacer, bindings, !window_override_);  // 옵션 크기가 있으면 창은 그대로
+    apply_now(targets, !window_override_);  // 옵션 크기가 있으면 창은 그대로
 }
 
-bool SettingsKeeper::apply(const game::GameSettings& settings, engine::SdlPlatform& platform,
-                           engine::FramePacer& pacer, game::InputBindings& bindings) {
+bool SettingsKeeper::apply(const game::GameSettings& settings, const SettingsTargets& targets) {
     settings_ = settings;
     // 플레이어가 직접 고른 설정이 이제부터 이겨요 (실행 옵션은 시작에만)
     window_override_.reset();
     shake_override_.reset();
     flash_override_.reset();
-    apply_now(platform, pacer, bindings, true);
+    apply_now(targets, true);
     ++applied_count_;
     if (file_.empty()) return false;
     std::string error;
@@ -113,16 +112,21 @@ game::FeelSettings SettingsKeeper::feel() const {
     return feel;
 }
 
-void SettingsKeeper::apply_now(engine::SdlPlatform& platform, engine::FramePacer& pacer,
-                               game::InputBindings& bindings, bool window) {
+void SettingsKeeper::apply_now(const SettingsTargets& targets, bool window) {
     if (window) {
-        (void)platform.set_display(settings_.window_mode == game::WindowMode::Fullscreen, settings_.window_scale);
+        (void)targets.platform.set_display(settings_.window_mode == game::WindowMode::Fullscreen,
+                                           settings_.window_scale);
     }
-    (void)platform.set_vsync(settings_.vsync);  // 실패해도 이유는 로그에 있고 게임은 계속돼요
-    pacer.set_limit(settings_.frame_limit);
-    bindings = game::make_bindings(settings_.keys);
-    log::info("Settings applied: vsync {}, frame limit {}, shake {}%, flash {}%", settings_.vsync ? "on" : "off",
-              settings_.frame_limit, settings_.shake_percent, settings_.flash_percent);
+    (void)targets.platform.set_vsync(settings_.vsync);  // 실패해도 이유는 로그에 있고 게임은 계속돼요
+    targets.pacer.set_limit(settings_.frame_limit);
+    targets.bindings = game::make_bindings(settings_.keys);
+    // 볼륨: 설정 화면의 0~100% → 0~1 (소리 크기 곡선은 오디오 쪽이 정해요)
+    targets.audio.set_volumes({static_cast<float>(settings_.master_volume) / 100.0f,
+                               static_cast<float>(settings_.music_volume) / 100.0f,
+                               static_cast<float>(settings_.effects_volume) / 100.0f});
+    log::info("Settings applied: vsync {}, frame limit {}, shake {}%, flash {}%, volume {}/{}/{}%",
+              settings_.vsync ? "on" : "off", settings_.frame_limit, settings_.shake_percent, settings_.flash_percent,
+              settings_.master_volume, settings_.music_volume, settings_.effects_volume);
 }
 
 }  // namespace wind::client

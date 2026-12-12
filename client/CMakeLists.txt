@@ -18,7 +18,7 @@ target_compile_definitions(wind_client_options PUBLIC
     WIND_DEFAULT_CONTENT_DIR="${PROJECT_SOURCE_DIR}/content")
 wind_set_warnings(wind_client_options)
 
-# 묶음 2: 엔진 핵심 (SDL 없음): 박자 시계, 좌표 계산, 카메라(+앞보기), 키보드 출석부,
+# 묶음 2: 엔진 핵심 (SDL 없음): 박자 시계, 좌표 계산, 카메라(+앞보기), 키보드 출석부, 소리 규칙(17c),
 # 애니메이션, 그리기 순서표, 타일맵 배치, 파티클(먼지 같은 작은 점)
 add_library(wind_engine_core STATIC
     src/engine/core/frame_clock.cpp
@@ -50,7 +50,11 @@ add_library(wind_engine_core STATIC
     src/engine/text/text_layout.cpp
     src/engine/ui/nine_slice.cpp
     src/engine/ui/focus_list.cpp
-    src/engine/ui/ui_theme_loader.cpp)
+    src/engine/ui/ui_theme_loader.cpp
+    src/engine/audio/sound_catalog.cpp
+    src/engine/audio/sound_catalog_loader.cpp
+    src/engine/audio/voice_pool.cpp
+    src/engine/audio/music_fader.cpp)
 target_include_directories(wind_engine_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(wind_engine_core PUBLIC wind::shared)
 wind_set_warnings(wind_engine_core)
@@ -153,6 +157,7 @@ add_library(wind_game_core STATIC
     src/game/ui/title_menu.cpp
     src/game/ui/key_binding_sheet.cpp
     src/game/ui/settings_menu.cpp
+    src/game/ui/ui_sound_cue.cpp
     src/game/ui/slot_picker.cpp
     src/game/ui/name_entry.cpp
     src/game/ui/title_screen.cpp
@@ -230,6 +235,9 @@ add_executable(wind_client
     src/engine/ui/ui_painter.cpp
     src/engine/platform/sdl_platform.cpp
     src/engine/platform/frame_pacer.cpp
+    src/engine/audio/sound_buffer.cpp
+    src/engine/audio/sdl_audio.cpp
+    src/app/ui_sounds.cpp
     src/engine/render/renderer.cpp
     src/engine/render/frame_readback.cpp
     src/engine/render/surface_painter.cpp
@@ -350,6 +358,11 @@ if(WIND_BUILD_TESTS)
         tests/key_binding_sheet_tests.cpp
         tests/settings_file_tests.cpp
         tests/settings_menu_tests.cpp
+        tests/sound_catalog_loader_tests.cpp
+        tests/voice_pool_tests.cpp
+        tests/music_fader_tests.cpp
+        tests/audio_volumes_tests.cpp
+        tests/ui_sound_cue_tests.cpp
         tests/slot_picker_tests.cpp
         tests/name_entry_tests.cpp
         tests/title_screen_tests.cpp

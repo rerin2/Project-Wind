@@ -82,6 +82,10 @@ ClientParseResult parse_client_options(std::span<const std::string_view> args) {
             options.continue_game = true;
             continue;
         }
+        if (arg == "--no-audio") {  // 17c: 소리 장치를 열지 않아요
+            options.no_audio = true;
+            continue;
+        }
 
         // 나머지 옵션은 모두 "--이름 값" 모양이에요. 값이 빠졌으면 오류.
         if (i + 1 >= args.size()) {
@@ -316,6 +320,7 @@ std::string_view client_usage() {
            "                       (test-only options apply only to a new game)\n"
            "  --continue           skip the title and continue the --slot save\n"
            "                       (without --new-game or --continue the game opens on the title)\n"
+           "  --no-audio           do not open the sound device (quiet test runs)\n"
            "  --fx-stress <n>      keep about n extra particles on screen, 0-4000 (perf check)\n"
            "  --light-stress <n>   add n lights around the start, 0-64; needs a lit map (perf check)\n"
            "  --auto-move <dir>    hold up|down|left|right for the whole run (for checks)\n"

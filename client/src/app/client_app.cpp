@@ -12,6 +12,8 @@
 #include "app/settings_keeper.hpp"
 #include "app/title_scene.hpp"
 #include "app/ui_resources.hpp"
+#include "engine/audio/sdl_audio.hpp"
+#include "engine/audio/sound_catalog_loader.hpp"
 #include "engine/platform/frame_pacer.hpp"
 #include "engine/platform/sdl_platform.hpp"
 #include "engine/resources/resource_manager.hpp"
@@ -33,6 +35,25 @@ constexpr std::int32_t kLogicalWidth = 640;
 constexpr std::int32_t kLogicalHeight = 360;
 // UI 테마 파일 (창 테두리, 글꼴, 글자 색)
 constexpr std::string_view kUiTheme = "ui/theme.json";
+// 소리 목록 파일 (17c)
+constexpr std::string_view kSoundCatalog = "audio/sounds.json";
+
+// 소리 장치를 열어요. --no-audio이거나, 목록이 틀리거나, 장치가 없으면 소리 없이 계속 (명세 5.9)
+void open_audio(engine::SdlAudio& audio, const ClientOptions& options) {
+    if (options.no_audio) {
+        log::info("Audio off (--no-audio)");
+        return;
+    }
+    auto catalog = engine::load_sound_catalog_file(options.content_dir, kSoundCatalog);
+    if (!catalog.ok()) {
+        for (const auto& error : catalog.errors) {
+            log::warn("Audio: {} {}: {}", error.file, error.field, error.message);
+        }
+        log::warn("Audio off: the sound list could not be read");
+        return;
+    }
+    (void)audio.open(options.content_dir, std::move(*catalog.value));  // 못 열면 이유는 로그에
+}
 
 // 처음 한 번: 실행 옵션이 타이틀을 건너뛰라고 하면 그 요청 (없으면 타이틀부터)
 std::optional<PlayRequest> skip_title_request(const ClientOptions& options) {
@@ -67,13 +88,15 @@ int ClientApp::run() {
     }
     engine::FramePacer pacer;                                     // 프레임 제한 (17b)
     game::InputBindings bindings = game::InputBindings::defaults();  // 키 버튼표 (아래에서 설정대로 채워요)
-    settings.apply_startup(*platform, pacer, bindings);           // 창 모드·VSync·프레임 제한·키
+    engine::SdlAudio audio;  // 소리 (17c): 창(SDL)보다 나중에 만들어서 먼저 정리돼요
+    open_audio(audio, options_);
+    settings.apply_startup({*platform, pacer, bindings, audio});  // 창 모드·VSync·프레임 제한·키·볼륨
     engine::ResourceManager resources(platform->renderer(), options_.content_dir);  // 그림 파일 보관 담당
     // UI 준비물: 테마·글꼴·테두리 그림. 화가(painter)는 이걸 빌려 쓰니까 먼저 만들어요.
     const UiResources ui_resources = load_ui_resources(resources, platform->text(), kUiTheme);
     engine::UiPainter painter(platform->renderer(), platform->text(), ui_resources.theme, ui_resources.frames);
     FrameShots shots(options_);  // F12·--screenshot-at 사진
-    AppContext app{options_, *platform, resources, painter, bindings, settings, pacer, shots, frames_rendered_};
+    AppContext app{options_, *platform, resources, painter, bindings, settings, pacer, audio, shots, frames_rendered_};
 
     int exit_code = 0;
     std::optional<PlayRequest> request = skip_title_request(options_);

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Phase 17c — audio engine, menu sounds, test music
+- Our own audio rules on plain SDL3 audio streams (decision 0011, no new dependency): 16 effect voices with a
+  per-sound limit and pitch jitter, 2 music decks with an equal-power crossfade, seamless music loops,
+  master/music/effects volume from the settings (squared curve). Audio failures only log; the game keeps running.
+- New `content/audio/sounds.json` catalog (ids → WAV file, volume, max voices, pitch jitter), validated as
+  untrusted input. Game data refers to sound ids.
+- Menu cues (move / confirm / back) on the title, slot list, settings, pause menu, cushion menu; opening the
+  pause menu plays confirm. Title music `title`, field music `meadow`, 1.5 s crossfade between them.
+- Synthesized test sounds: `tools/test_content/generate_test_audio.ps1` (3 effects, 2 looping tracks).
+- New option `--no-audio`. New: `engine/audio/` (`SoundCatalog`, loader, `VoicePool`, `MusicFader`,
+  `audio_volumes`, `SoundBuffer`, `SdlAudio`), `game/ui/ui_sound_cue`, app `ui_sounds`; `SettingsKeeper` takes
+  `SettingsTargets`.
+- 950 CTest tests.
+
 ### Pause menu system tab cleanup (after 17b)
 - 타이틀로 and 게임 끄기 now ask first in a small confirm box ("저장하지 않은 진행은 사라져요") with the cursor on
   돌아가기, so Enter twice never leaves by accident; Esc closes only the box.

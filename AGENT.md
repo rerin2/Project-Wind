@@ -69,11 +69,17 @@ CLAUDE.md 9번 규칙("같은 실수 반복 금지")에 따라, 작업 중 실�
   메뉴 키는 **300장 뒤**부터 주고, 이름은 `--type 바람@N`. 일시정지 메뉴 시스템 탭은 **"설정"에서 시작**하고(17b 뒤),
   타이틀로·게임 끄기는 확인 창(커서 "돌아가기")을 거쳐요: 타이틀로 = `down` `enter` `left` `enter`,
   게임 끄기 = `down` `down` `enter` `left` `enter` (키는 3장 넘게 띄우기).
+- **17c부터 소리가 나요:** 소리를 보지 않는 화면 확인은 **`--no-audio`** 를 줘요(개발자 스피커가 시끄럽지 않게).
+  소리를 확인할 때는 `$env:SDL_AUDIO_DRIVER='disk'; $env:SDL_AUDIO_DISK_OUTPUT_FILE='<스크래치>\out.raw'`로 켜면
+  섞인 소리가 파일(S16LE 스테레오 44.1 kHz)로 나와요. 크기(RMS)를 0.25초씩 재서 음악·페이드·효과음을 확인하고, 끝나면 환경 변수를 지워요.
 - **스크린샷은 BMP라 Read로 못 열어요:** `System.Drawing`으로 PNG로 바꾼 뒤 열어요
   (`$img.Save(($f -replace '\.bmp$','.png'), [System.Drawing.Imaging.ImageFormat]::Png)`, 경로 식은 괄호로 감싸기).
 
 - **17b부터 설정 파일도 읽어요:** 화면 확인은 **늘 `--settings-dir <스크래치>`** 도 줘요(개발자의 `%APPDATA%\ProjectWIND\settings.json`을
   건드리지 않게, 적용하면 그 파일에 써져요).
+- **Windows PowerShell 5.1 스크립트에 한글이 있으면 UTF-8 BOM으로 저장해요 (17c):** BOM이 없으면 한국어 코드페이지로
+  읽혀서 한글 주석이 깨지고 줄바꿈까지 먹어요(`Add-Type` C# 코드가 "잘못된 if 토큰"으로 실패했음). Write 도구는 BOM을
+  안 붙이니 저장 뒤 `python -c "...open(p,'w',encoding='utf-8-sig')..."`로 다시 써요.
 - **스크립트 키는 2장 넘게 띄워요 (17b):** 같은 키를 바로 다음 장에 또 누르면(`down@400 --press down@401`) 누름이 하나로 합쳐져서
   한 칸만 움직여요. 여러 번 누를 땐 `@400`, `@403`, `@406`처럼 띄워요.
 - **설정 줄은 꼭 세어요 (17b):** 창 모드·창 배율·VSync·프레임 제한·흔들림·번쩍임·전체·음악·효과음·키 설정·적용·취소. **전체 화면이면 창 배율 줄은
@@ -159,6 +165,8 @@ CLAUDE.md 9번 규칙("같은 실수 반복 금지")에 따라, 작업 중 실�
 
 - **중괄호로 만들 때 `std::move` 다음에 같은 값을 또 쓰지 않아요 (11a):** `FieldAssets{std::move(*map.value), ..., load_monsters(map.value->map)}`처럼 쓰면
   앞 칸이 먼저 옮겨져서(move) 뒤 칸은 빈 맵을 읽어요. 컴파일 오류가 안 나서 놓치기 쉬워요. 필요한 값은 `return` 전에 미리 계산해 둬요.
+- **`JsonReader::error(field, …)`는 칸 이름을 그대로 적어요 (17c):** 목록 안 줄에서 직접 오류를 적을 때는
+  `reader.error(reader.field_path("id"), …)`처럼 주소를 붙여요. 안 붙이면 "sounds[0].id" 대신 "id"만 남아요.
 - **`optional::value_or(...)` 괄호 안은 늘 계산돼요 (17b):** `w.value_or(*h * 16 / 9)`는 `w`가 있어도 `*h`를 읽어서, `h`가 비면
   디버그 빌드가 멈췄어요(종료 코드 0x80000003). 빈 쪽을 읽을 수 있으면 `if`로 나눠요.
 - **구조체에 칸을 더하면 위치로 채우는 `{a, b, c}` 초기화를 모두 찾아요 (11a):** `CombatFxSetup`, `CombatTextures`에 칸을 더할 때 `grep -rn "이름{"`로 확인했어요.

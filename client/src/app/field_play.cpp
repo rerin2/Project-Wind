@@ -25,6 +25,8 @@
 #include "app/settings_keeper.hpp"
 #include "app/settings_panel.hpp"
 #include "app/transition_view.hpp"
+#include "app/ui_sounds.hpp"
+#include "engine/audio/sdl_audio.hpp"
 #include "engine/platform/frame_pacer.hpp"
 #include "engine/core/frame_clock.hpp"
 #include "engine/fx/screen_fade.hpp"
@@ -66,6 +68,9 @@ constexpr float kDefaultStartHour = 9.0f;
 constexpr float kSkipHours = 3.0f;
 // "타이틀로": 화면이 이만큼 어두워진 뒤 타이틀로 가요 (17a)
 constexpr float kLeaveSeconds = 0.5f;
+// 필드 음악 (소리 목록 id, 17c). 17d부터 맵마다 바뀌어요. 타이틀에서 오면 이만큼 교차 페이드
+constexpr std::string_view kFieldMusic = "meadow";
+constexpr float kMusicFadeSeconds = 1.5f;
 
 }  // namespace
 
@@ -118,6 +123,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     }
     if (start->vitals) session.field().restore_hero(*start->vitals);  // 불러온 HP·MP (스태미나는 가득)
     if (start->fresh) (void)session.save_new_game();  // 새 게임 첫 저장 (17a, 실패하면 배너)
+    app_.audio.play_music(kFieldMusic, kMusicFadeSeconds);  // 타이틀 음악에서 넘어가요 (17c)
 
     engine::InputState input;                                // 지금 키보드 상태
     engine::FixedStepClock clock(kFixedStepSeconds, kMaxFrameSeconds, kMaxStepsPerFrame);  // 박자 시계
@@ -147,6 +153,11 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         apply_scripted_text(options.typed, frames + 1, input);
         // 설정 화면 (17b): 열려 있으면 키는 설정 화면만 받아요 (아래 메뉴들은 키를 안 누른 셈)
         const bool settings_open = settings_panel.is_open();
+        // 메뉴 소리 (17c): 메뉴·설정·시험판이 이미 열려 있던 장에만 (메뉴를 여는 소리는 아래에서)
+        const bool ui_was_open = settings_open || cushion_menu.is_open() || pause_menu.is_open() || field_ui.captures_input();
+        if (ui_was_open) {
+            play_ui_cue(app_.audio, input, bindings, settings_open ? game::UiCueKeys::Settings : game::UiCueKeys::Menu);
+        }
         if (settings_open && settings_panel.handle_input(input)) {
             session.field().set_feel(app_.settings.feel());  // 적용: 흔들림·번쩍임을 지금 필드에도
         }
@@ -161,6 +172,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         const bool pause_allowed = !session.busy() && !session.field().hero_down() && !session.field().hero_resting() &&
                                    !menu_open && !field_ui.captures_input() && !leaving.busy();
         const PauseExit exit = pause_menu.handle_input(ui_input, bindings, session.field(), pause_allowed && !esc_used);
+        if (!ui_was_open && pause_menu.is_open()) app_.audio.play(kMenuOpenSound);  // 일시정지 메뉴가 열렸어요
         if (exit == PauseExit::Quit) {
             log::info("Quit requested from the pause menu");
             break;
@@ -190,6 +202,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         saver.add_play_time(frame_seconds);  // 플레이 시간 (저장 파일, 16b)
         save_icon.update(static_cast<float>(frame_seconds), saver.saves_done());  // 저장 횟수가 늘면 아이콘 (16c)
         leaving.update(static_cast<float>(frame_seconds));
+        app_.audio.update(static_cast<float>(frame_seconds));  // 소리 칸 시계·음악 페이드 (17c)
         if (leaving.phase() == engine::ScreenFade::Phase::Covered) {
             end = PlayEnd::ToTitle;  // 다 어두워졌어요: 타이틀로
             break;

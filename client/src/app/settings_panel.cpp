@@ -56,7 +56,7 @@ bool SettingsPanel::handle_input(const engine::InputState& input) {
             case game::SettingsMenu::Result::None: break;
             case game::SettingsMenu::Result::Apply:
                 // 적용: 화면·VSync·프레임 제한·키를 바꾸고 파일에 써요 (키 버튼표도 이때 바뀌어요)
-                (void)app_.settings.apply(menu_->applied(), app_.platform, app_.pacer, app_.bindings);
+                (void)app_.settings.apply(menu_->applied(), {app_.platform, app_.pacer, app_.bindings, app_.audio});
                 applied = true;
                 break;
             case game::SettingsMenu::Result::Close:

@@ -522,8 +522,16 @@ Code: `game/settings/*` (values, file), `game/ui/settings_menu.*`, `game/ui/key_
 - Rows: 화면 (창 모드 · 창 배율 · VSync · 프레임 제한), 접근성 (흔들림 · 번쩍임), 소리 (전체 · 음악 · 효과음), 키 설정 ▶, 적용, 취소. Left/Right change a value (wrapping for lists, 10 % steps for percents), Enter on 키 설정 / 적용 / 취소. 창 배율 is skipped while 창 모드 is 전체 화면.
 - **Nothing changes until 적용** (decided with the developer): the screen edits a draft. 적용 applies everything at once (window, vsync, frame limit, shake/flash and keys at once) and writes `settings.json`; the screen stays open. 취소 or Esc with unapplied changes asks "바꾼 것을 버리고 닫을까요?" (Enter discards, Esc returns); with no changes it just closes.
 - Key settings: one row per rebindable action with three key cells. Enter on a cell waits for a key: a normal key is placed (or swapped with the slot that had it), Esc stops waiting, Backspace clears the cell, a reserved key is refused (the window shakes). An action with no key is shown in pale red but allowed. Esc leaves the key page back to the main page (still a draft).
-- Volumes are saved but there is no sound until 17c.
+- Volumes change the sound after 적용 (since 17c): 전체 scales everything, 음악 the music, 효과음 the effects. Values are squared, so 50 % is a quarter of the loudness.
 - Command-line `--width/--height/--shake/--flash` win for that run only; after 적용 the chosen settings win.
+
+## Menu sounds (phase 17c)
+
+Code: `game/ui/ui_sound_cue.*` (which cue), `app/ui_sounds.*` (play it); tested in `ui_sound_cue_tests`.
+
+- While a menu is already open (title menu, slot list, settings, pause menu, cushion menu, F7 panel) each frame plays at most one cue: **뒤로** (Esc) over **정하기** (Enter, and E/J in menus that accept them) over **움직이기** (arrow keys, the current move keys, Tab).
+- Settings take only Enter as 정하기; name entry plays only Enter/Esc cues (letters are the name).
+- Opening the pause menu plays 정하기. Known limit: 움직이기 also plays when the cursor is already at the end of a list.
 
 ## Bag screen (phase 14c, spec 10.2, 13.1)
 

@@ -175,7 +175,7 @@ void SettingsView::draw_main(engine::UiPainter& painter, engine::RectF panel, co
     // 아래 안내: 볼륨 줄이면 소리가 아직 없다는 것도
     const Row cur = menu.current();
     const bool volume = cur == Row::MasterVolume || cur == Row::MusicVolume || cur == Row::EffectsVolume;
-    const char* hint = volume ? "소리는 오디오 단계부터 들려요 · 값은 지금 저장돼요"
+    const char* hint = volume ? "볼륨은 적용하면 바뀌어요 · ←→ 10%씩"
                               : "↑↓ 고르기 · ←→ 바꾸기 · Enter 정하기 · Esc 닫기";
     ui_line(painter, {panel.x, panel.y + panel.h + 4.0f, panel.w, line_h}, hint, theme.text_dim, 1.0f,
             engine::TextAlign::Center);

@@ -84,6 +84,8 @@ struct ClientOptions {
     // 타이틀 건너뛰기 (17a, 개발자와 정함): --new-game은 바로 새 게임, --continue는 바로 이어하기 (--slot 슬롯).
     // 둘 다 없으면 타이틀부터 시작해요
     bool continue_game = false;
+    // 소리 끄기 (17c): 소리 장치를 열지 않아요 (시험 실행이 시끄럽지 않게)
+    bool no_audio = false;
 };
 
 // 시험용 시작 옵션이 하나라도 있나요? (저장을 불러오면 무시하고 경고해요, 16b)
