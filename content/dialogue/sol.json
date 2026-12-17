@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "sol",
+  "start": "hello",
+  "nodes": [
+    { "id": "hello", "text": "쉿! 지금 물고기가 올라올 것 같단 말이야.", "next": "gone" },
+    { "id": "gone", "text": "...아, 가 버렸다. 괜찮아, 어차피 낚싯대도 없는걸!", "next": "ask" },
+    { "id": "ask", "text": "누나는 모험가야? 칼도 있네!",
+      "choices": [
+        { "text": "응, 세상을 돌아다녀.", "next": "adventure" },
+        { "text": "그냥 산책 중이야.", "next": "walk" }
+      ] },
+    { "id": "adventure", "text": "우와, 멋지다! 숲에는 가시 돋친 버섯도 있대. 다녀오면 꼭 이야기해 줘!" },
+    { "id": "walk", "text": "에이, 거짓말. 산책하는 사람은 그렇게 큰 칼을 안 들고 다녀." }
+  ]
+}

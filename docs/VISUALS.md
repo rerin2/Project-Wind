@@ -498,6 +498,19 @@ Art by `tools/test_content/generate_test_content.ps1`: `monsters/bat.bmp` 48×24
 - Spit: a 12 px green glob `#78c846` with a 6 px additive core `#dcffaa` (Glow layer), interpolated between steps; `fx/spit_splash.json` (10 green droplets) where it ends. The windup warning is the usual red ground path, as long as the spit flies.
 - The mushroom warning has no lunge, so the red ground mark becomes a circle as wide as its 52 px spike box.
 
+## Village and people (phase 18a)
+
+- `tilesets/village_tiles.bmp`: ids 1–21 are the meadow tiles, 25–60 the village (red and blue roofs, plaster walls, plaza stone, fence, well, stall, sign). Warm walls and lamps keep the village friendlier than the meadow; the lamps light up at night.
+- Villagers are 32×48, drawn in the Y-sorted layer with the hero's 22×8 shadow. One breath lasts 2.4 s, a 0.12 s blink comes every 3.7 s, and each person's clock is shifted 1.3 s so they never move together. They keep moving while game time is stopped by the dialogue.
+- The speech bubble pops over the nearest villager in about 0.17 s (OutBack) and bobs 1.5 px. It is in the glow layer, so it stays readable at night.
+
+## Dialogue window (phase 18a)
+
+- 560×92 panel, 10 px above the bottom edge; slides up 14 px in 0.2 s, and letters start when it has arrived. The HUD is hidden while it is visible.
+- Left: 64×64 portrait with a gold border. Right: the name in bold gold, then up to three lines. Lines are wrapped from the **whole** text first, so a word never jumps to the next line while it is being typed.
+- A small gold arrow bobs at the bottom right when the text is complete. Choices rise above the right end of the panel one after another (0.05 s apart), all as wide as the longest.
+- `ui_talk` plays every third letter with pitch jitter; per-letter sound was too busy.
+
 ## Dodge afterimages
 
 Code: `client/src/game/presentation/afterimage_trail.cpp`.

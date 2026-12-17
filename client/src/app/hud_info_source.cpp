@@ -19,7 +19,8 @@ HudInfo collect_hud_info(const game::FieldState& field, const game::HeroProgress
     hud.mana_max = field.mana().max();
     hud.mana_denied = field.mana_denied_count();  // 늘면 MP 바가 깜빡여요
     hud.fallen = field.hero_down();                // 쓰러지면 "쓰러졌다" 화면 (12b), 부활 안내 (12c)
-    hud.rest_prompt = field.rest_prompt();         // 쿠션 가까이면 "[E] 쉬기" (13b)
+    // E를 누르면 일어날 일과 같은 순서: 사람이 먼저(18a), 그다음 쿠션(13b)
+    hud.prompt = field.talk_prompt() ? "[E] 말 걸기" : (field.rest_prompt() ? "[E] 쉬기" : "");
     hud.rest_denied = field.rest_denied_count();   // 못 쉬면 "주변이 너무 소란스럽다" (13b)
     hud.runes = progress.runes();                  // 오른쪽 아래 룬 숫자 (13c)
     hud.lost_runes = progress.last_lost();         // "쓰러졌다" 화면의 잃은 룬 (13c)

@@ -38,7 +38,7 @@ struct HudInfo {
     float mana_max = 50.0f;  // 최대 MP (바 길이가 이 값에 비례해요, 명세 13.2)
     unsigned mana_denied = 0;  // MP가 모자라 마술이 안 나간 횟수. 늘면 MP 바가 깜빡여요 (명세 9.2)
     bool fallen = false;       // 주인공이 쓰러져 있나 (12b: "쓰러졌다" 화면)
-    bool rest_prompt = false;  // 쿠션 가까이라 "[E] 쉬기"를 보여 줄 때인가 (13b)
+    std::string_view prompt;   // E 키 안내 글: "[E] 쉬기"(13b), "[E] 말 걸기"(18a). 비면 안내 없음
     unsigned rest_denied = 0;  // 소란스러워 못 쉰 횟수. 늘면 "주변이 너무 소란스럽다" (13b)
     std::int64_t runes = 0;       // 가진 룬 (오른쪽 아래 숫자, 13c)
     std::int64_t lost_runes = 0;  // 마지막으로 쓰러질 때 잃은 룬 ("쓰러졌다" 화면, 13c)

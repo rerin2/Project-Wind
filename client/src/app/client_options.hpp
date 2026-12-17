@@ -31,7 +31,7 @@ struct ClientOptions {
     // 게임 자료(콘텐츠) 폴더. 기본값은 빌드할 때의 저장소 content 폴더예요.
     std::filesystem::path content_dir = WIND_DEFAULT_CONTENT_DIR;
     // 처음 들어갈 맵 (콘텐츠 폴더 기준 위치)
-    std::string map = "maps/test_meadow.json";
+    std::string map = "maps/village.json";  // 새 게임은 마을에서 시작해요 (18a)
     // 이 장(프레임) 번호들을 그린 뒤 스크린샷을 저장해요. (자동 시험용, 키를 누르지 않아도 돼요)
     // --screenshot-at을 여러 번 쓰면 여러 장을 찍어요.
     std::vector<std::uint64_t> screenshot_at;

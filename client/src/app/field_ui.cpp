@@ -130,7 +130,7 @@ void FieldUi::update(float dt_seconds, const HudInfo& hud) {
     mana_blink_ = std::max(0.0f, mana_blink_ - dt_seconds);
     banner_.update(dt_seconds);
     fallen_.update(dt_seconds, hud.fallen);
-    rest_hud_.update(dt_seconds, hud.rest_prompt && !hud.fallen, hud.rest_denied);
+    rest_hud_.update(dt_seconds, hud.fallen ? std::string_view{} : hud.prompt, hud.rest_denied);
     runes_.update(dt_seconds, hud.runes);  // 룬 숫자 굴리기 (13c)
     lost_runes_ = hud.lost_runes;
     vanished_runes_ = hud.vanished_runes;  // 되찾지 못하고 사라진 흔적 (14e)

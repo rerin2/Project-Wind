@@ -473,7 +473,7 @@ Code: `client/src/game/entities/character_state.*`; spec 8.5. Tested in `charact
 | dead | transitioning, idle (respawn) |
 | transitioning | idle |
 
-For now the hero uses idle, moving, running, attacking, casting, drinking (14d), dodging, hit (11c), dead (12b) and resting (13b); F3 shows the state and the combo hit (`attacking 2`).
+For now the hero uses idle, moving, running, attacking, casting, drinking (14d), dodging, hit (11c), dead (12b), resting (13b) and in_dialogue (18a); F3 shows the state and the combo hit (`attacking 2`).
 
 ## Time
 
@@ -568,6 +568,16 @@ Code: `game/presentation/field_sounds.*`, `footstep_lookup.*`, `stride_counter.*
 - Falling again before recovering it makes the old trace vanish for good; the new trace holds only the newly lost runes. The old trace vanishes even if nothing new is lost.
 - The fallen screen says "잃은 룬 N — 쓰러진 자리에 남았다" (or "잃은 룬 없음") and, if a trace vanished, "· 되찾지 못한 룬 M개가 사라졌다". Recovering shows the banner "룬을 되찾았다" and the counter rolls up "+N".
 - Rules: `HeroProgress::fall(map, at)`, `recover_trace`, `trace`, `last_vanished`; the field side is `FieldRunes`, which also adds rune rewards (rewards first, then the fall, on the same step).
+
+## Village and talking (phase 18a, spec 11.1)
+
+- A new game starts in the village (`maps/village.json`), which joins the meadow through its south road. It has a cushion and no monsters.
+- A villager within **52 px** (feet to feet) shows a speech bubble and the hint `[E] 말 걸기`. E talks to the nearest one; with a cushion also in reach, the person wins. Villagers block their tile.
+- Talking starts only from idle, moving or running. The hero stops, faces the person, forgets buffered buttons and enters `in_dialogue`: no movement, no hits. Game time stops while the window is open, like the cushion menu, and the pause menu stays closed.
+- Letters appear at **32 per second**, with an extra 0.10 s after `,` and 0.22 s after `.` `!` `?`.
+- Enter, E or attack: show the whole text, then go on. Esc: skip to the next choice, or end the talk when there is none (or when already at a choice).
+- Choices move with up/down. A fresh choice ignores confirm for **0.2 s**, so mashing never picks an answer by accident.
+- Talking changes nothing else yet: shops come in 18b, quests in 18c. Nothing about dialogue is saved.
 
 ## Not yet defined
 

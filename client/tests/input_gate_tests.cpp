@@ -25,4 +25,10 @@ TEST(InputGate, EveryOtherScreenBlocksToo) {
     EXPECT_TRUE((InputGate{false, false, true, false}.blocks_game()));   // 쿠션 메뉴
 }
 
+TEST(InputGate, DialogueBlocksGameInput) {  // 18a
+    InputGate gate;
+    gate.dialogue = true;
+    EXPECT_TRUE(gate.blocks_game());
+}
+
 }  // namespace

@@ -31,12 +31,14 @@
 #include "game/presentation/field_combat_fx.hpp"
 #include "game/presentation/field_effects.hpp"
 #include "game/presentation/field_sounds.hpp"
+#include "game/presentation/npc_view.hpp"
 #include "game/states/field_assets.hpp"
 #include "game/states/field_combat.hpp"
 #include "game/states/field_rest.hpp"
 #include "game/states/field_arms.hpp"
 #include "game/states/field_items.hpp"
 #include "game/states/field_spells.hpp"
+#include "game/states/field_talk.hpp"
 #include "game/states/field_runes.hpp"
 #include "game/world/exit_watcher.hpp"
 #include "game/states/field_textures.hpp"
@@ -152,6 +154,12 @@ public:
     void refresh_hero_stats();
     // "[E] 쉬기" 안내를 보여 줄 때인가요? (쿠션 가까이 서 있고 쉴 수 있는 상태, 13b)
     [[nodiscard]] bool rest_prompt() const { return rest_.prompt_cushion(player_) != nullptr; }
+    // "[E] 말 걸기" 안내를 보여 줄 때인가요? (마을 사람 가까이, 18a)
+    [[nodiscard]] bool talk_prompt() const { return talk_.nearest(player_).has_value(); }
+    // 말을 걸었으면 그 사람을 한 번 돌려줘요 (18a, 없으면 nullptr). 앱이 대화창을 열어요
+    [[nodiscard]] const Npc* take_talk_request() { return talk_.take_request(); }
+    // 대화창이 닫혔어요: 주인공이 다시 움직일 수 있어요 (18a)
+    void end_talk() { player_.end_talk(); }
     // 소란스러워서 못 쉰 횟수 (UI가 바뀐 걸 보고 "주변이 너무 소란스럽다"를 띄워요, 13b)
     [[nodiscard]] unsigned rest_denied_count() const { return rest_.denied_count(); }
     // 지난번 뒤로 주운 아이템·가득 차서 못 주운 아이템 (왼쪽 아래 알림 줄용, 14b). 가져가면 비워요.
@@ -221,6 +229,8 @@ private:
         std::vector<engine::TextureHandle> monsters;   // 몬스터마다 그림 (assets.monsters와 같은 순서, 11a)
         engine::TextureHandle cushion;                 // 캣닢 쿠션 그림 판 (13b)
         engine::TextureHandle item_icons;              // 아이템 아이콘 그림 판 (14b)
+        std::vector<engine::TextureHandle> npcs;       // 마을 사람마다 그림 (assets.npcs와 같은 순서, 18a)
+        engine::TextureHandle talk_bubble;             // 말풍선 (18a)
     };
 
     // create()를 통해서만 만들어요. (준비물 검사를 빼먹지 않도록)
@@ -244,10 +254,12 @@ private:
     FieldCombat combat_;                     // 허수아비들과 칼 판정 (9c)
     HeroProgress& progress_;                 // 주인공 진행 상태 (능력치·룬, 앱이 가지고 필드는 빌려 써요, 13a)
     FieldRest rest_;                         // 캣닢 쿠션: E로 쉬기·일어나기, 쉬기 이동 요청 (13b)
+    FieldTalk talk_;                         // 마을 사람들: 가까운 사람, E로 말 걸기 (18a)
     SimTimeScale time_scale_;                // 시뮬레이션 시간 배수: 맞는 순간 멈칫(10a) × 쓰러질 때 슬로모션(12b)
     DeathFx death_fx_;                       // 쓰러짐 연출 시계: 흑백 정도, 눕는 정도 (12b)
     FieldCombatFx combat_fx_;               // 싸움 연출: 허수아비·칼자국·빛 탄·번쩍임·흔들림·피해 숫자
     CushionView cushion_view_;              // 쿠션 연출: 시든·피어난 모습, 초록 빛, 하트·z (13b)
+    NpcView npc_view_;                      // 마을 사람 연출: 숨 쉬기·깜빡임·말풍선 (18a, talk_의 사람들을 봐요)
     FieldRunes runes_;                      // 룬: 받기·잃기, 룬 흔적과 되찾기 (13a, 14e)
     FieldItems items_;                      // 아이템: 드롭·자동 줍기(규칙)와 튀기·반짝·빨려 들기(연출), 알림 (14b)
     FieldArms arms_;                        // 무기: 끼고 있는 무기 쥐여 주기, 장착 요청 (15a)

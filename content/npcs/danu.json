@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "danu",
+  "name": "단우 촌장",
+  "sprite": { "image": "npcs/danu.bmp", "frame": [32, 48], "origin": [16, 46] },
+  "portrait": "npcs/danu_face.bmp",
+  "dialogue": "dialogue/danu.json"
+}

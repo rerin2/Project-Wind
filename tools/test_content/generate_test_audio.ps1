@@ -1,5 +1,5 @@
 ﻿# 이 파일은 무엇을 하나요?
-# 시험용 소리(효과음·음악)를 "계산해서" 만드는 스크립트예요. (17c, 17d)
+# 시험용 소리(효과음·음악)를 "계산해서" 만드는 스크립트예요. (17c, 17d, 18a)
 # 녹음이나 다른 게임의 소리를 쓰지 않고, 사인파·삼각파·잡음 같은 파형을 숫자로 계산해 WAV 파일로 저장해요.
 # 그래서 저작권 걱정이 없어요. 나중에 더 좋은 소리로 바꿀 수 있어요.
 #
@@ -9,6 +9,7 @@
 #   synth_ui.cs     메뉴: ui_move, ui_confirm, ui_back
 #   synth_field.cs  필드: 발소리 3, 휘두름 3, 맞힘 4, 피격·구르기·몬스터 사라짐, 마술 3
 #   synth_music.cs  음악: title, meadow, forest, cave
+#   synth_village.cs 마을 (18a): 음악 village, 대화 글자 소리 ui_talk
 # 효과음은 44100 Hz, 음악은 22050 Hz, 모두 16비트 모노 WAV예요.
 # 음악은 끝과 처음이 이어지게 만들어요: 끝에서 넘친 소리 꼬리를 처음에 더해서(빙 돌려 쓰기) 반복할 때 끊기지 않아요.
 # 소리 이름·크기·동시 재생 수는 사람이 고치는 content/audio/sounds.json에 있어요(이 스크립트는 만들지 않아요).
@@ -29,7 +30,7 @@ $musicRate = 22050
 
 # 효과음: (파일 이름, 계산 함수). 가장 큰 소리를 0.7로 맞춰요 (실제 크기는 sounds.json의 volume)
 $effects = @(
-    @('ui_move', 'UiMove'), @('ui_confirm', 'UiConfirm'), @('ui_back', 'UiBack'),
+    @('ui_move', 'UiMove'), @('ui_confirm', 'UiConfirm'), @('ui_back', 'UiBack'), @('ui_talk', 'UiTalk'),
     @('step_grass', 'StepGrass'), @('step_dirt', 'StepDirt'), @('step_leaves', 'StepLeaves'),
     @('swing_light', 'SwingLight'), @('swing', 'Swing'), @('swing_heavy', 'SwingHeavy'),
     @('hit', 'Hit'), @('hit_heavy', 'HitHeavy'), @('hit_magic', 'HitMagic'), @('hit_crit', 'HitCrit'),
@@ -42,7 +43,7 @@ foreach ($e in $effects) {
 }
 
 # 음악: 가장 큰 소리를 0.8로
-$songs = @(@('title', 'Title'), @('meadow', 'Meadow'), @('forest', 'Forest'), @('cave', 'Cave'))
+$songs = @(@('title', 'Title'), @('meadow', 'Meadow'), @('forest', 'Forest'), @('cave', 'Cave'), @('village', 'Village'))
 foreach ($s in $songs) {
     $samples = [WindSynth]::($s[1]).Invoke($musicRate)
     [WindSynth]::WriteWav((Join-Path $musicDir ($s[0] + '.wav')), $samples, $musicRate, 0.8)

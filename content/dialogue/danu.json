@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "danu",
+  "start": "hello",
+  "nodes": [
+    { "id": "hello", "text": "오오, 은빛 머리의 아가씨로군. 나는 이 마을 촌장 단우라네.", "next": "worry" },
+    { "id": "worry", "text": "요즘 초원에 슬라임이 부쩍 늘어서 걱정이야. 아이들이 꽃밭에도 나가지 못한다네.", "next": "ask" },
+    { "id": "ask", "text": "혹시 이 늙은이를 도와줄 마음이 있는가?",
+      "choices": [
+        { "text": "네, 도울게요.", "next": "yes" },
+        { "text": "조금 생각해 볼게요.", "next": "later" }
+      ] },
+    { "id": "yes", "text": "허허, 든든하구먼! 무엇을 부탁할지 정리해 둘 테니 그때 다시 찾아와 주게.", "next": "rest" },
+    { "id": "later", "text": "그래, 서두를 것 없네. 천천히 둘러보게나.", "next": "rest" },
+    { "id": "rest", "text": "길을 나서기 전에 광장 아래 쿠션에서 쉬어 가는 걸 잊지 말게." }
+  ]
+}

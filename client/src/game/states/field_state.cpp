@@ -75,9 +75,10 @@ std::unique_ptr<FieldState> FieldState::create(engine::ResourceManager& resource
     const auto player_texture = resources.texture(assets->sheet.image);
     // 3) 싸움 그림: 칼자국, 허수아비·몬스터마다 그림 (같은 파일은 리소스 관리자가 한 번만 읽어요)
     FieldSprites sprites{resources.texture(kSlashTexture), {}, {}, resources.texture(kCushionTexture),
-                         resources.texture(kItemIconsTexture)};
+                         resources.texture(kItemIconsTexture), {}, resources.texture(kTalkBubbleTexture)};
     for (const auto& dummy : assets->dummies) sprites.dummies.push_back(resources.texture(dummy.data().sprite.image));
     for (const auto& monster : assets->monsters) sprites.monsters.push_back(resources.texture(monster.data().sprite.image));
+    for (const auto& npc : assets->npcs) sprites.npcs.push_back(resources.texture(npc.data.sprite.image));
     if (stress.lights > 0) log::info("Light stress test: {} extra lights", stress.lights);
     log_field_entry(*assets);  // 맵 크기·효과·빛·허수아비 수 기록
     return std::unique_ptr<FieldState>(new FieldState(renderer, std::move(*assets), tileset_texture, player_texture,
@@ -110,6 +111,7 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
       combat_(std::move(assets.dummies), std::random_device{}(), kBaseCritChance, std::move(assets.monsters)),
       progress_(progress),
       rest_(std::move(assets.cushions)),  // 맵의 캣닢 쿠션들 (13b)
+      talk_(std::move(assets.npcs)),      // 마을 사람들 (18a)
       // 싸움 연출: 그림자·칼자국·빛 그림, 허수아비 그림, 빛 탄·불꽃 효과, 마술 빛
       combat_fx_(CombatFxSetup{textures_.shadow(), sprites.slash, textures_.light(),
                                std::move(sprites.dummies), std::move(sprites.monsters),
@@ -120,6 +122,7 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
       // 쿠션 연출: 찾은 쿠션은 피어난 모습, 처음 찾으면 꽃잎 (13b)
       cushion_view_(rest_.cushions(), [&progress](std::string_view id) { return progress.discovered(id); },
                     sprites.cushion, effect_ptr(effects_.catnip_bloom), effect_ptr(effects_.level_up)),
+      npc_view_(talk_.npcs(), std::move(sprites.npcs), textures_.shadow(), sprites.talk_bubble),
       // 아이템: 이 맵의 바닥 목록, 아이콘·그림자·빛 그림, 주울 때 반짝, 물약 꿀꺽 가루(14d), 드롭 주사위 씨앗 (14b)
       runes_(progress, map_path, textures_.light(), effect_ptr(effects_.rune_trace)),  // 룬 받기·잃기·흔적 (13a, 14e)
       items_(items, loot, {sprites.item_icons, textures_.shadow(), textures_.light(), effect_ptr(effects_.item_pickup),
@@ -155,7 +158,10 @@ void FieldState::handle_input(const engine::InputState& input, const InputBindin
     if (bindings.pressed(Action::Cast, input)) player_.press_cast();      // 마술도 메모장에 (L / C)
     if (bindings.pressed(Action::NextSpell, input)) spells_.press_next();  // Q: 다음 마술 칸 (15b)
     items_.handle_quick_keys(input, bindings);  // 1~4: 단축 칸의 아이템 쓰기 (15f)
-    if (bindings.pressed(Action::Interact, input)) rest_.press_interact();  // E: 쿠션에서 쉬기·일어나기 (13b)
+    if (bindings.pressed(Action::Interact, input)) {  // E: 가까운 사람에게 말 걸기(18a)가 먼저, 없으면 쿠션(13b)
+        if (talk_prompt()) talk_.press_interact();
+        else rest_.press_interact();
+    }
     // F4: 못 가는 칸과 발 상자 표시 켜기/끄기
     if (bindings.pressed(Action::ToggleCollision, input)) show_collision_ = !show_collision_;
 }
@@ -184,6 +190,7 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
     combat_fx_.collect(combat_);  // 맞은 일·사라진 빛 탄은 다음 frame_update에서 연출해요 (안 빠지게 모아 둬요)
     sounds_.collect(combat_, player_);  // 휘두름·시전·맞힘·피격·사라짐 소리 (17d)
     rest_.step(static_cast<float>(sim_dt), player_, combat_);  // E: 쿠션에 앉기·일어나기, 쉬기 이동 요청 (13b)
+    talk_.step(player_);  // E: 마을 사람에게 말 걸기 (18a). 대화창은 앱이 열어요
     // 출구를 밟았나 (쓰러졌거나 쉬는 중이면 떠나지 않아요, 12c·13b)
     exits_.step(map_.map, player_.mover().feet(), !player_.dead() && !player_.rest().active());
 }
@@ -216,6 +223,7 @@ void FieldState::frame_update(double dt_seconds, double alpha, float hour) {
     // 싸움 연출: 번쩍임·흔들림·숫자·불꽃, HP 바, 칼자국, 손끝 빛·빛 탄 (결과를 보기만 해요)
     combat_fx_.update(dt, static_cast<float>(alpha), combat_, player_, feet, fx_random_, air_fx_);
     cushion_view_.update(dt, rest_.resting_cushion(), player_.rest(), fx_random_, air_fx_);  // 피어나기, 하트·z (13b)
+    npc_view_.update(dt, talk_.nearest(player_));  // 숨 쉬기·깜빡임, 가까운 사람 말풍선 (18a)
     auto moving_lights = combat_fx_.lights(combat_, static_cast<float>(alpha));  // 빛 탄 빛 + 쿠션 초록 빛 (13b)
     for (const auto& light : cushion_view_.lights()) moving_lights.push_back(light);
     for (const auto& light : items_.lights()) moving_lights.push_back(light);  // 바닥 아이템 빛 (14b)
@@ -254,6 +262,7 @@ void FieldState::render(engine::RenderQueue& queue) {
     // 허수아비·HP 바·번쩍임, 칼자국, 손끝 빛·빛 탄 (F4면 판정 상자)
     combat_fx_.queue(camera_rig_.camera(), combat_, player_, static_cast<float>(alpha_), show_collision_, queue);
     cushion_view_.queue(camera_rig_.camera(), queue);  // 쿠션과 떠오르는 하트·z (13b)
+    npc_view_.queue(camera_rig_.camera(), queue);  // 마을 사람과 말풍선 (18a)
     items_.queue(camera_rig_.camera(), queue);  // 바닥 아이템과 빨려 드는 아이콘 (14b)
     runes_.queue(camera_rig_.camera(), queue);  // 룬 흔적 (14e)
     engine::queue_particles(ground_fx_, camera_rig_.camera(), textures_.particles(), engine::DrawLayer::YSorted, queue);

@@ -1,0 +1,104 @@
+// 이 파일은 무엇을 하나요?
+// 대화 진행: 글자 한 자씩, 다음 마디, 선택지, 건너뛰기.
+
+#include "game/ui/dialogue_box.hpp"
+
+#include "engine/text/utf8.hpp"
+
+#include <utility>
+
+namespace wind::game {
+namespace {
+
+// 이 글자 뒤에 더 쉬는 시간
+float pause_after(std::string_view letter) {
+    if (letter == ",") return kDialogueCommaPause;
+    if (letter == "." || letter == "!" || letter == "?") return kDialogueStopPause;
+    return 0.0f;
+}
+
+}  // namespace
+
+void DialogueBox::open(story::Dialogue dialogue) {
+    if (dialogue.nodes.empty() || dialogue.start >= dialogue.nodes.size()) return;  // 로더가 미리 걸러요
+    dialogue_ = std::move(dialogue);
+    enter(dialogue_->start);
+}
+
+void DialogueBox::enter(std::size_t node_index) {
+    node_ = node_index;
+    shown_ = 0;
+    shown_bytes_ = 0;
+    total_ = engine::utf8_count(node().text);
+    wait_ = kDialogueSecondsPerChar;
+    choice_seconds_ = 0.0f;
+    focus_ = engine::FocusList(node().choices.size());
+}
+
+std::size_t DialogueBox::update(float dt_seconds) {
+    if (!is_open()) return 0;
+    if (choosing()) choice_seconds_ += dt_seconds;
+    std::size_t added = 0;
+    wait_ -= dt_seconds;
+    while (!fully_shown() && wait_ <= 0.0f) {  // 화면이 느려도 빠뜨리지 않게, 밀린 글자를 한 번에
+        const std::string_view text = node().text;
+        const std::size_t bytes = engine::utf8_char_length(text, shown_bytes_);
+        wait_ += kDialogueSecondsPerChar + pause_after(text.substr(shown_bytes_, bytes));
+        shown_bytes_ += bytes;
+        ++shown_;
+        ++added;
+    }
+    return added;
+}
+
+void DialogueBox::reveal_all() {
+    shown_ = total_;
+    shown_bytes_ = node().text.size();
+}
+
+DialogueResult DialogueBox::go(std::optional<std::size_t> next, DialogueResult moved) {
+    if (!next) {
+        close();
+        return DialogueResult::Closed;
+    }
+    enter(*next);
+    return moved;
+}
+
+DialogueResult DialogueBox::skip() {
+    if (choosing()) {  // 이미 선택지 앞: 대답하지 않고 자리를 떠요
+        close();
+        return DialogueResult::Closed;
+    }
+    // 선택지가 나올 때까지 넘겨요. 로더가 "끝낼 수 없는 대화"를 걸러서 꼭 멈추지만, 마디 수만큼만 돌아요.
+    for (std::size_t i = 0; i < dialogue_->nodes.size() && node().choices.empty(); ++i) {
+        if (!node().next) {
+            close();
+            return DialogueResult::Closed;
+        }
+        enter(*node().next);
+    }
+    reveal_all();
+    return DialogueResult::Advanced;
+}
+
+DialogueResult DialogueBox::handle(DialogueInput input) {
+    if (!is_open()) return DialogueResult::None;
+    if (input == DialogueInput::Skip) return skip();
+    if (input == DialogueInput::Up || input == DialogueInput::Down) {
+        if (!choosing()) return DialogueResult::None;
+        focus_.move(input == DialogueInput::Up ? -1 : 1);
+        return DialogueResult::Moved;
+    }
+    if (!fully_shown()) {  // 글자가 나오는 중: 한 번에 다 보여 줘요
+        reveal_all();
+        return DialogueResult::Revealed;
+    }
+    if (choosing()) {
+        if (choice_seconds_ < kDialogueChoiceGuard) return DialogueResult::None;  // 연타 막기
+        return go(node().choices[focus_.current()].next, DialogueResult::Picked);
+    }
+    return go(node().next, DialogueResult::Advanced);
+}
+
+}  // namespace wind::game

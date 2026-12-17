@@ -22,6 +22,7 @@ std::optional<world::EntityType> parse_type(std::string_view text) {
     if (text == "training_dummy") return world::EntityType::TrainingDummy;  // 훈련용 허수아비
     if (text == "monster") return world::EntityType::Monster;               // 몬스터 (11a)
     if (text == "save_point") return world::EntityType::SavePoint;          // 캣닢 쿠션 (13b)
+    if (text == "npc") return world::EntityType::Npc;                       // 마을 사람 (18a)
     return std::nullopt;                                                     // 모르는 종류
 }
 

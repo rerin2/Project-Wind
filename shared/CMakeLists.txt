@@ -13,6 +13,7 @@ configure_file(
 #   combat/  : 공격·무기·마술·몬스터 데이터, 피해 계산 (SDL 없는 순수 규칙)
 #   progression/ : 능력치·곡선·파생값 계산·레벨 비용·룬 지갑 (13a, 순수 규칙)
 #   items/   : 아이템 도감·인벤토리 규칙 (14a, 순수 규칙)
+#   story/   : 대화 대본·NPC 설명 (18a, 순수한 값)
 #   save/    : 저장 파일 모양·읽기/쓰기·버전 변환·슬롯 파일 (16a, docs/SAVE_FORMAT.md)
 add_library(wind_shared STATIC
     src/log.cpp
@@ -34,6 +35,8 @@ add_library(wind_shared STATIC
     src/content/map_loader.cpp
     src/content/map_checks.cpp
     src/content/entity_loader.cpp
+    src/content/dialogue_loader.cpp
+    src/content/npc_loader.cpp
     src/content/attack_loader.cpp
     src/content/combat_readers.cpp
     src/content/weapon_loader.cpp
@@ -97,6 +100,8 @@ if(WIND_BUILD_TESTS)
         tests/weapon_loader_tests.cpp
         tests/spell_loader_tests.cpp
         tests/entity_loader_tests.cpp
+        tests/dialogue_loader_tests.cpp
+        tests/npc_loader_tests.cpp
         tests/map_checks_tests.cpp
         tests/training_dummy_loader_tests.cpp
         tests/monster_loader_tests.cpp

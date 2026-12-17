@@ -10,6 +10,7 @@
 #include "app/cushion_menu_panel.hpp"
 #include "app/damage_number_drawing.hpp"
 #include "app/debug_overlay.hpp"
+#include "app/dialogue_panel.hpp"
 #include "app/field_audio.hpp"
 #include "app/field_session.hpp"
 #include "app/field_ui.hpp"
@@ -131,6 +132,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     const engine::InputState no_input;                       // 옮기는 중에는 키를 안 누른 셈 쳐요
     CushionMenuPanel cushion_menu;                           // 쿠션 메뉴와 레벨업 화면 (13c)
     cushion_menu.set_spells(item_setup->spells, resources.texture(kSpellIconsTexture));  // "마술 칸" 화면 (15f)
+    DialoguePanel dialogue(resources, app_.audio);           // 마을 사람과의 대화창 (18a)
     ItemHud item_hud(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
                      resources.texture(kSpellIconsTexture));  // 무기·마술 칸, 알림 줄 (14b·15b)
     PauseMenuPanel pause_menu(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
@@ -166,9 +168,12 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         // 쿠션 메뉴 (13c): 열려 있으면 키를 메뉴가 써요 (Esc = 떠나기). 이번 장은 게임 입력도 막아요.
         const bool menu_open = cushion_menu.is_open();
         if (menu_open && cushion_menu.handle_input(ui_input, bindings, *progress, session, field_ui)) esc_used = true;
+        // 대화창 (18a): 열려 있으면 키를 대화가 써요 (Esc = 건너뛰기). 이번 장은 게임 입력도 막아요.
+        const bool dialogue_open = dialogue.is_open();
+        if (dialogue.handle_input(ui_input, bindings, session.field())) esc_used = true;
         // 일시정지 메뉴 (15e): 옮기는 중·쓰러짐·쉬는 중·쿠션 메뉴·시험판·떠나는 중이 아니면 Esc/Tab(I는 가방 탭)으로 열어요.
         const bool pause_allowed = !session.busy() && !session.field().hero_down() && !session.field().hero_resting() &&
-                                   !menu_open && !field_ui.captures_input() && !leaving.busy();
+                                   !menu_open && !dialogue_open && !field_ui.captures_input() && !leaving.busy();
         const PauseExit exit = pause_menu.handle_input(ui_input, bindings, session.field(), pause_allowed && !esc_used);
         if (!ui_was_open && pause_menu.is_open()) app_.audio.play(kMenuOpenSound);  // 일시정지 메뉴가 열렸어요
         if (exit == PauseExit::Quit) {
@@ -210,15 +215,15 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         if (options.auto_move) input.set_key(move_key(*options.auto_move), true);
         // 맵을 옮기는 중(페이드)·UI 창·떠나는 중이면 캐릭터가 움직이지 않게 키를 막아요.
         const InputGate gate{session.busy() || leaving.busy(), field_ui.captures_input(), menu_open,
-                             pause_menu.captures_input()};
+                             pause_menu.captures_input(), dialogue_open};
         const engine::InputState& game_input = gate.blocks_game() ? no_input : input;
 
         // 3. 누른 키를 필드에 알려 줘요 (구르기 버튼은 메모장에 적어 둬요).
         session.field().handle_input(game_input, bindings);
         // 4. 박자 시계가 "몇 번 계산해"라고 알려 준 만큼 게임 규칙을 계산해요.
-        //    쿠션 메뉴가 열려 있으면 게임 시간이 멈춰요: 시계는 흘려보내고 박자는 돌리지 않아요 (명세 8.7)
+        //    쿠션 메뉴나 대화창(18a)이 열려 있으면 게임 시간이 멈춰요: 시계는 흘려보내고 박자는 돌리지 않아요 (명세 8.7)
         const int ticks = clock.advance(frame_seconds);
-        const int steps = cushion_menu.is_open() ? 0 : ticks;
+        const int steps = cushion_menu.is_open() || dialogue.is_open() ? 0 : ticks;
         for (int i = 0; i < steps; ++i) {
             session.field().fixed_update(clock.step_seconds(), game_input, bindings);
             game_clock.advance(clock.step_seconds());
@@ -231,6 +236,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         field_audio.update(session.field());  // 모인 소리 내기, 맵이 바뀌었으면 음악 교차 페이드 (17d)
         if (!session.busy() && session.take_menu_request()) cushion_menu.open();  // 쉬기가 끝나면 쿠션 메뉴 (13c)
         cushion_menu.update(static_cast<float>(frame_seconds));
+        dialogue.update(static_cast<float>(frame_seconds), session.field());  // 말을 걸었으면 열기, 글자 진행 (18a)
         if (session.field().take_rune_recovered()) field_ui.announce("룬을 되찾았다");  // 흔적을 되찾았으면 배너 (14e)
         field_ui.update(static_cast<float>(frame_seconds), collect_hud_info(session.field(), *progress));
         item_hud.update(static_cast<float>(frame_seconds), session.field());  // 알림·무기·마술 칸 (14b·15b)
@@ -257,8 +263,11 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         renderer.apply_desaturation(session.field().desaturation());
         // 7. HUD와 메뉴. 화면 가리기보다 아래라서 맵과 함께 어두워져요.
         const engine::Vec2 screen = renderer.logical_size();
-        field_ui.draw_hud(painter, screen);
-        item_hud.draw(painter, screen);    // 왼쪽 아래 무기·마술 칸과 알림 줄 (14b·15b)
+        if (!dialogue.visible()) {  // 이야기하는 동안에는 HUD를 치워요 (18a)
+            field_ui.draw_hud(painter, screen);
+            item_hud.draw(painter, screen);  // 왼쪽 아래 무기·마술 칸과 알림 줄 (14b·15b)
+        }
+        dialogue.draw(painter, screen);    // 대화창 (18a)
         pause_menu.draw(painter, screen);  // 일시정지 메뉴 (15e)
         settings_panel.draw(painter, screen);  // 설정 화면 (17b, 메뉴 위)
         // 8. 맵을 옮기는 중이면 화면을 검게 가려요. 아이리스는 주인공을 가운데 두고 오므라들어요.

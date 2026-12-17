@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 18a — village and dialogue.** A new game now begins in 햇살 마을, a small village with a plaza, a well and its own tune, joined to the meadow by a road. Walk up to one of its three people and press E: a window slides up with their face and name, the words appear letter by letter, and you can answer with choices. Shops and quests come next.
+
 **Phase 17d — field sounds and area music.** Footsteps change with the ground (grass, dirt path, forest leaves), every weapon has its own swing and hit, critical hits ring, spells twinkle or hum, and dodging, getting hit and a monster vanishing all make a sound. The meadow, forest and cave each have their own looping music, crossfading as you travel.
 
 **Phase 17c — audio engine.** The game now has sound: a calm title theme and a bright meadow tune that crossfade when you start or leave a game, and soft cues when you move, confirm or go back in menus. The volume settings work after 적용. All sounds are synthesized by a script in this repository (`tools/test_content/generate_test_audio.ps1`). `--no-audio` starts the game silent.

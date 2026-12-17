@@ -222,7 +222,7 @@ TEST(MapLoader, ParsesAmbienceAndRejectsBadPaths) {
 }  // namespace
 
 // 13b: 저장소의 모든 맵이 열리고, 캣닢 쿠션 id는 게임 전체에서 하나뿐이에요 (명세 8.7).
-// 초원(첫 지역)과 숲에는 쿠션이 있어요.
+// 시작 마을(18a), 초원, 숲에는 쿠션이 있어요.
 TEST(MapLoader, RepositoryCushionIdsAreUniqueAcrossMaps) {
     std::set<std::string> ids;
     std::map<std::string, int> per_map;
@@ -239,4 +239,5 @@ TEST(MapLoader, RepositoryCushionIdsAreUniqueAcrossMaps) {
     }
     EXPECT_GE(per_map["maps/test_meadow.json"], 1);
     EXPECT_GE(per_map["maps/test_forest.json"], 1);
+    EXPECT_GE(per_map["maps/village.json"], 1);  // 시작 마을 (18a)
 }

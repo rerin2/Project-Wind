@@ -309,7 +309,7 @@ std::string_view client_usage() {
            "  --max-frames <n>     close after n frames (for smoke tests)\n"
            "  --content-dir <dir>  content root folder (default: repository content/)\n"
            "  --map <path>         map to enter, relative to the content root\n"
-           "                       (default maps/test_meadow.json)\n"
+           "                       (default maps/village.json)\n"
            "  --log-level <level>  trace|debug|info|warn|error|critical|off (default info)\n"
            "  --screenshot-at <n>  save a screenshot after frame n; may repeat (for checks)\n"
            "  --screenshot-dir <dir>\n"

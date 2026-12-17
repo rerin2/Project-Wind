@@ -49,9 +49,19 @@ TEST(FieldAssets, EveryContentExitLeadsSomewhereValid) {
             }
         }
     }
-    // 초원에서 동굴과 숲까지 갈 수 있어요.
+    // 초원에서 동굴과 숲, 마을(18a)까지 갈 수 있어요.
+    EXPECT_TRUE(seen.contains("maps/village.json"));
     EXPECT_TRUE(seen.contains("maps/test_cave.json"));
     EXPECT_TRUE(seen.contains("maps/test_forest.json"));
+}
+
+// 시작 마을: 사람 셋이 서 있고, 모두 할 말이 있고, 몬스터는 없어요 (18a).
+TEST(FieldAssets, VillageHasThreePeople) {
+    const auto assets = load("maps/village.json", "default");
+    ASSERT_TRUE(assets.has_value());
+    EXPECT_EQ(assets->npcs.size(), 3u);  // 파일이 잘못된 사람은 빠지므로, 셋이면 파일이 모두 맞아요
+    for (const auto& npc : assets->npcs) EXPECT_FALSE(npc.dialogue.nodes.empty()) << npc.id;
+    EXPECT_TRUE(assets->monsters.empty());
 }
 
 // 진짜 초원 맵: 슬라임 두 마리가 맵에 적힌 칸(제자리)에 서 있어요 (11a).

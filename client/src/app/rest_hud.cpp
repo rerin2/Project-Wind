@@ -1,5 +1,5 @@
 // 이 파일은 무엇을 하나요?
-// "[E] 쉬기" 안내와 "주변이 너무 소란스럽다" 알림을 갱신하고 그려요.
+// E 키 안내("[E] 쉬기", "[E] 말 걸기")와 "주변이 너무 소란스럽다" 알림을 갱신하고 그려요.
 // 색과 자리 값의 이유는 docs/VISUALS.md "Cat-nip cushion" 절에 있어요.
 
 #include "app/rest_hud.hpp"
@@ -13,7 +13,7 @@
 namespace wind::client {
 namespace {
 
-constexpr std::string_view kPromptText = "[E] 쉬기";
+
 constexpr std::string_view kNoticeText = "주변이 너무 소란스럽다";
 constexpr float kPromptFadePerSecond = 6.0f;   // 안내가 나타나고 사라지는 빠르기 (약 0.17초)
 constexpr float kPromptBottom = 64.0f;         // 화면 아래에서 안내 글자 위쪽까지 (주인공 발 아래쯤)
@@ -46,9 +46,10 @@ void draw_line(engine::UiPainter& painter, std::string_view text, float y, engin
 
 }  // namespace
 
-void RestHud::update(float dt_seconds, bool prompt, unsigned denied) {
+void RestHud::update(float dt_seconds, std::string_view prompt, unsigned denied) {
     // 안내: 보여 줄 때는 1까지, 아니면 0까지 일정한 빠르기로 (갑자기 튀지 않게)
-    const float target = prompt ? 1.0f : 0.0f;
+    if (!prompt.empty()) prompt_text_ = prompt;
+    const float target = prompt.empty() ? 0.0f : 1.0f;
     const float step = kPromptFadePerSecond * dt_seconds;
     prompt_alpha_ = prompt_alpha_ < target ? std::min(target, prompt_alpha_ + step)
                                            : std::max(target, prompt_alpha_ - step);
@@ -61,7 +62,7 @@ void RestHud::update(float dt_seconds, bool prompt, unsigned denied) {
 void RestHud::draw(engine::UiPainter& painter, engine::Vec2 screen) const {
     if (prompt_alpha_ > 0.0f) {
         const float y = std::round(screen.y - kPromptBottom + kPromptRise * (1.0f - prompt_alpha_));  // 떠오르기
-        draw_line(painter, kPromptText, y, kPromptColor, prompt_alpha_, screen);
+        draw_line(painter, prompt_text_, y, kPromptColor, prompt_alpha_, screen);
     }
     if (notice_seconds_ > 0.0f) {
         const float alpha = std::min(1.0f, notice_seconds_ / kNoticeFadeSeconds);  // 끝에서 흐려져요

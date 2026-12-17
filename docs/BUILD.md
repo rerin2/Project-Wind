@@ -85,7 +85,7 @@ The placeholder art and test map are produced by a script (original shapes, no t
 powershell -NoProfile -File tools\test_content\generate_test_content.ps1
 ```
 
-It rewrites `content/tilesets/test_tiles.bmp`, `content/ui/ui_frames.bmp`, `content/sprites/test_hero.bmp` and `content/maps/test_meadow.json`, `test_cave.json`, `test_forest.json`. The tileset, sprite and UI theme JSON files are hand-edited and not touched. Re-run the tests afterwards — `MapLoader.RepositoryTestMapIsValid` validates the generated map.
+It rewrites `content/tilesets/test_tiles.bmp`, `content/ui/ui_frames.bmp`, `content/sprites/test_hero.bmp` and `content/maps/test_meadow.json`, `test_cave.json`, `test_forest.json`. The tileset, sprite and UI theme JSON files are hand-edited and not touched. The village (18a) has its own script, `tools\test_content\generate_village_content.ps1`: it rewrites `content/tilesets/village_tiles.bmp`, the pictures in `content/npcs/` and `content/maps/village.json`; the tileset, NPC and dialogue JSON files are hand-edited. Re-run the tests afterwards — `MapLoader.RepositoryTestMapIsValid` validates the generated map.
 
 Smoke-test flags (used for verification, not gameplay):
 
@@ -96,7 +96,7 @@ Smoke-test flags (used for verification, not gameplay):
 - `wind_client --press f6@60` taps a key at a frame (repeatable; keys f3 f4 f5 f6 f7 f12 space shift enter esc up down left right), e.g. to check F5/F6 without pressing keys.
 - `wind_client --hold shift@20-290` holds a key from frame 20 to 290 (repeatable, same key names), e.g. `--auto-move right --hold shift@20-290` runs until exhausted.
 - `wind_client --time H --weather ID` starts at hour H (0 to below 24) with weather ID from the map table, e.g. `--time 18.5 --weather rain`.
-- `wind_client --auto-move left` holds Left for the whole run; from the meadow start the hero walks into the cave mouth and back (map travel check without pressing keys).
+- `wind_client --auto-move left` holds Left for the whole run; with `--map maps/test_meadow.json` (a new game starts in the village since 18a) the hero walks into the cave mouth and back (map travel check without pressing keys).
 
 ## Troubleshooting
 

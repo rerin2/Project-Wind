@@ -142,3 +142,23 @@ TEST(EntityLoader, RejectsBadSavePointName) {
     parse_entities(json::array({entry}), "meadow.json", map, errors);
     EXPECT_FALSE(errors.empty());
 }
+
+// ---------------------------------------------------------------- 18a: 마을 사람 ----
+
+TEST(EntityLoader, NpcNeedsDataAndBlocksMovement) {
+    const json npc{{"type", "npc"}, {"id", "n1"}, {"x", 5}, {"y", 3}, {"data", "npcs/moka.json"}};
+    auto map = make_map();
+    ErrorList errors;
+    parse_entities(json::array({npc}), "village.json", map, errors);
+    ASSERT_TRUE(errors.empty()) << wind::content::to_string(errors.items().front());
+    ASSERT_EQ(map.entities.size(), 1u);
+    EXPECT_EQ(map.entities[0].type, wind::world::EntityType::Npc);
+    EXPECT_TRUE(wind::world::blocks_movement(map.entities[0].type));  // 사람을 뚫고 지나갈 수 없어요
+
+    auto broken = npc;  // 누구인지 적은 파일이 없으면 오류
+    broken.erase("data");
+    auto other = make_map();
+    ErrorList missing;
+    parse_entities(json::array({broken}), "village.json", other, missing);
+    EXPECT_FALSE(missing.empty());
+}

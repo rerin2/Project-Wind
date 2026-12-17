@@ -48,6 +48,7 @@ CharacterState PlayerMotion::state() const {
     if (rest_.active()) {
         return CharacterState::Resting;  // 쿠션에서 쉬는 중: 표가 모든 행동을 막아요 (13b)
     }
+    if (talking_) return CharacterState::InDialogue;  // 대화 중: 표가 모든 행동을 막아요 (18a)
     if (hit_.staggered()) {
         return CharacterState::Hit;  // 경직이 가장 먼저: 표가 모든 행동을 막아요 (11c)
     }
@@ -136,6 +137,11 @@ bool PlayerMotion::step(double dt_seconds, engine::Vec2 move, bool run_held,
         step_resting(dt_seconds, move, map);
         return false;
     }
+    if (talking_) {            // 11) 대화 중이면 가만히 서 있어요 (18a)
+        (void)mover_.step(dt_seconds, {}, false, map, false);
+        buffer_.tick(dt_seconds);
+        return false;
+    }
 
     // 1) 구르기 먼저: 버튼을 같이 눌렀으면 피하는 쪽이 이겨요.
     const bool dodge = try_dodge();
@@ -180,7 +186,7 @@ bool PlayerMotion::step(double dt_seconds, engine::Vec2 move, bool run_held,
     }
     //    MP는 기다림 없이 늘 조금씩 차요 (1초에 2). 광선을 쏘는 동안은 차지 않아요 (15d, 개발자와 정함)
     if (!caster_.beaming()) mana_.update(dt);
-    // 11) 마시기: 꿀꺽 박자에 HP·MP를 채워요 (최대에서 잘려요, 14d)
+    // 12) 마시기: 꿀꺽 박자에 HP·MP를 채워요 (최대에서 잘려요, 14d)
     if (const auto effect = drinker_.step(dt)) {
         health_.restore(health_.current() + effect->heal_hp);
         mana_.restore(mana_.current() + static_cast<float>(effect->heal_mp));
@@ -223,6 +229,15 @@ bool PlayerMotion::begin_rest(engine::Vec2 seat) {
     return true;
 }
 
+bool PlayerMotion::begin_talk(world::Direction facing) {
+    if (dead() || rest_.active() || !can_transition(state(), CharacterState::InDialogue)) return false;
+    mover_.teleport(mover_.feet());  // 걷던 힘을 끊고, 화면에서도 지금 자리에 딱 멈춰요 (시간이 멈춰도 떨리지 않게)
+    mover_.face(facing);
+    buffer_.clear();                 // 미리 눌러 둔 버튼은 잊어요 (대화가 끝나자마자 칼이 나가지 않게)
+    talking_ = true;
+    return true;
+}
+
 bool PlayerMotion::can_drink() const {
     return !dead() && !rest_.active() && can_transition(state(), CharacterState::Drinking);  // 서기·걷기·달리기만
 }
@@ -256,8 +271,8 @@ void PlayerMotion::raise_maximums(int max_hp, float max_mp, float max_stamina) {
 }
 
 bool PlayerMotion::can_be_hit() const {
-    // 쓰러져 있지 않고(12b), 쉬는 중도 아니고(13b), 피격 무적도, 구르기 무적도 아니면 (11c)
-    return !dead() && !rest_.active() && !hit_.invulnerable() && !mover_.invulnerable();
+    // 쓰러져 있지 않고(12b), 쉬거나(13b) 대화하는 중도 아니고(18a), 피격 무적도, 구르기 무적도 아니면 (11c)
+    return !dead() && !rest_.active() && !talking_ && !hit_.invulnerable() && !mover_.invulnerable();
 }
 
 int PlayerMotion::take_hit(int amount, engine::Vec2 direction, float knockback) {

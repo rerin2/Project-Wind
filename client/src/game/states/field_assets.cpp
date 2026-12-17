@@ -144,10 +144,13 @@ std::optional<FieldAssets> load_field_assets(const std::filesystem::path& conten
     }
     load_monster_effects(content_root, monster_fx, effects);
 
+    // 9) 마을 사람들 (18a). 이것도 맵을 넘겨주기 전에.
+    auto npcs = load_npcs(content_root, map.value->map);
+
     return FieldAssets{std::move(*map.value), std::move(*sheet.value), spawn_tile, std::move(effects),
                        std::move(day_cycle), std::move(weather),
                        std::move(*dummies),
-                       std::move(monsters), std::move(cushions), start->cushion};
+                       std::move(monsters), std::move(cushions), start->cushion, std::move(npcs), std::nullopt};
 }
 
 void log_field_entry(const FieldAssets& assets) {
@@ -164,6 +167,9 @@ void log_field_entry(const FieldAssets& assets) {
     }
     if (!assets.monsters.empty()) {
         log::info("Monsters: {}", assets.monsters.size());
+    }
+    if (!assets.npcs.empty()) {
+        log::info("NPCs: {}", assets.npcs.size());
     }
 }
 

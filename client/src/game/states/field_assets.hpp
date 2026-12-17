@@ -5,7 +5,7 @@
 // - 맵(+ 타일셋), 주인공 그림 설명서, 등장 자리
 // - 하루 색 곡선, 날씨 표 (바깥 맵)
 // - 파티클 효과들 (먼지, 분위기, 밤, 날씨, 빛 자리)
-// - 맵의 허수아비들과 몬스터들 (11a), 캣닢 쿠션들 (13b)
+// - 맵의 허수아비들과 몬스터들 (11a), 캣닢 쿠션들 (13b), 마을 사람들 (18a)
 // 꼭 필요한 것(맵, 그림 설명서, 등장 자리)이 잘못되면 이유를 기록하고 "없음"을 돌려줘요.
 // 있으면 좋은 것(효과, 하루 색, 날씨)이 잘못되면 기록만 하고 빼고 계속해요.
 
@@ -15,6 +15,7 @@
 #include "game/monsters/monster.hpp"
 #include "game/presentation/field_effects.hpp"
 #include "game/world/cushion.hpp"
+#include "game/world/npc.hpp"
 
 #include "wind/content/map_loader.hpp"
 #include "wind/world/day_cycle.hpp"
@@ -41,6 +42,7 @@ struct FieldAssets {
     std::vector<Monster> monsters;       // 맵의 몬스터들 (11a, 설명 파일이 잘못된 몬스터는 빠져요)
     std::vector<Cushion> cushions;       // 맵의 캣닢 쿠션들 (13b)
     std::optional<std::string> start_cushion;  // 쿠션 위에서 시작하면 그 쿠션 id (쉬기·부활, 13b)
+    std::vector<Npc> npcs;                     // 맵의 마을 사람들 (18a, 파일이 잘못된 사람은 빠져요)
     std::optional<engine::Vec2> start_feet;    // 저장을 불러왔으면 그 발 위치 (등장 자리 대신, 16b)
 };
 

@@ -111,10 +111,10 @@ TEST(FieldSounds, RepositorySoundIdsExistInCatalog) {
         if (spell.value->hit_sfx) expect_sound(*spell.value->hit_sfx, path);
     }
     EXPECT_GT(with_sound, 0);
-    for (const char* path : {"maps/test_meadow.json", "maps/test_forest.json", "maps/test_cave.json"}) {
+    for (const char* path : {"maps/test_meadow.json", "maps/test_forest.json", "maps/test_cave.json", "maps/village.json"}) {
         const auto map = wind::content::load_map_file(root, path);
         ASSERT_TRUE(map.ok()) << path;
-        EXPECT_TRUE(catalog.value->find_music(map.value->map.ambience.music)) << path;  // 세 맵 모두 음악이 있어요
+        EXPECT_TRUE(catalog.value->find_music(map.value->map.ambience.music)) << path;  // 맵마다 음악이 있어요
         for (const auto& tile : map.value->tileset.tiles) {
             if (!tile.footstep.empty()) expect_sound(tile.footstep, tile.name);
         }

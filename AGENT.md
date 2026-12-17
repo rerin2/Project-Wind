@@ -76,6 +76,10 @@ CLAUDE.md 9번 규칙("같은 실수 반복 금지")에 따라, 작업 중 실�
   K도 구르기 키라서 `--press k`는 마술이 아니에요(마술은 L). 프레임 속도가 60으로 묶이지 않아서 `--hold` 프레임 수로 거리를 어림하면 틀려요.
 - **맵 JSON은 `generate_test_content.ps1`이 다시 써요 (17d):** 맵에 새 칸(예: `ambience.music`)을 넣으면 생성기의 맵 글에도 넣어요.
   안 그러면 다음에 생성기를 돌릴 때 사라져요. 타일셋(`test_tiles.json`)은 사람이 고치는 파일이라 생성기가 안 건드려요.
+- **새 게임은 마을에서 시작해요 (18a):** 이 문서의 초원 길 스크립트는 `--new-game`에 **`--map maps/test_meadow.json`** 을 같이 줘야 맞아요.
+  마을에서 촌장에게 말 걸기(144 FPS 기준): `--hold d@70-195 --hold w@200-392 --press e@430`, `esc`는 선택지까지 건너뛰기.
+- **PowerShell 변수는 대소문자를 구별하지 않아요 (18a):** 생성기에서 함수 밖 `$W`(맵 너비)를 `foreach ($w ...)`가 덮어써서
+  집이 엉뚱한 칸에 찍혔어요. 한 글자 이름 대신 `$wide`처럼 다른 낱말을 써요.
 - **스크린샷은 BMP라 Read로 못 열어요:** `System.Drawing`으로 PNG로 바꾼 뒤 열어요
   (`$img.Save(($f -replace '\.bmp$','.png'), [System.Drawing.Imaging.ImageFormat]::Png)`, 경로 식은 괄호로 감싸기).
 

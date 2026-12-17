@@ -4,6 +4,7 @@
     { "id": "ui_move", "file": "audio/sfx/ui_move.wav", "volume": 0.45, "max_voices": 2, "pitch_jitter": 0.03 },
     { "id": "ui_confirm", "file": "audio/sfx/ui_confirm.wav", "volume": 0.6, "max_voices": 2 },
     { "id": "ui_back", "file": "audio/sfx/ui_back.wav", "volume": 0.55, "max_voices": 2 },
+    { "id": "ui_talk", "file": "audio/sfx/ui_talk.wav", "volume": 0.28, "max_voices": 2, "pitch_jitter": 0.08 },
 
     { "id": "step_grass", "file": "audio/sfx/step_grass.wav", "volume": 0.22, "max_voices": 2, "pitch_jitter": 0.12 },
     { "id": "step_dirt", "file": "audio/sfx/step_dirt.wav", "volume": 0.25, "max_voices": 2, "pitch_jitter": 0.12 },
@@ -30,6 +31,7 @@
     { "id": "title", "file": "audio/music/title.wav", "volume": 0.7 },
     { "id": "meadow", "file": "audio/music/meadow.wav", "volume": 0.6 },
     { "id": "forest", "file": "audio/music/forest.wav", "volume": 0.6 },
-    { "id": "cave", "file": "audio/music/cave.wav", "volume": 0.65 }
+    { "id": "cave", "file": "audio/music/cave.wav", "volume": 0.65 },
+    { "id": "village", "file": "audio/music/village.wav", "volume": 0.6 }
   ]
 }

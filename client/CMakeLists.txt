@@ -130,6 +130,7 @@ add_library(wind_game_core STATIC
     src/game/presentation/damage_numbers.cpp
     src/game/presentation/field_combat_fx.cpp
     src/game/presentation/cushion_view.cpp
+    src/game/presentation/npc_view.cpp
     src/game/presentation/debug_boxes.cpp
     src/game/presentation/rune_orbs.cpp
     src/game/presentation/loot_view.cpp
@@ -145,12 +146,14 @@ add_library(wind_game_core STATIC
     src/game/world/start_place.cpp
     src/game/world/rest_rules.cpp
     src/game/world/exit_watcher.cpp
+    src/game/world/npc.cpp
     src/game/ui/area_banner.cpp
     src/game/ui/delayed_bar.cpp
     src/game/ui/hud_bar_layout.cpp
     src/game/ui/fallen_screen.cpp
     src/game/ui/level_up_sheet.cpp
     src/game/ui/cushion_menu.cpp
+    src/game/ui/dialogue_box.cpp
     src/game/ui/loot_toasts.cpp
     src/game/ui/bag_screen.cpp
     src/game/ui/pause_menu.cpp
@@ -168,6 +171,7 @@ add_library(wind_game_core STATIC
     src/game/states/field_assets.cpp
     src/game/states/field_combat.cpp
     src/game/states/field_rest.cpp
+    src/game/states/field_talk.cpp
     src/game/states/field_items.cpp
     src/game/states/field_arms.cpp
     src/game/states/field_spells.cpp
@@ -204,6 +208,8 @@ add_executable(wind_client
     src/app/rest_hud.cpp
     src/app/cushion_menu_view.cpp
     src/app/cushion_menu_panel.cpp
+    src/app/dialogue_panel.cpp
+    src/app/dialogue_view.cpp
     src/app/damage_number_drawing.cpp
     src/app/loot_toast_drawing.cpp
     src/app/bag_screen_view.cpp
@@ -302,9 +308,12 @@ if(WIND_BUILD_TESTS)
         tests/exit_watcher_tests.cpp
         tests/travel_targets_tests.cpp
         tests/field_rest_tests.cpp
+        tests/field_talk_tests.cpp
         tests/cushion_view_tests.cpp
+        tests/npc_view_tests.cpp
         tests/level_up_sheet_tests.cpp
         tests/cushion_menu_tests.cpp
+        tests/dialogue_box_tests.cpp
         tests/rune_counter_tests.cpp
         tests/rune_orbs_tests.cpp
         tests/drop_roll_tests.cpp

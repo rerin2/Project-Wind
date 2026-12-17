@@ -112,6 +112,11 @@ public:
     // 앉아 있으면 기지개 켜고 일어나요 (E, 13b). 방향키는 step이 알아서 일으켜요.
     bool stand_up() { return rest_.stand_up(); }
     [[nodiscard]] const HeroRest& rest() const { return rest_; }
+    // 말 걸기 시작 (18a): 그 자리에 멈춰 facing 쪽을 봐요. 서기·걷기·달리기 중에만 돼요 (아니면 false).
+    // 대화하는 동안은 움직이지도 맞지도 않아요. end_talk를 부르면 다시 움직일 수 있어요.
+    bool begin_talk(world::Direction facing);
+    void end_talk() { talking_ = false; }
+    [[nodiscard]] bool talking() const { return talking_; }
     // 물약을 마시기 시작할 수 있나요? (14d) 서기·걷기·달리기 중에만 (공격·마술·구르기·경직·쓰러짐·쉬기면 안 돼요)
     [[nodiscard]] bool can_drink() const;
     // 이 효과가 지금 쓸모 있나요? (14d) HP를 채우는 물약은 HP가 가득이면 쓸모없어요 (MP도 같아요)
@@ -132,7 +137,7 @@ public:
     // 밖에서 밀어요 (11c: 몸끼리 밀어내기). 벽에 닿으면 벽을 따라 미끄러져요.
     void shove(engine::Vec2 delta, const world::MapData& map) { mover_.shove(delta, map); }
 
-    // 지금 상태 (idle, moving, running, attacking, casting, dodging, hit, dead)
+    // 지금 상태 (idle, moving, running, attacking, casting, dodging, hit, dead, in_dialogue)
     [[nodiscard]] CharacterState state() const;
     // 이번 박자에 공격(또는 다음 콤보)을 시작했나 (연출용)
     [[nodiscard]] bool attack_started() const { return attack_started_; }
@@ -178,6 +183,7 @@ private:
     world::Direction attack_facing_ = world::Direction::Down;  // 휘두르는 쪽 (단검은 휘두르며 걸어도 이쪽을 봐요, 15a)
     unsigned mana_denied_count_ = 0;
     bool cast_held_ = false;  // 마술 버튼을 누르고 있나 (광선 유지, 15d)
+    bool talking_ = false;    // 대화 중인가 (18a)
 };
 
 }  // namespace wind::game

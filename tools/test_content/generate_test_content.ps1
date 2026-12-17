@@ -906,6 +906,8 @@ $ground[(Idx 0 12)] = 12
 # 흙길 오른쪽 끝 벽을 터서 숲으로 가는 길을 내요. 끝 칸(39, 12)을 밟으면 시험 숲으로 가요.
 $ground[(Idx 38 12)] = 3
 $ground[(Idx 39 12)] = 3
+# 세로 흙길 위쪽 벽을 터서 마을로 가는 길을 내요 (18a). 끝 칸(20, 0)을 밟으면 햇살 마을로 가요.
+foreach ($y in 0..2) { $ground[(Idx 20 $y)] = 3 }
 
 # 나무: (x, y)에 밑동을 놓고, 바로 위 칸 (x, y-1)에 나뭇잎을 놓아요.
 $trees = @(@(5,5), @(9,4), @(14,7), @(24,5), @(30,8), @(35,5), @(6,20), @(11,24),
@@ -959,11 +961,13 @@ $json = @"
   "spawn_points": [
     { "id": "default", "x": 6, "y": 12 },
     { "id": "from_cave", "x": 2, "y": 12 },
-    { "id": "from_forest", "x": 37, "y": 12 }
+    { "id": "from_forest", "x": 37, "y": 12 },
+    { "id": "from_village", "x": 20, "y": 2 }
   ],
   "exits": [
     { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_cave.json", "to_spawn": "entrance", "transition": "iris" },
-    { "area": { "x": 39, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_forest.json", "to_spawn": "from_meadow", "transition": "fade" }
+    { "area": { "x": 39, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_forest.json", "to_spawn": "from_meadow", "transition": "fade" },
+    { "area": { "x": 20, "y": 0, "w": 1, "h": 1 }, "to_map": "maps/village.json", "to_spawn": "from_meadow", "transition": "fade" }
   ],
   "entities": [
     { "type": "training_dummy", "id": "meadow_dummy_1", "x": 10, "y": 14, "data": "props/training_dummy.json" },

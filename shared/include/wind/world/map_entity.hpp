@@ -2,7 +2,7 @@
 
 // 이 파일은 무엇을 하나요?
 // 맵에 놓는 물건(엔티티) 정보예요. (명세 7.1 "엔티티 배치")
-// 훈련용 허수아비(9c), 몬스터(11a), 캣닢 쿠션(세이브 포인트, 13b)이 있어요.
+// 훈련용 허수아비(9c), 몬스터(11a), 캣닢 쿠션(세이브 포인트, 13b), 마을 사람(NPC, 18a)이 있어요.
 // 순수한 값만 담아서 그림·SDL과 상관없어요.
 
 #include "wind/world/direction.hpp"
@@ -17,6 +17,7 @@ enum class EntityType : std::uint8_t {
     TrainingDummy,  // "training_dummy": HP가 있는 연습용 허수아비
     Monster,        // "monster": 돌아다니는 몬스터. 놓인 칸이 "제자리"예요 (11a)
     SavePoint,      // "save_point": 캣닢 쿠션 (13b). 지나갈 수 있고, 주인공이 그 위에 앉아요
+    Npc,            // "npc": 마을 사람 (18a). 서 있는 칸을 막고, 가까이서 E를 누르면 말을 걸어요
 };
 
 // 맵에 놓인 물건 하나
@@ -34,6 +35,7 @@ struct MapEntity {
         case EntityType::TrainingDummy: return true;  // 허수아비는 단단해서 못 지나가요
         case EntityType::Monster: return false;       // 몬스터는 돌아다녀서 칸을 막지 않아요
         case EntityType::SavePoint: return false;     // 쿠션은 폭신해서 올라설 수 있어요 (명세 8.7)
+        case EntityType::Npc: return true;            // 사람은 뚫고 지나갈 수 없어요 (18a)
     }
     return false;  // 모르는 종류는 막지 않아요 (로더가 미리 걸러요)
 }

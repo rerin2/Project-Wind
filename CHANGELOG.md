@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Phase 18a — village, NPCs and dialogue
+- New map `maps/village.json` (start of a new game) joined to the meadow; new tileset, three NPCs with portraits,
+  music `village`, sound `ui_talk`. All original, made by `generate_village_content.ps1` and `synth_village.cs`.
+- New content formats: `npcs/*.json` and `dialogue/*.json`, validated as untrusted input (broken links, unreachable
+  nodes and endless talks are rejected); map entity type `npc`.
+- New: `game/world/npc`, `FieldTalk`, `DialogueBox`, `NpcView`, app `DialoguePanel` and `DialogueView`;
+  `PlayerMotion` can be `in_dialogue`. `HudInfo::rest_prompt` became the general `prompt` text.
+- Meadow: the north road leads to the village; two slimes standing on it moved aside.
+- 998 CTest tests.
+
 ### Phase 17d — field sounds and area music
 - Sound ids in data: attack/spell `sfx` (swing or release) and new `hit_sfx`, tileset `footstep`, map
   `ambience.music`. One shape rule for all of them (`wind/content/sound_id`), also used by the sound catalog.

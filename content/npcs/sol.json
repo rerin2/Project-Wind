@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "sol",
+  "name": "솔",
+  "sprite": { "image": "npcs/sol.bmp", "frame": [32, 48], "origin": [16, 46] },
+  "portrait": "npcs/sol_face.bmp",
+  "dialogue": "dialogue/sol.json"
+}
