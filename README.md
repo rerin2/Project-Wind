@@ -6,7 +6,9 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
-**Phase 18a — village and dialogue.** A new game now begins in 햇살 마을, a small village with a plaza, a well and its own tune, joined to the meadow by a road. Walk up to one of its three people and press E: a window slides up with their face and name, the words appear letter by letter, and you can answer with choices. Shops and quests come next.
+**Phase 18b — shop.** Talk to 모카 in the village and pick "물건을 보고 싶어요" to trade: potions, a dagger, a greatsword and three spells for runes, and she buys your spare items back at 75 %. Choose how many before you confirm; a trade either happens completely or not at all.
+
+**Phase 18a — village and dialogue.** A new game now begins in 햇살 마을, a small village with a plaza, a well and its own tune, joined to the meadow by a road. Walk up to one of its three people and press E: a window slides up with their face and name, the words appear letter by letter, and you can answer with choices. Quests come next.
 
 **Phase 17d — field sounds and area music.** Footsteps change with the ground (grass, dirt path, forest leaves), every weapon has its own swing and hit, critical hits ring, spells twinkle or hum, and dodging, getting hit and a monster vanishing all make a sound. The meadow, forest and cave each have their own looping music, crossfading as you travel.
 

@@ -4,6 +4,7 @@
 
 #include "app/field_ui.hpp"
 
+#include "app/ui_text.hpp"
 #include "game/ui/hud_bar_layout.hpp"
 
 #include <algorithm>
@@ -49,9 +50,7 @@ constexpr float kFallenTextTop = 8.0f;                        // 띠 위쪽에�
 
 // 룬 (13c, 명세 13.2): 오른쪽 아래, 금빛 마름모 + 숫자
 constexpr float kRuneMargin = 12.0f;                         // 화면 오른쪽·아래 끝에서
-constexpr float kRuneIconSize = 5.0f;                        // 마름모 크기
 constexpr float kRuneIconGap = 4.0f;                         // 마름모와 숫자 사이
-constexpr engine::Color kRuneColor{255, 214, 120, 255};      // 금빛 (룬 알갱이와 같은 색)
 constexpr engine::Color kRuneGainColor{255, 226, 150, 255};  // "+12" (밝은 금빛)
 constexpr engine::Color kRuneLossColor{230, 96, 84, 255};    // 잃을 때 (빨강)
 
@@ -253,15 +252,10 @@ void FieldUi::draw_runes(engine::UiPainter& painter, engine::Vec2 screen) {
     const float text_w = painter.measure(font, text);
     const float x = std::round(screen.x - kRuneMargin - text_w);   // 숫자 왼쪽 끝 (오른쪽 맞춤)
     const float y = std::round(screen.y - kRuneMargin - line);
-    // 마름모 아이콘: 가운데가 넓은 가로줄 다섯 개 (진한 테두리 위에 금빛)
-    const float icon_x = x - kRuneIconGap - kRuneIconSize;
+    // 금빛 마름모 아이콘
+    const float icon_x = x - kRuneIconGap - kUiRuneSize;
     const float icon_mid = y + std::floor(line * 0.5f);
-    for (int row = -2; row <= 2; ++row) {
-        const float half = static_cast<float>(2 - std::abs(row));    // 0,1,2,1,0
-        painter.renderer().fill_rect({icon_x + 2.0f - half - 1.0f, icon_mid + row, half * 2.0f + 3.0f, 1.0f},
-                                     kBarOutline);
-        painter.renderer().fill_rect({icon_x + 2.0f - half, icon_mid + row, half * 2.0f + 1.0f, 1.0f}, kRuneColor);
-    }
+    ui_rune(painter.renderer(), icon_x, icon_mid);
     engine::TextStyle style;
     style.font = font;
     style.color = runes_.losing() ? kRuneLossColor : painter.theme().text;  // 잃는 중이면 빨강

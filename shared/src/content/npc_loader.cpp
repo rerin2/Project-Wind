@@ -8,6 +8,7 @@
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
 
+#include <optional>
 #include <utility>
 
 namespace wind::content {
@@ -30,12 +31,14 @@ LoadResult<story::NpcData> parse_npc(const nlohmann::json& document, const std::
     auto sprite = read_sprite_strip(reader);           // 서 있는 그림
     auto portrait = reader.content_path("portrait");   // 얼굴 그림 (콘텐츠 폴더 안)
     auto dialogue = reader.content_path("dialogue");   // 대화 파일 (콘텐츠 폴더 안)
-    if (!id || !name || !sprite || !portrait || !dialogue || !errors.empty()) {
+    std::optional<std::string> shop = std::string{};   // 상점 파일은 선택이에요 (18b)
+    if (reader.has("shop")) shop = reader.content_path("shop");
+    if (!id || !name || !sprite || !portrait || !dialogue || !shop || !errors.empty()) {
         if (errors.empty()) errors.add(file, "", "npc is incomplete");
         return {std::nullopt, errors.take()};
     }
     return {story::NpcData{std::move(*id), std::move(*name), std::move(*sprite), std::move(*portrait),
-                           std::move(*dialogue)},
+                           std::move(*dialogue), std::move(*shop)},
             {}};
 }
 

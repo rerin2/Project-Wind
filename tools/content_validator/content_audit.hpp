@@ -5,7 +5,7 @@
 // 게임은 맵에 들어갈 때 필요한 파일만 읽고, 틀린 몬스터는 조용히 빼요. 그래서 오타를 늦게 알게 돼요.
 // 이 검사는 모든 파일을 미리 읽고, 파일끼리 가리키는 곳이 진짜 있는지까지 봐요:
 //   맵 → 타일 그림·몬스터·주민·출구·효과·날씨·음악·발소리 / 몬스터 → 그림 칸·효과·드롭 아이템
-//   아이템 → 무기 파일·아이콘 칸 / 주민 → 그림·얼굴·대화 / 소리 목록 → WAV / 이름 바꿈 표 → 새 이름
+//   아이템 → 무기 파일·아이콘 칸 / 주민 → 그림·얼굴·대화·상점 / 상점 → 아이템·마술 / 소리 목록 → WAV / 이름 바꿈 표 → 새 이름
 // 읽기만 하고 아무것도 고치지 않아요.
 
 #include "engine/audio/sound_catalog.hpp"
@@ -45,6 +45,7 @@ private:
     void check_monsters();
     void check_npcs();
     void check_dialogues();
+    void check_shops();
     void check_effects();
     void check_maps();
     void check_tiles(const world::MapData& map, const world::Tileset& tileset);
@@ -72,6 +73,7 @@ private:
     engine::SoundCatalog sounds_;
     items::ItemCatalog items_;
     std::set<std::string> spells_;                 // 있는 마술 id
+    std::set<std::string> shop_talks_;             // 상점을 여는 마디가 있는 대화 파일 (18b)
     std::set<std::string> effects_;                // 읽힌 효과 파일
     std::map<std::string, world::MapData> maps_;   // 읽힌 맵 (파일 위치 → 맵)
     std::map<std::string, std::string> cushions_;  // 쿠션 id → 맵 파일 (게임 전체에서 하나뿐이어야 해요)

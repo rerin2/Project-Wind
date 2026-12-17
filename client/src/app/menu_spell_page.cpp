@@ -4,6 +4,7 @@
 #include "app/menu_spell_page.hpp"
 
 #include "app/item_setup.hpp"
+#include "app/item_text.hpp"
 #include "app/menu_page.hpp"
 #include "app/ui_text.hpp"
 #include "engine/render/renderer.hpp"
@@ -24,16 +25,6 @@ constexpr float kSlotGap = 4.0f;      // 칸 사이
 constexpr float kListRow = 18.0f;     // 배운 마술 한 줄 높이
 constexpr std::size_t kListRows = 5;  // 목록 자리 (마술 다섯 개가 다 보여요)
 constexpr engine::Color kSelectedSlot{255, 204, 92, 255};  // 고른 칸 테두리 (HUD 칸 점과 같은 진한 금빛)
-
-// 동작 이름
-std::string_view motion_name(combat::SpellMotion motion) {
-    switch (motion) {
-        case combat::SpellMotion::Projectile: return "빛 탄";
-        case combat::SpellMotion::Melee: return "근접";
-        case combat::SpellMotion::Beam: return "광선 (누르는 동안)";
-    }
-    return {};
-}
 
 // 이 마술이 든 칸 번호 (1부터, 없으면 0)
 std::size_t slot_of(const progression::SpellBook& book, std::string_view id, std::size_t open) {
@@ -78,16 +69,10 @@ void draw_details(const MenuPage& page, float y, const combat::Spell& spell) {
     const float x = page.box.x;
     const int intelligence = page.progress.stats()[progression::StatId::Intelligence];
     const bool short_int = intelligence < spell.intelligence_required;
-    ui_line(page.painter, {x, y, w, line_h}, std::format("요구 지능 {} (지금 {})", spell.intelligence_required, intelligence),
-            short_int ? kMenuWarn : theme.text, page.alpha);
-    const std::string mp = spell.mp_per_second > 0.0f ? std::format("MP 초당 {:g}", spell.mp_per_second)
-                                                       : std::format("MP {}", spell.mp_cost);
-    ui_line(page.painter, {x, y + line_h, w, line_h}, std::format("{} · 시전 {:g}초", mp, spell.cast_seconds), theme.text,
+    ui_line(page.painter, {x, y, w, line_h}, spell_need_text(spell, intelligence), short_int ? kMenuWarn : theme.text,
             page.alpha);
-    const std::string power = spell.motion == combat::SpellMotion::Beam ? std::format("위력 초당 {:g}", spell.power)
-                                                                        : std::format("위력 {:g}", spell.power);
-    ui_line(page.painter, {x, y + line_h * 2.0f, w, line_h}, std::format("{} · {}", power, motion_name(spell.motion)),
-            theme.text, page.alpha);
+    ui_line(page.painter, {x, y + line_h, w, line_h}, spell_cost_text(spell), theme.text, page.alpha);
+    ui_line(page.painter, {x, y + line_h * 2.0f, w, line_h}, spell_power_text(spell), theme.text, page.alpha);
 }
 
 }  // namespace

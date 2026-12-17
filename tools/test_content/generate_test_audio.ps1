@@ -9,7 +9,7 @@
 #   synth_ui.cs     메뉴: ui_move, ui_confirm, ui_back
 #   synth_field.cs  필드: 발소리 3, 휘두름 3, 맞힘 4, 피격·구르기·몬스터 사라짐, 마술 3
 #   synth_music.cs  음악: title, meadow, forest, cave
-#   synth_village.cs 마을 (18a): 음악 village, 대화 글자 소리 ui_talk
+#   synth_village.cs 마을 (18a): 음악 village, 대화 글자 소리 ui_talk, 상점 거래 소리 ui_trade (18b)
 # 효과음은 44100 Hz, 음악은 22050 Hz, 모두 16비트 모노 WAV예요.
 # 음악은 끝과 처음이 이어지게 만들어요: 끝에서 넘친 소리 꼬리를 처음에 더해서(빙 돌려 쓰기) 반복할 때 끊기지 않아요.
 # 소리 이름·크기·동시 재생 수는 사람이 고치는 content/audio/sounds.json에 있어요(이 스크립트는 만들지 않아요).
@@ -30,7 +30,7 @@ $musicRate = 22050
 
 # 효과음: (파일 이름, 계산 함수). 가장 큰 소리를 0.7로 맞춰요 (실제 크기는 sounds.json의 volume)
 $effects = @(
-    @('ui_move', 'UiMove'), @('ui_confirm', 'UiConfirm'), @('ui_back', 'UiBack'), @('ui_talk', 'UiTalk'),
+    @('ui_move', 'UiMove'), @('ui_confirm', 'UiConfirm'), @('ui_back', 'UiBack'), @('ui_talk', 'UiTalk'), @('ui_trade', 'UiTrade'),
     @('step_grass', 'StepGrass'), @('step_dirt', 'StepDirt'), @('step_leaves', 'StepLeaves'),
     @('swing_light', 'SwingLight'), @('swing', 'Swing'), @('swing_heavy', 'SwingHeavy'),
     @('hit', 'Hit'), @('hit_heavy', 'HitHeavy'), @('hit_magic', 'HitMagic'), @('hit_crit', 'HitCrit'),

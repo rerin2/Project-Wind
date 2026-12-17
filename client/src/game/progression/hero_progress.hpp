@@ -67,6 +67,9 @@ public:
 
     // 몬스터를 쓰러뜨려 룬을 받아요. 실제로 늘어난 양(상한에서 잘림)을 돌려줘요.
     std::int64_t earn(std::int64_t runes);
+    // 룬 지갑 (18b 상점 거래용: shop::buy_item 같은 규칙 함수가 직접 내고 받아요)
+    [[nodiscard]] progression::RuneWallet& wallet() { return wallet_; }
+    [[nodiscard]] const progression::RuneWallet& wallet() const { return wallet_; }
     // 주인공이 map의 at 자리에서 쓰러졌어요: 룬 절반(소수점 버림)을 잃어요. 잃은 양을 돌려줘요. 레벨·능력치는 그대로예요.
     // 14e: 되찾지 못한 이전 흔적은 영영 사라지고, 잃은 룬이 1 이상이면 그 자리에 새 흔적이 생겨요 (명세 8.3.1).
     std::int64_t fall(std::string_view map, engine::Vec2 at);
@@ -100,6 +103,8 @@ public:
     // 마술 공책: 배운 마술, 마술 칸, 고른 칸 (15b). 칸 수는 derived().spell_slots예요.
     [[nodiscard]] progression::SpellBook& spells() { return spells_; }
     [[nodiscard]] const progression::SpellBook& spells() const { return spells_; }
+    // 방금 배운 마술을 빈 마술 칸에 넣어요 (지능이 되고 빈 칸이 있을 때만, 15b·18b)
+    progression::SpellBook::SlotResult slot_new_spell(std::string_view id, int intelligence_required);
 
 private:
     progression::ProgressionRules rules_;  // 곡선과 비용 계수

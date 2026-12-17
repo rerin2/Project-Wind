@@ -1,5 +1,5 @@
 // 이 파일은 무엇을 하나요?
-// 맵의 NPC 자리마다 설명·대화 파일을 읽는 곳이에요.
+// 맵의 NPC 자리마다 설명·대화·상점 파일을 읽는 곳이에요.
 
 #include "game/world/npc.hpp"
 
@@ -8,6 +8,7 @@
 #include "wind/content/dialogue_loader.hpp"
 #include "wind/content/error_list.hpp"
 #include "wind/content/npc_loader.hpp"
+#include "wind/content/shop_loader.hpp"
 #include "wind/log.hpp"
 
 #include <utility>
@@ -30,8 +31,18 @@ std::vector<Npc> load_npcs(const std::filesystem::path& content_root, const worl
             log::warn("NPC '{}' skipped: bad dialogue file '{}'", entity.id, data.value->dialogue);
             continue;
         }
+        std::optional<shop::ShopData> shop;
+        if (!data.value->shop.empty()) {  // 상점 주인 (18b)
+            auto loaded = content::load_shop_file(content_root, data.value->shop);
+            if (!loaded.ok()) {
+                content::log_content_errors("shop " + data.value->shop, loaded.errors);
+                log::warn("NPC '{}' skipped: bad shop file '{}'", entity.id, data.value->shop);
+                continue;
+            }
+            shop = std::move(*loaded.value);
+        }
         npcs.push_back({entity.id, std::move(*data.value), std::move(*dialogue.value),
-                        engine::tile_feet(entity.tile, map.tile_size)});
+                        engine::tile_feet(entity.tile, map.tile_size), std::move(shop)});
     }
     return npcs;
 }

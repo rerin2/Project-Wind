@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "moka",
+  "title": "모카네 가판대",
+  "sell_percent": 75,
+  "stock": [
+    { "item": "hp_potion" },
+    { "item": "mp_potion" },
+    { "item": "dagger" },
+    { "item": "greatsword" },
+    { "spell": "moon_blade", "price": 500 },
+    { "spell": "great_star_shard", "price": 600 },
+    { "spell": "star_swarm", "price": 900 }
+  ]
+}

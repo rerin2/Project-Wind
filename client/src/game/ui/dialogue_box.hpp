@@ -34,6 +34,8 @@ public:
     void open(story::Dialogue dialogue);
     void close() { dialogue_.reset(); }
     [[nodiscard]] bool is_open() const { return dialogue_.has_value(); }
+    // 방금 끝난 대화가 "상점 열기" 마디에서 끝났나요? (18b, 다음에 open할 때까지 남아요)
+    [[nodiscard]] bool ended_at_shop() const { return ended_at_shop_; }
 
     // 화면 한 장마다: 글자를 더 보여 줘요. 이번에 새로 나온 글자 수를 돌려줘요 (글자 소리용)
     std::size_t update(float dt_seconds);
@@ -53,9 +55,11 @@ private:
     void enter(std::size_t node);                                 // 이 마디를 처음부터 보여 줘요
     DialogueResult go(std::optional<std::size_t> next, DialogueResult moved);  // 다음 마디로, 없으면 닫기
     DialogueResult skip();
+    DialogueResult finish();  // 지금 마디에서 대화를 끝내요
     void reveal_all();
 
     std::optional<story::Dialogue> dialogue_;
+    bool ended_at_shop_ = false;
     std::size_t node_ = 0;
     std::size_t shown_ = 0;         // 보이는 글자 수
     std::size_t shown_bytes_ = 0;   // 보이는 글자의 바이트 길이 (한글은 한 글자가 3바이트)

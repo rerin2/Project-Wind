@@ -511,6 +511,15 @@ Art by `tools/test_content/generate_test_content.ps1`: `monsters/bat.bmp` 48×24
 - A small gold arrow bobs at the bottom right when the text is complete. Choices rise above the right end of the panel one after another (0.05 s apart), all as wide as the longest.
 - `ui_talk` plays every third letter with pitch jitter; per-letter sound was too busy.
 
+## Shop window (phase 18b)
+
+- A centred panel, 442 px wide, rises 12 px while fading in over 0.2 s. The HUD is hidden, so the runes are shown in its top right corner with the HUD's rolling counter and "+N / -N".
+- Left: eight 20 px lines (icon, name in its rarity colour, rune diamond and price); a thin bar shows the scroll position of longer lists. A price she cannot pay is red; a learned spell is dimmed and says "배움".
+- Right: kind and effect, owned count, description. The same texts as the bag and spell tabs (`item_text`). The bottom of this column holds the count box, or one line with the result.
+- A trade flashes its line gold for 0.45 s and plays `ui_trade`; a refused one shakes the red reason 3 px for 0.3 s.
+- Switching tabs fades the contents in over 0.12 s, like the pause menu.
+- The rune diamond is drawn by `ui_rune`, shared with the HUD.
+
 ## Dodge afterimages
 
 Code: `client/src/game/presentation/afterimage_trail.cpp`.

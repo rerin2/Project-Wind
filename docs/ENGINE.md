@@ -30,13 +30,15 @@ The client engine is our own code on top of SDL3. SDL3 is used only for the wind
 | `client/src/game/combat` | `wind_game_core` | no | `AttackRunner` (windup → active → recovery, cancel window, combo order, one hit per target per swing), `place_hitbox` (facing-aware hitbox rect), `TrainingDummy` (HP, knockdown, recovery), `resolve_swing` (hitbox ∩ hurtbox → one hit per swing → `compute_damage`; one template shared by dummies and monsters), `SpellCaster` (cast timer; a beam spell charges, then stays on while the key is held, 15d), `CombatRandom` (seeded splitmix64 for crits), `KnockSway` (spring knockback for planted props), `HitStop` (hit freeze → simulation `time_scale`), `SlowMotion` (12b fall slow-down 0.3 → 1), `SimTimeScale` (hitstop × slow motion, the one simulation time scale), `Projectile` (flight in sub-steps of half its size; target → wall → range; entity-only tiles are not walls), `HeroMagic` (hero spells after release: shards, star swarm, moon blade, 15c), `HeroBeam` (comet beam band cut at walls, strikes everything inside every `tick_seconds`, 15d) |
 | `client/src/game/monsters` | `wind_game_core` | no | `Monster` (one monster: home, idle ↔ wander with the seeded `CombatRandom`, notice → chase → windup → lunge → recover → return, leash and territory rules; HP, hurt stagger, knockback, death and `gone`), `MonsterState`, `step_toward` / `step_along` (one step of walking or lunging with wall sliding) |
 | `client/src/game/presentation` | `wind_game_core` | no | `DustEmitter`, `AfterimageTrail`, `PlayerSprite` (hero animation, trail, sprite), `CombatView` (dummies, HP bars, hit flash, F4 hit/hurt boxes), `queue_enemy_bar` (shared enemy HP bar), `MonsterView` + `slime_pose` / `slime_action_pose` (monster shadow, breathing, hopping, notice hop, windup crouch and shiver, lunge arc, landing splat, F4 boxes incl. attack hitbox; hit flash, HP bar, hurt recoil, death melt and blink) + `monster_marks` ("!" mark, red ground telegraph and its red light), `HurtVignette` (red screen edges on a hero hit), `hero_blink_alpha` (invulnerability blink), `SlashArc` (swing arc), `SpellView` (cast glow, shards, trail/burst, shard lights, F4 shard boxes), `BeamView` (comet beam beads, flares, sparkles, three lights, F4 band, 15d), `FieldCombatFx` (owns the combat views; gathers hits per step and plays flash, shake, numbers, sparks per frame), `ScreenShake` (trauma), `DamageNumbers` (pop and fade), `FeelSettings`, `FieldCamera` (follow + look-ahead + shake on a drawing copy), `queue_shadow`, `AmbientParticles`, `FieldLighting` (also takes moving lights each frame), `NpcView` (18a: breathing, blinking, speech bubble), `load_field_effects` (effects that only read simulation state) |
-| `client/src/game/ui` | `wind_game_core` | no | `AreaBanner` (in → hold → out timeline), `DelayedBar` (trail, smooth fill, auto-hide), `DialogueBox` (18a: typewriter letters, choices, skip) |
-| `client/src/app` (`field_ui`, `ui_test_panel`, `ui_resources`, `transition_view`, `damage_number_drawing`, `dialogue_panel`, `dialogue_view`) | `wind_client` | no (uses `UiPainter`) | HUD stamina and MP bars, damage numbers, area banner, F7 UI test panel, UI resource loading, fade/iris/notice drawing, dialogue window (18a) |
-| `client/src/game/world` | `wind_game_core` | no | `GameClock` (time of day), `MapTravel` (cover screen → enter map → uncover, failure notice), `Npc` + `load_npcs` (18a: map entity + NPC file + dialogue) |
+| `client/src/game/ui` | `wind_game_core` | no | `AreaBanner` (in → hold → out timeline), `DelayedBar` (trail, smooth fill, auto-hide), `DialogueBox` (18a: typewriter letters, choices, skip), `ShopScreen` (18b: tabs, cursor, count) |
+| `client/src/app` (`field_ui`, `ui_test_panel`, `ui_resources`, `transition_view`, `damage_number_drawing`, `dialogue_panel`, `dialogue_view`, `shop_panel`, `shop_view`, `villager_panel`, `item_text`) | `wind_client` | no (uses `UiPainter`) | HUD stamina and MP bars, damage numbers, area banner, F7 UI test panel, UI resource loading, fade/iris/notice drawing, dialogue window (18a), shop window (18b); `VillagerPanel` joins the two so the game loop sees one window |
+| `client/src/game/world` | `wind_game_core` | no | `GameClock` (time of day), `MapTravel` (cover screen → enter map → uncover, failure notice), `Npc` + `load_npcs` (18a: map entity + NPC file + dialogue, 18b: + shop) |
+| `client/src/game/shop` | `wind_game_core` | no | `ShopCounter` (18b: joins a shop file with the bag, catalog, spells and runes; lists rows and trades) |
 | `client/src/game/states` | `wind_game_core` (`field_assets`, `field_combat`), `wind_client` (`field_state`) | no | `load_field_assets` (reads and checks map, sheet, effects, time, weather, weapon, dummies, monsters); `FieldCombat` (field dummies and monsters, one hit check per fixed step, last hit; monster dice are a separate stream from crit dice; monster lunges hit the hero (`HeroHitEvent`); bodies pushed apart; `strongest_hitstop`); `FieldTalk` (18a: nearest villager in reach, E starts a talk, one request for the app); `FieldState` scene: wires simulation, effects, camera, drawing |
 | `shared/include/wind/world`, `wind/content` | `wind_shared` | no | map/tileset model, JSON validation (`ErrorList`, `LoadResult`, `JsonReader`, `json_file`), safe content paths, attack, weapon, spell, training dummy and monster loaders, shared `combat_readers` (hitbox, projectile) and `body_readers` (hurtbox, sprite strip) |
 | `shared/include/wind/combat` | `wind_shared` | no | `AttackData`, `HitboxShape`, `HurtboxShape`, `SpriteStrip`, `TrainingDummyData`, `MonsterData`, `Weapon`, `Spell` (+ `BeamData`, `SpellLight`), `ProjectileData`; `compute_damage` and `physical_attack_power` (pure damage functions) |
 | `shared/include/wind/story` | `wind_shared` | no | `Dialogue` (nodes, choices), `NpcData` (18a) |
+| `shared/include/wind/shop` | `wind_shared` | no | `ShopData`, `trade` (18b: `buy_item`, `sell_item`, `buy_spell`, all-or-nothing) |
 
 Rules: game code never includes SDL headers; only `renderer.cpp`, `sdl_platform.cpp` do. The SDL-free libraries are unit-tested without opening a window.
 
@@ -332,6 +334,7 @@ One file lists every item. The order in the file is the order the inventory sort
 - 1–256 items, ids unique (1–64 bytes). `name` up to 64 bytes, `description` up to 256 bytes (UTF-8).
 - `kind`: `consumable`, `material` or `weapon`. `rarity` (optional, default `common`): `common`, `uncommon`, `rare`.
 - `max_stack` 1–999, `icon` 0–255 (cell index in the item icon sheet, phase 14c).
+- `price` (optional, 18b, 0–1,000,000, default 0): runes for one in a shop. 0 means it can be neither bought nor sold.
 - `use` is required for `consumable` and not allowed otherwise: `heal_hp`, `heal_mp` (each optional, 0–99,999; at least one above 0).
 - `weapon` is required for `weapon` and not allowed otherwise: a content path that must load as a weapon file (attacks included). Weapon items must have `max_stack` 1; their equip slot is `weapon` (equipping comes in phase 15).
 - Parsed by `wind/content/item_catalog_loader` (`load_item_catalog`) into `items::ItemCatalog` (find by id, `rank` = file order).
@@ -361,7 +364,7 @@ Loaded by `engine/audio/sound_catalog_loader`; tested in `sound_catalog_loader_t
 | `max_voices` (sounds) | 1–8 copies of this sound at once | 4 |
 | `pitch_jitter` (sounds) | 0–0.25; each play uses a pitch in 1 ± jitter | 0 |
 
-Current ids: sounds `ui_move`, `ui_confirm`, `ui_back` (17c); `step_grass`, `step_dirt`, `step_leaves`, `swing_light`, `swing`, `swing_heavy`, `hit`, `hit_heavy`, `hit_magic`, `hit_crit`, `hero_hurt`, `dodge`, `monster_vanish`, `spell_star`, `spell_moon`, `spell_beam` (17d), `ui_talk` (18a); music `title`, `meadow` (17c), `forest`, `cave` (17d), `village` (18a). Test sounds are made by `tools/test_content/generate_test_audio.ps1`, whose C# synth code lives in `tools/test_content/synth/*.cs` (16-bit mono; effects 44.1 kHz with an 8 ms fade at the end, music 22.05 kHz, loops seamless).
+Current ids: sounds `ui_move`, `ui_confirm`, `ui_back` (17c); `step_grass`, `step_dirt`, `step_leaves`, `swing_light`, `swing`, `swing_heavy`, `hit`, `hit_heavy`, `hit_magic`, `hit_crit`, `hero_hurt`, `dodge`, `monster_vanish`, `spell_star`, `spell_moon`, `spell_beam` (17d), `ui_talk` (18a), `ui_trade` (18b); music `title`, `meadow` (17c), `forest`, `cave` (17d), `village` (18a). Test sounds are made by `tools/test_content/generate_test_audio.ps1`, whose C# synth code lives in `tools/test_content/synth/*.cs` (16-bit mono; effects 44.1 kHz with an 8 ms fade at the end, music 22.05 kHz, loops seamless).
 
 **Sound ids** (17d): other content refers to sounds by id, never by file: attack/spell `sfx` and `hit_sfx`, tileset `footstep`, map `ambience.music`. The shape rule (`a-z`, `0-9`, `_`, 1–32 chars) lives in `wind/content/sound_id` and is shared with this catalog; loaders reject a bad shape with the field path. Whether an id exists is checked by `SdlAudio` at play time (warned once, then silent) and, for the shipped content, by the test `FieldSounds.RepositorySoundIdsExistInCatalog`.
 
@@ -374,6 +377,7 @@ Current ids: sounds `ui_move`, `ui_confirm`, `ui_back` (17c); `step_grass`, `ste
 ```
 
 - `name` 1–48 bytes (shown in the dialogue window). `sprite` is a strip of 3 frames: 0 normal, 1 breathing in, 2 blinking. `portrait` is drawn at 64×64. Parsed by `wind/content/npc_loader`, joined with its dialogue by `game/world/npc`.
+- `shop` (optional, 18b): path of the shop this person runs, e.g. `"shops/moka.json"`. A broken shop file leaves the person out of the map, like a broken dialogue.
 
 ### Dialogue (`content/dialogue/*.json`, phase 18a, spec 11.1)
 
@@ -388,13 +392,24 @@ Current ids: sounds `ui_move`, `ui_confirm`, `ui_back` (17c); `step_grass`, `ste
 
 - Up to 128 nodes; `text` up to 300 bytes (must fit three lines of the window), 2–4 `choices` of up to 72 bytes. A node has `next` **or** `choices`, not both; a missing `next` ends the talk.
 - Rejected with the field path: duplicate ids, links to unknown nodes, nodes that cannot be reached from `start`, and nodes from which the talk can never end. So a loaded dialogue can always be finished. Parsed by `wind/content/dialogue_loader`; every shipped file is checked by the loader tests.
-- Conditions and results (spec 11.1) are added when shops (18b) and quests (18c) need them.
+- `"opens": "shop"` (18b) on a node that ends the talk opens the speaker's shop afterwards. Skipping with Esc at that node opens it too; leaving at an earlier choice does not.
+- Conditions and other results (spec 11.1) are added when quests (18c) need them.
+
+### Shop (`content/shops/*.json`, phase 18b, spec 11.3)
+
+```json
+{ "schema_version": 1, "id": "moka", "title": "모카네 가판대", "sell_percent": 75,
+  "stock": [ { "item": "hp_potion" }, { "spell": "moon_blade", "price": 500 } ] }
+```
+
+- Up to 32 `stock` lines, no duplicates; each has `item` **or** `spell`. An item costs its catalog `price`; a spell needs its own `price` (1–1,000,000). `sell_percent` is the part of the catalog price paid for the player's items.
+- Parsed by `wind/content/shop_loader`. Stock that names an unknown item or spell, or an item without a price, is left out at run time with a log line; `wind_content_validator` reports it.
 
 ### Save aliases (`content/save_aliases.json`)
 `schema_version` 1 and four optional tables, `items`, `spells`, `cushions`, `maps`: old name → new name, or `null` for content removed on purpose. At most 4096 entries per table; chains (`a → b`, `b → c`) are rejected, map values must be paths inside the content folder. A missing file means empty tables; a broken file is logged and ignored. Rules for using it: [SAVE_FORMAT.md](SAVE_FORMAT.md) section 4.1.
 
 ### Checking all content (`tools/content_validator`, spec 14.4)
-The game loads a file only when a map needs it and leaves a broken monster out with a log line, so a typo can go unnoticed. `wind_content_validator [content folder]` reads everything at once, prints one line per problem and exits with 1 if there is any. Beyond each loader's own rules it checks references between files: map → exits and their spawn points, entity files, effects, weather, day cycle, music; tileset → picture size and footstep sounds; monster → picture frames, death effect, drops; NPC → picture frames, portrait, dialogue; item → weapon file and icon cell; spell → id equals file name, icon cell, sounds; sound catalog → WAV files; unique map ids and cushion ids; save aliases (old names unused, new names exist). `ContentAudit` is a library class, so the test `ContentAudit.RepositoryContentHasNoProblems` runs it on every test run. It links `wind_engine_core` (no SDL); the game does not know the tool. It cannot tell that an id was renamed without an alias line, because it does not know the old name.
+The game loads a file only when a map needs it and leaves a broken monster out with a log line, so a typo can go unnoticed. `wind_content_validator [content folder]` reads everything at once, prints one line per problem and exits with 1 if there is any. Beyond each loader's own rules it checks references between files: map → exits and their spawn points, entity files, effects, weather, day cycle, music; tileset → picture size and footstep sounds; monster → picture frames, death effect, drops; NPC → picture frames, portrait, dialogue, shop (and a dialogue that opens a shop needs one, and the reverse); shop → items with a price, spells; item → weapon file and icon cell; spell → id equals file name, icon cell, sounds; sound catalog → WAV files; unique map ids and cushion ids; save aliases (old names unused, new names exist). `ContentAudit` is a library class, so the test `ContentAudit.RepositoryContentHasNoProblems` runs it on every test run. It links `wind_engine_core` (no SDL); the game does not know the tool. It cannot tell that an id was renamed without an alias line, because it does not know the old name.
 
 ### Images
 

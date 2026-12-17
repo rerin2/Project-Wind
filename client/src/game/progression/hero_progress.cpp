@@ -112,6 +112,11 @@ bool HeroProgress::restore(const progression::Stats& stats, std::int64_t runes, 
     return true;
 }
 
+progression::SpellBook::SlotResult HeroProgress::slot_new_spell(std::string_view id, int intelligence_required) {
+    return spells_.put_in_free_slot(id, intelligence_required, stats_[progression::StatId::Intelligence],
+                                    static_cast<std::size_t>(derived().spell_slots));
+}
+
 std::vector<std::string> HeroProgress::discovered_ids() const {
     return {discovered_.begin(), discovered_.end()};
 }

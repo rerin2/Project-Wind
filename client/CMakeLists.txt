@@ -147,6 +147,7 @@ add_library(wind_game_core STATIC
     src/game/world/rest_rules.cpp
     src/game/world/exit_watcher.cpp
     src/game/world/npc.cpp
+    src/game/shop/shop_counter.cpp
     src/game/ui/area_banner.cpp
     src/game/ui/delayed_bar.cpp
     src/game/ui/hud_bar_layout.cpp
@@ -154,6 +155,7 @@ add_library(wind_game_core STATIC
     src/game/ui/level_up_sheet.cpp
     src/game/ui/cushion_menu.cpp
     src/game/ui/dialogue_box.cpp
+    src/game/ui/shop_screen.cpp
     src/game/ui/loot_toasts.cpp
     src/game/ui/bag_screen.cpp
     src/game/ui/pause_menu.cpp
@@ -211,6 +213,10 @@ add_executable(wind_client
     src/app/cushion_menu_panel.cpp
     src/app/dialogue_panel.cpp
     src/app/dialogue_view.cpp
+    src/app/item_text.cpp
+    src/app/shop_panel.cpp
+    src/app/shop_view.cpp
+    src/app/villager_panel.cpp
     src/app/damage_number_drawing.cpp
     src/app/loot_toast_drawing.cpp
     src/app/bag_screen_view.cpp
@@ -315,6 +321,8 @@ if(WIND_BUILD_TESTS)
         tests/level_up_sheet_tests.cpp
         tests/cushion_menu_tests.cpp
         tests/dialogue_box_tests.cpp
+        tests/shop_screen_tests.cpp
+        tests/shop_counter_tests.cpp
         tests/rune_counter_tests.cpp
         tests/rune_orbs_tests.cpp
         tests/drop_roll_tests.cpp

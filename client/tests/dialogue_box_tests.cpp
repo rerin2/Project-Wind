@@ -112,3 +112,25 @@ TEST(DialogueBox, ClosedBoxIgnoresEverything) {
     box.open({});  // 빈 대본은 열리지 않아요
     EXPECT_FALSE(box.is_open());
 }
+
+// 상점 열기 (18b): 그 마디에서 끝났을 때만. 건너뛰어도 열려요. 선택지 앞에서 떠나면 안 열려요
+TEST(DialogueBox, RemembersWhetherItEndedAtAShop) {
+    auto script = sample();
+    script.nodes[2].opens_shop = true;
+    for (const auto last : {DialogueInput::Confirm, DialogueInput::Skip}) {
+        DialogueBox box;
+        box.open(script);
+        box.handle(DialogueInput::Skip);
+        box.update(wind::game::kDialogueChoiceGuard + 0.01f);
+        box.handle(DialogueInput::Confirm);  // "물건"
+        box.update(10.0f);
+        EXPECT_FALSE(box.ended_at_shop());
+        EXPECT_EQ(box.handle(last), DialogueResult::Closed);
+        EXPECT_TRUE(box.ended_at_shop());
+    }
+    DialogueBox leaving;
+    leaving.open(script);
+    leaving.handle(DialogueInput::Skip);
+    EXPECT_EQ(leaving.handle(DialogueInput::Skip), DialogueResult::Closed);
+    EXPECT_FALSE(leaving.ended_at_shop());
+}

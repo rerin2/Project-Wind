@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Phase 18b — shop
+- 모카 sells potions, two weapons and three spells for runes and buys items back at 75 %. Every trade is
+  all-or-nothing (`wind/shop/trade`); the save format is unchanged.
+- New content format `shops/*.json`; new optional fields: item `price`, NPC `shop`, dialogue node `opens`.
+  `wind_content_validator` checks shops and their links to NPCs and dialogues.
+- New: `ShopCounter`, `ShopScreen`, app `ShopPanel`, `ShopView` and `VillagerPanel` (dialogue, then shop);
+  sound `ui_trade`. Item and spell texts moved to `app/item_text`, the rune diamond to `ui_rune`.
+- 1052 CTest tests.
+
 ### Content safety (between 18a and 18b)
 - Old saves survive content changes: `content/save_aliases.json` (renamed or removed items, spells, cushions, maps)
   and `repair_save` (blocked position, buried rune trace, lowered stack limit, unusable slots) run before the content

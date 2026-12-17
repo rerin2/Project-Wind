@@ -5,6 +5,7 @@
     { "id": "ui_confirm", "file": "audio/sfx/ui_confirm.wav", "volume": 0.6, "max_voices": 2 },
     { "id": "ui_back", "file": "audio/sfx/ui_back.wav", "volume": 0.55, "max_voices": 2 },
     { "id": "ui_talk", "file": "audio/sfx/ui_talk.wav", "volume": 0.28, "max_voices": 2, "pitch_jitter": 0.08 },
+    { "id": "ui_trade", "file": "audio/sfx/ui_trade.wav", "volume": 0.5, "max_voices": 2, "pitch_jitter": 0.03 },
 
     { "id": "step_grass", "file": "audio/sfx/step_grass.wav", "volume": 0.22, "max_voices": 2, "pitch_jitter": 0.12 },
     { "id": "step_dirt", "file": "audio/sfx/step_dirt.wav", "volume": 0.25, "max_voices": 2, "pitch_jitter": 0.12 },

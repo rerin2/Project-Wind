@@ -9,6 +9,7 @@
       "max_stack": 20,
       "icon": 0,
       "rarity": "common",
+      "price": 40,
       "use": { "heal_hp": 50 }
     },
     {
@@ -19,6 +20,7 @@
       "max_stack": 20,
       "icon": 1,
       "rarity": "common",
+      "price": 40,
       "use": { "heal_mp": 30 }
     },
     {
@@ -28,7 +30,8 @@
       "kind": "material",
       "max_stack": 99,
       "icon": 2,
-      "rarity": "common"
+      "rarity": "common",
+      "price": 3
     },
     {
       "id": "bat_wing",
@@ -37,7 +40,8 @@
       "kind": "material",
       "max_stack": 99,
       "icon": 3,
-      "rarity": "common"
+      "rarity": "common",
+      "price": 4
     },
     {
       "id": "mushroom_spike",
@@ -46,7 +50,8 @@
       "kind": "material",
       "max_stack": 99,
       "icon": 4,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "price": 8
     },
     {
       "id": "frog_gland",
@@ -55,7 +60,8 @@
       "kind": "material",
       "max_stack": 99,
       "icon": 5,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "price": 7
     },
     {
       "id": "longsword",
@@ -65,6 +71,7 @@
       "max_stack": 1,
       "icon": 6,
       "rarity": "rare",
+      "price": 200,
       "weapon": "weapons/longsword.json"
     },
     {
@@ -75,6 +82,7 @@
       "max_stack": 1,
       "icon": 7,
       "rarity": "uncommon",
+      "price": 400,
       "weapon": "weapons/dagger.json"
     },
     {
@@ -85,6 +93,7 @@
       "max_stack": 1,
       "icon": 8,
       "rarity": "rare",
+      "price": 1000,
       "weapon": "weapons/greatsword.json"
     }
   ]

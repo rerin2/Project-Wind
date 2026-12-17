@@ -43,6 +43,10 @@ bool DialoguePanel::handle_input(const engine::InputState& input, const game::In
             case game::DialogueResult::Moved: audio_.play(kMoveSound); break;
             case game::DialogueResult::Picked: audio_.play(kPickSound); break;
             case game::DialogueResult::Closed:
+                if (box_.ended_at_shop() && shop_) {  // 상점으로 이어져요 (18b): 주인공은 아직 서 있어요
+                    next_shop_ = std::exchange(shop_, std::nullopt);
+                    break;
+                }
                 audio_.play(kCloseSound);
                 field.end_talk();  // 주인공이 다시 움직여요
                 break;
@@ -59,6 +63,7 @@ void DialoguePanel::update(float dt_seconds, game::FieldState& field) {
     if (const game::Npc* npc = field.take_talk_request()) {
         view_.show(npc->data.name, resources_.texture(npc->data.portrait));
         box_.open(npc->dialogue);
+        shop_ = npc->shop;
         letters_ = kLettersPerSound;                 // 첫 글자에서 바로 소리가 나게
         if (!box_.is_open()) field.end_talk();       // 빈 대본이면 열리지 않아요 (주인공이 굳지 않게)
     }

@@ -5,6 +5,8 @@
 
 #include "engine/render/renderer.hpp"
 
+#include <cstdlib>
+
 namespace wind::client {
 
 void ui_line(engine::UiPainter& painter, engine::RectF box, std::string_view text, engine::Color color, float alpha,
@@ -34,6 +36,18 @@ void ui_icon(engine::Renderer& renderer, engine::TextureHandle sheet, int index,
     sprite.dest = {at.x, at.y, kUiIconSize, kUiIconSize};
     sprite.tint = engine::with_alpha({255, 255, 255, 255}, alpha);
     renderer.draw_sprite(sprite);
+}
+
+void ui_rune(engine::Renderer& renderer, float x, float middle, float alpha) {
+    constexpr engine::Color kOutline{16, 19, 28, 255};
+    constexpr engine::Color kGold{255, 214, 120, 255};  // 룬 알갱이와 같은 금빛
+    // 가운데가 넓은 가로줄 다섯 개: 반 너비 0,1,2,1,0 (진한 테두리 위에 금빛)
+    for (int row = -2; row <= 2; ++row) {
+        const float half = static_cast<float>(2 - std::abs(row));
+        const float y = middle + static_cast<float>(row);
+        renderer.fill_rect({x + 1.0f - half, y, half * 2.0f + 3.0f, 1.0f}, engine::with_alpha(kOutline, alpha));
+        renderer.fill_rect({x + 2.0f - half, y, half * 2.0f + 1.0f, 1.0f}, engine::with_alpha(kGold, alpha));
+    }
 }
 
 }  // namespace wind::client

@@ -66,4 +66,13 @@ TEST(NpcLoader, RepositoryNpcsAreValidAndPicturesExist) {
     EXPECT_GE(files, 3);
 }
 
+TEST(NpcLoader, ShopIsOptionalAndStaysInsideTheContentFolder) {
+    EXPECT_EQ(parse_npc(make_npc(), "n.json").value->shop, "");
+    auto doc = make_npc();
+    doc["shop"] = "shops/t.json";
+    EXPECT_EQ(parse_npc(doc, "n.json").value->shop, "shops/t.json");
+    doc["shop"] = "../t.json";
+    EXPECT_FALSE(parse_npc(doc, "n.json").ok());
+}
+
 }  // namespace

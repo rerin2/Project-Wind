@@ -1,4 +1,4 @@
-﻿// 마을 (18a): 마을 음악 village, 대화 소리 ui_talk
+﻿// 마을 (18a): 마을 음악 village, 대화 소리 ui_talk, 상점 거래 소리 ui_trade (18b)
 // tools/test_content/generate_test_audio.ps1이 이 폴더의 .cs 파일을 모두 함께 컴파일해요.
 // C# 5 문법만 써요 (Windows PowerShell 5.1의 컴파일러가 오래됐어요). 한글 때문에 UTF-8 BOM으로 저장해요.
 using System;
@@ -10,6 +10,15 @@ public static partial class WindSynth {
         double[] b = new double[(int)(0.045 * rate)];
         AddNote(b, rate, 0.0, 0.018, 79, 1.0, 0.003, 0.012, 1, false, 0);   // G5 삼각파
         AddNote(b, rate, 0.0, 0.018, 86, 0.3, 0.002, 0.008, 0, false, 0);   // 5도 위를 살짝
+        return b;
+    }
+
+    // 상점 거래 (18b): 룬 두 알이 부딪치는 "짤랑" (0.4초). 밝은 두 음이 겹쳐 올라가요
+    public static double[] UiTrade(int rate) {
+        double[] b = new double[(int)(0.4 * rate)];
+        AddNote(b, rate, 0.0, 0.05, 88, 0.8, 0.002, 0.10, 2, false, 0);    // E6
+        AddNote(b, rate, 0.07, 0.06, 93, 1.0, 0.002, 0.16, 2, false, 0);   // A6
+        AddNote(b, rate, 0.07, 0.06, 100, 0.25, 0.002, 0.09, 0, false, 0); // 반짝이는 윗소리
         return b;
     }
 

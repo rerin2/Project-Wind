@@ -128,3 +128,17 @@ TEST(ContentAudit, FindsUnknownIds) {
     EXPECT_TRUE(copy.found("save_aliases.json", "unknown new name: nothing"));
     EXPECT_EQ(copy.count(), 4u);
 }
+
+TEST(ContentAudit, FindsBrokenShops) {
+    ContentCopy copy("shops");
+    copy.change("shops/moka.json", "\"hp_potion\"", "\"hp_poton\"");
+    copy.change("shops/moka.json", "\"moon_blade\"", "\"moon_blad\"");
+    copy.change("items/catalog.json", "\"price\": 1000", "\"price\": 0");
+    copy.change("npcs/sol.json", "\"schema_version\": 1,", "\"schema_version\": 1, \"shop\": \"shops/moka.json\",");
+    copy.audit();
+    EXPECT_TRUE(copy.found("shops/moka.json", "unknown item: hp_poton"));
+    EXPECT_TRUE(copy.found("shops/moka.json", "unknown spell: moon_blad"));
+    EXPECT_TRUE(copy.found("shops/moka.json", "no price in the catalog: greatsword"));
+    EXPECT_TRUE(copy.found("npcs/sol.json", "no dialogue node opens this shop"));
+    EXPECT_EQ(copy.count(), 4u);
+}

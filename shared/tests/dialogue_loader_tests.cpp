@@ -127,4 +127,21 @@ TEST(DialogueLoader, RepositoryDialoguesAreValid) {
     EXPECT_GE(files, 3);  // 마을 사람 셋
 }
 
+// 상점 열기 (18b): 끝나는 마디에만 붙일 수 있어요
+TEST(DialogueLoader, OnlyTheLastWordsOpenAShop) {
+    auto doc = make_dialogue();
+    doc["nodes"][2].erase("next");
+    doc["nodes"][2]["opens"] = "shop";
+    const auto result = parse_dialogue(doc, "d.json");
+    ASSERT_TRUE(result.ok());
+    EXPECT_TRUE(result.value->nodes[2].opens_shop);
+    EXPECT_FALSE(result.value->nodes[0].opens_shop);
+
+    doc["nodes"][2]["opens"] = "bank";
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[2].opens"));
+    auto with_next = make_dialogue();
+    with_next["nodes"][2]["opens"] = "shop";  // next가 있어요
+    EXPECT_TRUE(has_error_at(parse_dialogue(with_next, "d.json"), "nodes[2].opens"));
+}
+
 }  // namespace

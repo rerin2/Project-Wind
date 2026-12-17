@@ -12,7 +12,7 @@ struct InputGate {
     bool test_panel = false;    // F7 UI 시험판이 열림
     bool cushion_menu = false;  // 쿠션 메뉴·레벨업 화면 (13c)
     bool pause_menu = false;    // 일시정지 메뉴 (15e, 가방 탭 포함)
-    bool dialogue = false;      // 대화창 (18a)
+    bool dialogue = false;      // 대화창·상점 (18a·18b)
 
     [[nodiscard]] bool blocks_game() const {
         return transition || test_panel || cushion_menu || pause_menu || dialogue;

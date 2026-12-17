@@ -3,6 +3,7 @@
 
 #include "app/bag_screen_view.hpp"
 
+#include "app/item_text.hpp"
 #include "engine/render/renderer.hpp"
 #include "engine/ui/ui_painter.hpp"
 #include "game/presentation/loot_view.hpp"
@@ -17,7 +18,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <format>
 #include <string>
 #include <string_view>
@@ -70,27 +70,6 @@ void border(engine::Renderer& renderer, engine::RectF r, engine::Color color, fl
     renderer.fill_rect({r.x, r.y + r.h - width, r.w, width}, color);
     renderer.fill_rect({r.x, r.y, width, r.h}, color);
     renderer.fill_rect({r.x + r.w - width, r.y, width, r.h}, color);
-}
-
-// 종류와 효과 한 줄: "소비 · HP +50", "재료", "무기"
-std::string kind_text(const items::ItemDef& def) {
-    switch (def.kind) {
-        case items::ItemKind::Consumable: {
-            std::string text = "소비";
-            if (def.use && def.use->heal_hp > 0) text += std::format(" · HP +{}", def.use->heal_hp);
-            if (def.use && def.use->heal_mp > 0) text += std::format(" · MP +{}", def.use->heal_mp);
-            return text;
-        }
-        case items::ItemKind::Material: return "재료";
-        case items::ItemKind::Weapon: return "무기";
-    }
-    return {};
-}
-
-// 무기 줄 (15a): "무기 · 무게 6", 들 수 있는 무게보다 무거우면 "무기 · 무게 14 / 8 · 무거움"
-std::string weapon_text(const combat::Weapon& weapon, float carry_weight, bool heavy) {
-    if (!heavy) return std::format("무기 · 무게 {:g}", weapon.weight);
-    return std::format("무기 · 무게 {:g} / {:g} · 무거움", weapon.weight, std::floor(carry_weight));
 }
 
 // 칸 수에 맞는 줄 수 (24칸 → 4줄)
@@ -207,7 +186,7 @@ void BagScreenView::draw_details(engine::UiPainter& painter, engine::RectF box, 
         line(painter, {box.x, box.y + line_h, box.w, line_h}, weapon_text(*weapon, load.carry_weight, load.heavy),
              load.heavy ? kHeavyColor : theme.text_dim, alpha);
     } else {
-        line(painter, {box.x, box.y + line_h, box.w, line_h}, kind_text(*def),
+        line(painter, {box.x, box.y + line_h, box.w, line_h}, item_kind_text(*def),
              def->use ? kEffectColor : theme.text_dim, alpha);
     }
     // 설명 (줄바꿈, 3줄까지)

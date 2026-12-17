@@ -159,4 +159,18 @@ TEST(ItemCatalogLoader, RealCatalogLoads) {
     EXPECT_EQ(catalog.find("longsword")->weapon, "weapons/longsword.json");
 }
 
+// 값 (18b): 없으면 0(사고팔 수 없음), 음수나 너무 큰 값은 거절
+TEST(ItemCatalogLoader, PriceIsOptionalAndBounded) {
+    auto priced = potion();
+    priced["price"] = 40;
+    const auto result = parse_item_catalog(make_doc(json::array({priced, jelly()})), "c.json", kFakeWeapons);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(result.value->find("hp_potion")->price, 40);
+    EXPECT_EQ(result.value->find("jelly")->price, 0);
+    for (const std::int64_t bad : {std::int64_t{-1}, std::int64_t{1'000'001}}) {
+        priced["price"] = bad;
+        EXPECT_FALSE(parse_item_catalog(make_doc(json::array({priced})), "c.json", kFakeWeapons).ok());
+    }
+}
+
 }  // namespace

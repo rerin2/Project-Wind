@@ -22,6 +22,7 @@ float pause_after(std::string_view letter) {
 void DialogueBox::open(story::Dialogue dialogue) {
     if (dialogue.nodes.empty() || dialogue.start >= dialogue.nodes.size()) return;  // 로더가 미리 걸러요
     dialogue_ = std::move(dialogue);
+    ended_at_shop_ = false;
     enter(dialogue_->start);
 }
 
@@ -56,26 +57,25 @@ void DialogueBox::reveal_all() {
     shown_bytes_ = node().text.size();
 }
 
+DialogueResult DialogueBox::finish() {
+    ended_at_shop_ = node().opens_shop;  // 대본을 지우기 전에 적어 둬요
+    close();
+    return DialogueResult::Closed;
+}
+
 DialogueResult DialogueBox::go(std::optional<std::size_t> next, DialogueResult moved) {
-    if (!next) {
-        close();
-        return DialogueResult::Closed;
-    }
+    if (!next) return finish();
     enter(*next);
     return moved;
 }
 
 DialogueResult DialogueBox::skip() {
     if (choosing()) {  // 이미 선택지 앞: 대답하지 않고 자리를 떠요
-        close();
-        return DialogueResult::Closed;
+        return finish();
     }
     // 선택지가 나올 때까지 넘겨요. 로더가 "끝낼 수 없는 대화"를 걸러서 꼭 멈추지만, 마디 수만큼만 돌아요.
     for (std::size_t i = 0; i < dialogue_->nodes.size() && node().choices.empty(); ++i) {
-        if (!node().next) {
-            close();
-            return DialogueResult::Closed;
-        }
+        if (!node().next) return finish();
         enter(*node().next);
     }
     reveal_all();

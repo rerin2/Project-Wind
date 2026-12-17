@@ -6,6 +6,7 @@
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/shop_loader.hpp"
 #include "wind/content/weapon_loader.hpp"
 
 #include <optional>
@@ -114,9 +115,11 @@ std::optional<items::ItemDef> read_item(JsonReader& item, const WeaponExists& we
         rarity = text ? rarity_from(*text) : std::nullopt;
         if (text && !rarity) item.error(item.field_path("rarity"), "unknown rarity: " + *text);
     }
+    // 값도 선택 칸이에요 (없으면 0 = 사고팔 수 없음, 18b)
+    const auto price = item.has("price") ? item.integer("price", 0, kMaxPrice) : std::optional<std::int64_t>(0);
     const auto kind = kind_text ? kind_from(*kind_text) : std::nullopt;
     if (kind_text && !kind) item.error(item.field_path("kind"), "unknown item kind: " + *kind_text);
-    if (!id || !name || !description || !kind || !max_stack || !icon || !rarity) return std::nullopt;
+    if (!id || !name || !description || !kind || !max_stack || !icon || !rarity || !price) return std::nullopt;
 
     items::ItemDef def;
     def.id = std::move(*id);
@@ -126,6 +129,7 @@ std::optional<items::ItemDef> read_item(JsonReader& item, const WeaponExists& we
     def.max_stack = static_cast<std::int32_t>(*max_stack);
     def.icon = static_cast<std::int32_t>(*icon);
     def.rarity = *rarity;
+    def.price = *price;
     if (!read_kind_fields(item, def, weapon_exists)) return std::nullopt;
     return def;
 }

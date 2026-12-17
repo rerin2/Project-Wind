@@ -42,6 +42,7 @@ struct ItemDef {
     std::int32_t max_stack = 1;        // 한 칸에 쌓이는 최대 개수 (1이면 안 쌓여요)
     std::int32_t icon = 0;             // 아이콘 그림 판의 몇 번째 칸인지 (0부터)
     Rarity rarity = Rarity::Common;
+    std::int64_t price = 0;            // 값 (룬, 18b): 상점에서 살 때의 값이자 되팔 때의 기준. 0이면 사고팔 수 없어요
     std::optional<UseEffect> use;      // 소비 아이템이면 있어요
     std::optional<EquipSlot> equip;    // 장비면 있어요
     std::string weapon;                // 무기면 무기 파일 위치 ("weapons/longsword.json"), 아니면 빈 글자

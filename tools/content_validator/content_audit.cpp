@@ -1,5 +1,5 @@
 // 이 파일은 무엇을 하나요?
-// 콘텐츠 검사의 공통 도우미와, 맵이 아닌 콘텐츠(소리·아이템·마술·공격·몬스터·주민·대화·효과) 검사예요.
+// 콘텐츠 검사의 공통 도우미와, 맵이 아닌 콘텐츠(소리·아이템·마술·공격·몬스터·주민·대화·상점·효과) 검사예요.
 // 맵과 이름 바꿈 표 검사는 content_audit_maps.cpp에 있어요.
 
 #include "content_audit.hpp"
@@ -15,6 +15,7 @@
 #include "wind/content/item_catalog_loader.hpp"
 #include "wind/content/monster_loader.hpp"
 #include "wind/content/npc_loader.hpp"
+#include "wind/content/shop_loader.hpp"
 #include "wind/content/spell_loader.hpp"
 #include "wind/content/weapon_loader.hpp"
 
@@ -47,8 +48,9 @@ std::vector<content::ContentError> ContentAudit::run() {
     check_spells();
     check_attacks();
     check_monsters();
-    check_npcs();
     check_dialogues();
+    check_npcs();
+    check_shops();
     check_maps();
     check_exits();
     check_aliases();
@@ -181,7 +183,7 @@ void ContentAudit::check_monsters() {
     });
 }
 
-// 주민: 서 있는 그림 세 칸, 얼굴, 대화 파일
+// 주민: 서 있는 그림 세 칸, 얼굴, 대화 파일. 상점과 "상점을 여는 말"은 둘 다 있거나 둘 다 없어야 해요 (18b)
 void ContentAudit::check_npcs() {
     each_json("npcs", [this](const std::string& path) {
         const auto loaded = content::load_npc_file(root_, path);
@@ -190,11 +192,46 @@ void ContentAudit::check_npcs() {
         need_strip(path, loaded.value->sprite, kNpcFrames);
         need_image(path, "portrait", loaded.value->portrait, kPortrait, kPortrait);
         if (!exists(loaded.value->dialogue)) problem(path, "dialogue", "missing file: " + loaded.value->dialogue);
+        const std::string& shop = loaded.value->shop;
+        if (!shop.empty() && !exists(shop)) problem(path, "shop", "missing file: " + shop);
+        if (shop.empty() == shop_talks_.contains(loaded.value->dialogue)) {
+            problem(path, "shop", shop.empty() ? "the dialogue opens a shop but this npc has none"
+                                               : "no dialogue node opens this shop");
+        }
     });
 }
 
 void ContentAudit::check_dialogues() {
-    each_json("dialogue", [this](const std::string& path) { take(content::load_dialogue_file(root_, path).errors); });
+    each_json("dialogue", [this](const std::string& path) {
+        const auto loaded = content::load_dialogue_file(root_, path);
+        take(loaded.errors);
+        if (!loaded.ok()) return;
+        const auto& nodes = loaded.value->nodes;
+        if (std::any_of(nodes.begin(), nodes.end(), [](const auto& node) { return node.opens_shop; })) {
+            shop_talks_.insert(path);
+        }
+    });
+}
+
+// 상점: 파는 아이템이 도감에 있고 값이 있는지, 마술이 있는지 (18b)
+void ContentAudit::check_shops() {
+    each_json("shops", [this](const std::string& path) {
+        const auto loaded = content::load_shop_file(root_, path);
+        take(loaded.errors);
+        if (!loaded.ok()) return;
+        for (const auto& entry : loaded.value->stock) {
+            if (entry.kind == shop::StockKind::Spell) {
+                if (!spells_.contains(entry.id)) problem(path, "stock", "unknown spell: " + entry.id);
+                continue;
+            }
+            const auto* item = items_.find(entry.id);
+            if (item == nullptr) {
+                problem(path, "stock", "unknown item: " + entry.id);
+            } else if (item->price <= 0) {
+                problem(path, "stock", "item has no price in the catalog: " + entry.id);
+            }
+        }
+    });
 }
 
 void ContentAudit::check_effects() {

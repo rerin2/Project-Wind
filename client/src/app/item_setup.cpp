@@ -50,17 +50,14 @@ void learn_spell(const std::filesystem::path& content_root, std::string_view id,
                  game::HeroProgress& progress) {
     if (!shelf.load(content_root, id)) return;  // 이유는 이미 기록했어요
     const combat::Spell& spell = *shelf.find(id);
-    auto& book = progress.spells();
-    (void)book.learn(spell.id);
-    const int intelligence = progress.stats()[progression::StatId::Intelligence];
-    const auto slots = static_cast<std::size_t>(progress.derived().spell_slots);
-    const auto result = book.put_in_free_slot(spell.id, spell.intelligence_required, intelligence, slots);
+    (void)progress.spells().learn(spell.id);
+    const auto result = progress.slot_new_spell(spell.id, spell.intelligence_required);
     if (result == progression::SpellBook::SlotResult::Done) {
         log::info("Learned {} and put it in a spell slot", spell.id);
     } else if (result == progression::SpellBook::SlotResult::NeedsIntelligence) {
-        log::warn("Learned {} but intelligence {} < {}; not slotted", spell.id, intelligence, spell.intelligence_required);
+        log::warn("Learned {} but it needs intelligence {}; not slotted", spell.id, spell.intelligence_required);
     } else {
-        log::warn("Learned {} but no free spell slot ({} open)", spell.id, slots);
+        log::warn("Learned {} but no spell slot is free", spell.id);
     }
 }
 

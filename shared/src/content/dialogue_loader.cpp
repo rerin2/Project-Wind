@@ -49,6 +49,20 @@ void read_choices(JsonReader& reader, std::size_t node_index, story::DialogueNod
     }
 }
 
+// "opens": "shop" (선택, 18b): 이 말을 끝으로 대화가 닫히고 상점이 열려요. 그래서 다음 갈 곳이 있으면 안 돼요.
+void read_opens(JsonReader& reader, story::DialogueNode& node) {
+    if (!reader.has("opens")) return;
+    const auto target = reader.string("opens", kMaxIdLength);
+    if (!target) return;
+    if (*target != "shop") {
+        reader.error(reader.field_path("opens"), "unknown window: " + *target);
+    } else if (reader.has("next") || reader.has("choices")) {
+        reader.error(reader.field_path("opens"), "only a node that ends the dialogue can open a shop");
+    } else {
+        node.opens_shop = true;
+    }
+}
+
 // 마디 이름들을 번호로 바꿔 이어요. 없는 마디를 가리키면 오류예요.
 void connect(story::Dialogue& dialogue, const std::vector<Link>& links,
              const std::map<std::string, std::size_t>& index_of, const std::string& file, ErrorList& errors) {
@@ -150,6 +164,7 @@ LoadResult<story::Dialogue> parse_dialogue(const nlohmann::json& document, const
             }
             read_link(item, i, std::nullopt, links);
             if (item.has("choices")) read_choices(item, i, node, links);
+            read_opens(item, node);
         }
         dialogue.nodes.push_back(std::move(node));
     }

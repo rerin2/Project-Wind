@@ -4,5 +4,6 @@
   "name": "모카",
   "sprite": { "image": "npcs/moka.bmp", "frame": [32, 48], "origin": [16, 46] },
   "portrait": "npcs/moka_face.bmp",
-  "dialogue": "dialogue/moka.json"
+  "dialogue": "dialogue/moka.json",
+  "shop": "shops/moka.json"
 }

@@ -577,7 +577,28 @@ Code: `game/presentation/field_sounds.*`, `footstep_lookup.*`, `stride_counter.*
 - Letters appear at **32 per second**, with an extra 0.10 s after `,` and 0.22 s after `.` `!` `?`.
 - Enter, E or attack: show the whole text, then go on. Esc: skip to the next choice, or end the talk when there is none (or when already at a choice).
 - Choices move with up/down. A fresh choice ignores confirm for **0.2 s**, so mashing never picks an answer by accident.
-- Talking changes nothing else yet: shops come in 18b, quests in 18c. Nothing about dialogue is saved.
+- A line can open the speaker's shop (18b, below). Quests come in 18c. Nothing about dialogue is saved.
+
+## Shop (phase 18b, spec 11.3)
+
+- 모카 opens "모카네 가판대" from her dialogue ("물건을 보고 싶어요"). Game time stays stopped and the hero stays `in_dialogue` until the shop closes.
+- Prices (decided with the developer; one lap of the meadow earns roughly 500 runes):
+
+| Goods | Buy | Sell |
+|---|---|---|
+| 회복 물약, 별빛 물약 | 40 | 30 |
+| 단검 | 400 | 300 |
+| 대검 | 1,000 | 750 |
+| 달빛 칼날 / 큰 별빛 조각 / 별무리 (spells) | 500 / 600 / 900 | never |
+| 롱소드 (not sold here) | – | 150 |
+| 슬라임 젤리 / 날개 / 침샘 / 가시 (not sold here) | – | 2 / 3 / 5 / 6 |
+
+- She buys back at **75 %** of the catalog price, rounded down. The longsword is priced so that selling the starting sword never pays for another weapon.
+- A spell is learned at once and bought only once. It can be bought with too little intelligence (the window says so); it then stays learned but unslotted. With enough intelligence and a free slot it is slotted right away. 혜성 광선 is not sold; it is kept for a later reward.
+- Every trade is all-or-nothing: too few runes, a full bag, a full wallet or a known spell change nothing and the reason is shown. At most 99 of one item per trade.
+- Only items in the bag can be sold, so the equipped weapon cannot be sold by accident.
+- Keys: up/down pick a line; left/right or Tab switch 사기/팔기; Enter, E or attack open the count; there left/right change it by 1 (wrapping) and up/down by 10; Enter trades; Esc goes back one step. The count step is always shown, so nothing expensive is bought with a single press.
+- The shop has no stock limit and adds nothing to the save: runes, bag and spells are saved as before, at the next rest.
 
 ## Not yet defined
 
