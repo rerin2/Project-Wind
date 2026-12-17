@@ -577,7 +577,26 @@ Code: `game/presentation/field_sounds.*`, `footstep_lookup.*`, `stride_counter.*
 - Letters appear at **32 per second**, with an extra 0.10 s after `,` and 0.22 s after `.` `!` `?`.
 - Enter, E or attack: show the whole text, then go on. Esc: skip to the next choice, or end the talk when there is none (or when already at a choice).
 - Choices move with up/down. A fresh choice ignores confirm for **0.2 s**, so mashing never picks an answer by accident.
-- A line can open the speaker's shop (18b, below). Quests come in 18c. Nothing about dialogue is saved.
+- A line can open the speaker's shop (18b, below), give a quest or pay its reward (18c, below). What people say first depends on quest states. The dialogue itself is not saved.
+
+## Quests (phase 18c, spec 11.2)
+
+| Quest | From | Goal | Reward |
+|---|---|---|---|
+| 마을에 인사하기 (talk) | 단우 | Talk to 모카 and 솔 | 50 runes, 회복 물약 × 2 |
+| 꽃밭을 되찾자 (defeat) | 단우, after the first | 10 초록 슬라임 | 200 runes, 별빛 물약 × 2 |
+| 모카의 새 상품 (collect) | 모카 | 3 박쥐 날개 | 150 runes, 별빛 물약 × 3 |
+| 솔과의 약속 (visit) | 솔 | Go to the forest | 100 runes, 회복 물약 × 3 |
+
+- States: locked → available → active → completed → reward claimed. A claimed quest never changes again, so a reward is paid once, also across saving and loading.
+- The reward is paid by the person who asked, not at the moment the goal is reached.
+- Defeats, talks and visits count only after the quest was accepted, and stop at the goal. A slain monster counts once.
+- Collecting follows the bag: items owned before accepting count, and selling or using them can turn "completed" back into "active". The items are handed over with the reward.
+- Claiming is all-or-nothing: hand over items, then the reward must fit the bag and the wallet. If not, nothing changes, the person says so and the reward can be claimed later. Handing items over may make the room the reward needs.
+- Alerts: banners for accepted, completed and reward, one after another; small lines at the lower left for counts ("초록 슬라임 3/10"). They wait until a talk is over. The quest list screen comes in 18d.
+- Quest progress is saved with the rest of the game (cushion, area change, falling); accepting or claiming does not save by itself.
+
+Code: `wind/quest/*` (rules), `game/quests/quest_keeper.*` (events → log), `app/quest_alerts.*`; tested in `quest_log_tests`, `quest_reward_tests`, `quest_loader_tests`, `quest_story_tests` (all four quests with the shipped dialogues).
 
 ## Shop (phase 18b, spec 11.3)
 

@@ -13,8 +13,8 @@ namespace wind::client {
 class VillagerPanel {
 public:
     VillagerPanel(engine::ResourceManager& resources, engine::SdlAudio& audio, ItemSetup& items,
-                  game::HeroProgress& progress)
-        : dialogue_(resources, audio), shop_(resources, audio, items, progress) {}
+                  game::HeroProgress& progress, game::QuestKeeper& quests)
+        : dialogue_(resources, audio, quests), shop_(resources, audio, items, progress) {}
 
     [[nodiscard]] bool is_open() const { return dialogue_.is_open() || shop_.is_open(); }
     // 창이 조금이라도 보이나요? (이동안 HUD를 숨겨요)

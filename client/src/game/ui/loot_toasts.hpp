@@ -6,6 +6,7 @@
 // - 14d: 물약을 못 마시면 "지금은 마실 수 없다", 채울 게 없으면 "이미 가득하다 · 회복 물약" (빨간 글자)
 // - 줄은 왼쪽에서 미끄러져 들어와 2.6초 보이고 흐려지며 사라져요. 최대 4줄, 새 줄이 아래에 붙어요.
 // - 같은 아이템을 1초 안에 또 주우면 새 줄 대신 개수를 더해요 ("×1" → "×3"). 같은 경고는 시간만 다시 시작해요.
+// - 18c: 아이콘 없는 글 줄("초록 슬라임 3/10"). 같은 이름표(key)의 새 글이 바로 오면 그 줄을 고쳐 써요.
 // 게임 규칙은 바꾸지 않고 보여 주기만 해요. SDL을 몰라요.
 
 #include "game/items/loot_notice.hpp"
@@ -33,7 +34,7 @@ public:
         std::string item_id;
         std::int32_t count = 0;
         std::string text;      // 보여 줄 글 ("슬라임 젤리 ×2")
-        std::int32_t icon = 0; // 아이콘 칸 번호
+        std::int32_t icon = 0; // 아이콘 칸 번호 (음수면 아이콘 없는 글 줄, 18c)
         LootNotice::Kind kind = LootNotice::Kind::PickedUp;  // 알림 종류 (주움이 아니면 빨간 경고 줄)
         float age = 0.0f;      // 나타난 뒤 흐른 시간
         [[nodiscard]] bool warning() const { return kind != LootNotice::Kind::PickedUp; }
@@ -41,6 +42,8 @@ public:
 
     // 알림 하나를 줄로 만들어요. 도감에서 이름·아이콘을 찾아요 (없으면 id 그대로)
     void push(const LootNotice& notice, const items::ItemCatalog& catalog);
+    // 글 한 줄 (퀘스트 개수 등, 18c)
+    void push_text(std::string key, std::string text);
     void update(float dt_seconds);
 
     [[nodiscard]] const std::vector<Line>& lines() const { return lines_; }
@@ -49,6 +52,8 @@ public:
     [[nodiscard]] static float alpha(const Line& line);
 
 private:
+    void add(Line line);  // 맨 아래에 붙이고, 넘치면 가장 오래된 줄을 지워요
+
     std::vector<Line> lines_;  // 오래된 줄이 앞
 };
 

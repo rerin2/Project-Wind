@@ -6,9 +6,12 @@
 // - 확인: 글자가 나오는 중이면 한 번에 다 보여 주고, 다 나왔으면 다음 마디로 (선택지가 있으면 고른 쪽으로)
 // - 건너뛰기(Esc): 다음 선택지까지 넘겨요. 선택지가 더 없거나 이미 선택지 앞이면 대화를 닫아요.
 // - 선택지가 막 나온 순간에는 잠깐(0.2초) 확인을 안 받아요. 연타하다 엉뚱한 대답을 고르지 않게요.
+// - 퀘스트 상태에 따라 시작하는 말과 보이는 선택지가 달라지고, 어떤 말은 퀘스트를 주거나 보상을 줘요 (18c).
+//   그 답은 DialogueRules(QuestKeeper)가 해요. 규칙이 없으면 조건은 모두 "아니요"이고 일은 하지 않아요.
 // SDL을 몰라서 창 없이 테스트할 수 있어요.
 
 #include "engine/ui/focus_list.hpp"
+#include "game/ui/dialogue_rules.hpp"
 
 #include "wind/story/dialogue.hpp"
 
@@ -16,6 +19,7 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace wind::game {
 
@@ -31,7 +35,8 @@ enum class DialogueResult : std::uint8_t { None, Moved, Revealed, Advanced, Pick
 class DialogueBox {
 public:
     // 대화를 시작해요. 대본은 복사해 둬요 (맵이 바뀌어도 안전하게)
-    void open(story::Dialogue dialogue);
+    // rules: 퀘스트 질문에 답할 곳 (없어도 돼요. 있으면 대화가 끝날 때까지 살아 있어야 해요)
+    void open(story::Dialogue dialogue, DialogueRules* rules = nullptr);
     void close() { dialogue_.reset(); }
     [[nodiscard]] bool is_open() const { return dialogue_.has_value(); }
     // 방금 끝난 대화가 "상점 열기" 마디에서 끝났나요? (18b, 다음에 open할 때까지 남아요)
@@ -46,19 +51,24 @@ public:
     [[nodiscard]] std::size_t shown_chars() const { return shown_; }  // 보이는 글자 수
     [[nodiscard]] bool fully_shown() const { return shown_ >= total_; }
     // 선택지를 보여 줄 때인가요? (글이 다 나온 뒤)
-    [[nodiscard]] bool choosing() const { return fully_shown() && !node().choices.empty(); }
+    [[nodiscard]] bool choosing() const { return fully_shown() && !choices_.empty(); }
+    // 지금 보이는 선택지들 (조건이 안 맞는 것은 빠져 있어요, 18c)
+    [[nodiscard]] const std::vector<story::DialogueChoice>& choices() const { return choices_; }
     [[nodiscard]] std::size_t focus() const { return focus_.current(); }
     // 선택지가 나온 뒤 흐른 시간 (나타나는 연출용)
     [[nodiscard]] float choice_seconds() const { return choice_seconds_; }
 
 private:
-    void enter(std::size_t node);                                 // 이 마디를 처음부터 보여 줘요
+    void enter(std::size_t node);                                 // 이 마디의 일을 하고, 처음부터 보여 줘요
+    [[nodiscard]] bool holds(const story::QuestCondition& when) const { return rules_ != nullptr && rules_->holds(when); }
     DialogueResult go(std::optional<std::size_t> next, DialogueResult moved);  // 다음 마디로, 없으면 닫기
     DialogueResult skip();
     DialogueResult finish();  // 지금 마디에서 대화를 끝내요
     void reveal_all();
 
     std::optional<story::Dialogue> dialogue_;
+    DialogueRules* rules_ = nullptr;
+    std::vector<story::DialogueChoice> choices_;  // 지금 마디에서 보이는 선택지
     bool ended_at_shop_ = false;
     std::size_t node_ = 0;
     std::size_t shown_ = 0;         // 보이는 글자 수

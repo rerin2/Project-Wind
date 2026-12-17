@@ -511,6 +511,11 @@ Art by `tools/test_content/generate_test_content.ps1`: `monsters/bat.bmp` 48×24
 - A small gold arrow bobs at the bottom right when the text is complete. Choices rise above the right end of the panel one after another (0.05 s apart), all as wide as the longest.
 - `ui_talk` plays every third letter with pitch jitter; per-letter sound was too busy.
 
+## Quest alerts (phase 18c)
+
+- Banners reuse the area banner: "퀘스트를 받았다 — 이름", "퀘스트를 이뤘다 — 이름", "보상을 받았다 — 룬 N". Only one at a time; the next waits until the last one is gone, area names included. Completed and reward also play `ui_quest` (a short rising fanfare).
+- Counts use the item toast lines without an icon; a new count within the life of the line rewrites it in place instead of adding a line.
+
 ## Shop window (phase 18b)
 
 - A centred panel, 442 px wide, rises 12 px while fading in over 0.2 s. The HUD is hidden, so the runes are shown in its top right corner with the HUD's rolling counter and "+N / -N".

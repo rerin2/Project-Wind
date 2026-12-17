@@ -3,7 +3,8 @@
 add_library(wind_content_audit STATIC
     image_probe.cpp
     content_audit.cpp
-    content_audit_maps.cpp)
+    content_audit_maps.cpp
+    content_audit_quests.cpp)
 target_include_directories(wind_content_audit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(wind_content_audit PUBLIC wind_engine_core)
 wind_set_warnings(wind_content_audit)

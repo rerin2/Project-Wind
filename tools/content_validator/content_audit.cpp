@@ -52,6 +52,7 @@ std::vector<content::ContentError> ContentAudit::run() {
     check_npcs();
     check_shops();
     check_maps();
+    check_quests();
     check_exits();
     check_aliases();
     return std::move(problems_);
@@ -175,6 +176,7 @@ void ContentAudit::check_monsters() {
         take(loaded.errors);
         if (!loaded.ok()) return;
         const auto& monster = *loaded.value;
+        monsters_.insert(monster.id);
         need_strip(path, monster.sprite, kMonsterFrames);
         need_effect(path, "death_fx", monster.death_fx.value_or(""));
         for (const auto& drop : monster.drops) {
@@ -189,6 +191,7 @@ void ContentAudit::check_npcs() {
         const auto loaded = content::load_npc_file(root_, path);
         take(loaded.errors);
         if (!loaded.ok()) return;
+        npcs_.insert(loaded.value->id);
         need_strip(path, loaded.value->sprite, kNpcFrames);
         need_image(path, "portrait", loaded.value->portrait, kPortrait, kPortrait);
         if (!exists(loaded.value->dialogue)) problem(path, "dialogue", "missing file: " + loaded.value->dialogue);
@@ -209,6 +212,16 @@ void ContentAudit::check_dialogues() {
         const auto& nodes = loaded.value->nodes;
         if (std::any_of(nodes.begin(), nodes.end(), [](const auto& node) { return node.opens_shop; })) {
             shop_talks_.insert(path);
+        }
+        // 퀘스트를 말하는 곳을 모두 적어 뒀다가 check_quests가 봐요 (18c)
+        for (const auto& start : loaded.value->starts) quest_talks_.emplace(start.when.quest, path);
+        for (const auto& node : nodes) {
+            for (const auto& choice : node.choices) {
+                if (choice.when) quest_talks_.emplace(choice.when->quest, path);
+            }
+            if (node.action == story::DialogueAction::None) continue;
+            quest_talks_.emplace(node.quest, path);
+            (node.action == story::DialogueAction::AcceptQuest ? accepted_ : claimed_).insert(node.quest);
         }
     });
 }

@@ -23,8 +23,14 @@ bool add_hero_name(nlohmann::json& doc, content::ErrorList&, const std::string&)
     return true;
 }
 
-// 진짜 단계 표: [0] = 1 → 2
-const std::array<MigrationStep, 1> kSteps{add_hero_name};
+// 2 → 3 (18c): 퀘스트 칸이 생겼어요. 옛 저장은 아직 아무 퀘스트도 안 받은 것이에요.
+bool add_quests(nlohmann::json& doc, content::ErrorList&, const std::string&) {
+    if (!doc.contains("quests")) doc["quests"] = nlohmann::json::array();
+    return true;
+}
+
+// 진짜 단계 표: [0] = 1 → 2, [1] = 2 → 3
+const std::array<MigrationStep, 2> kSteps{add_hero_name, add_quests};
 
 // 지금 버전 = 1 + 단계 수 (표와 상수가 어긋나면 빌드가 멈춰요)
 static_assert(kSaveSchemaVersion == 1 + static_cast<std::int64_t>(std::tuple_size_v<decltype(kSteps)>),

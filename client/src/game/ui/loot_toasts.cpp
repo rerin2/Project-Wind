@@ -6,6 +6,7 @@
 #include "wind/items/item_catalog.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace wind::game {
 namespace {
@@ -47,9 +48,23 @@ void LootToasts::push(const LootNotice& notice, const items::ItemCatalog& catalo
             return;
         }
     }
-    lines_.push_back({notice.stack.item_id, notice.stack.count, make_text(name, notice.stack.count, notice.kind),
-                      def != nullptr ? def->icon : 0, notice.kind, 0.0f});
-    if (lines_.size() > kMaxLines) lines_.erase(lines_.begin());  // 너무 많으면 가장 오래된 줄부터
+    add({notice.stack.item_id, notice.stack.count, make_text(name, notice.stack.count, notice.kind),
+         def != nullptr ? def->icon : 0, notice.kind, 0.0f});
+}
+
+void LootToasts::push_text(std::string key, std::string text) {
+    for (auto& line : lines_) {
+        if (line.icon >= 0 || line.item_id != key) continue;
+        line.text = std::move(text);  // 2/10 → 3/10: 같은 줄을 고쳐요 (이미 들어와 있으니 미끄러지지 않아요)
+        line.age = std::min(line.age, kSlideSeconds);
+        return;
+    }
+    add({std::move(key), 0, std::move(text), -1, LootNotice::Kind::PickedUp, 0.0f});
+}
+
+void LootToasts::add(Line line) {
+    lines_.push_back(std::move(line));
+    if (lines_.size() > kMaxLines) lines_.erase(lines_.begin());
 }
 
 void LootToasts::update(float dt_seconds) {

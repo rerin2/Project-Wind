@@ -2,6 +2,11 @@
   "schema_version": 1,
   "id": "sol",
   "start": "hello",
+  "starts": [
+    { "quest": "sol_forest", "state": "active", "node": "waiting" },
+    { "quest": "sol_forest", "state": "completed", "node": "story" },
+    { "quest": "sol_forest", "state": "reward_claimed", "node": "friend" }
+  ],
   "nodes": [
     { "id": "hello", "text": "쉿! 지금 물고기가 올라올 것 같단 말이야.", "next": "gone" },
     { "id": "gone", "text": "...아, 가 버렸다. 괜찮아, 어차피 낚싯대도 없는걸!", "next": "ask" },
@@ -10,7 +15,18 @@
         { "text": "응, 세상을 돌아다녀.", "next": "adventure" },
         { "text": "그냥 산책 중이야.", "next": "walk" }
       ] },
-    { "id": "adventure", "text": "우와, 멋지다! 숲에는 가시 돋친 버섯도 있대. 다녀오면 꼭 이야기해 줘!" },
-    { "id": "walk", "text": "에이, 거짓말. 산책하는 사람은 그렇게 큰 칼을 안 들고 다녀." }
+    { "id": "walk", "text": "에이, 거짓말. 산책하는 사람은 그렇게 큰 칼을 안 들고 다녀." },
+    { "id": "adventure", "text": "우와, 멋지다! 초원 동쪽 숲에는 가시 돋친 버섯도 있대. 다녀와서 이야기해 줄래?",
+      "choices": [
+        { "text": "좋아, 약속!", "next": "promise" },
+        { "text": "나중에 생각해 볼게.", "next": "pity" }
+      ] },
+    { "id": "promise", "text": "진짜지? 손가락 걸었다! 내 보물도 나눠 줄게.", "quest": { "accept": "sol_forest" } },
+    { "id": "pity", "text": "치, 어른들은 맨날 나중이래." },
+    { "id": "waiting", "text": "숲에 다녀왔어? 아직이야? 초원에서 동쪽으로 쭉 가면 된대!" },
+    { "id": "story", "text": "정말 다녀왔구나! 버섯이 가시를 쐈다고? 박쥐도 있었어? 우와아! 자, 약속한 내 보물이야.",
+      "quest": { "claim": "sol_forest", "if_full": "full" } },
+    { "id": "full", "text": "어, 누나 가방이 꽉 찼네. 비우고 오면 줄게. 나 어디 안 가!" },
+    { "id": "friend", "text": "나도 크면 누나처럼 모험가가 될 거야. 그때까지 낚시로 힘을 길러야지!" }
   ]
 }

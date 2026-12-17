@@ -3,6 +3,7 @@
 
 #include "app/loot_toast_drawing.hpp"
 
+#include "app/ui_text.hpp"
 #include "engine/render/renderer.hpp"
 #include "game/presentation/loot_view.hpp"
 
@@ -36,16 +37,12 @@ void draw_loot_toasts(engine::UiPainter& painter, engine::TextureHandle icons, e
         const float x = std::round(kLeft - kSlideFrom * (1.0f - game::LootToasts::slide(line)));
         const float y = std::round(screen.y - kBottom - lift - icon - static_cast<float>(from_bottom) * kLineHeight);
         const float text_w = painter.measure(font, line.text);
+        const float text_x = line.icon >= 0 ? x + icon + kIconGap : x;  // 글 줄(퀘스트, 18c)은 아이콘 자리가 없어요
         // 띠: 아이콘 + 글자를 감싸요
-        painter.renderer().fill_rect({x - kPad, y - kPad, icon + kIconGap + text_w + kPad * 2.0f, icon + kPad * 2.0f},
+        painter.renderer().fill_rect({x - kPad, y - kPad, text_x - x + text_w + kPad * 2.0f, icon + kPad * 2.0f},
                                      engine::with_alpha(kBand, alpha));
         // 아이콘: 그림 판에서 이 아이템 칸만 오려 붙여요
-        engine::SpriteDraw sprite;
-        sprite.texture = icons;
-        sprite.source = {line.icon * game::LootView::kIconSize, 0, game::LootView::kIconSize, game::LootView::kIconSize};
-        sprite.dest = {x, y, icon, icon};
-        sprite.tint = engine::with_alpha({255, 255, 255, 255}, alpha);
-        painter.renderer().draw_sprite(sprite);
+        ui_icon(painter.renderer(), icons, line.icon, {x, y}, alpha);
         // 글자: 아이콘 오른쪽, 세로 가운데
         engine::TextStyle style;
         style.font = font;
@@ -53,7 +50,7 @@ void draw_loot_toasts(engine::UiPainter& painter, engine::TextureHandle icons, e
         style.max_lines = 1;
         style.wrap = false;
         const float text_y = std::round(y + (icon - text_h) * 0.5f);
-        painter.text({x + icon + kIconGap, text_y, text_w + 1.0f, text_h}, line.text, style, alpha);
+        painter.text({text_x, text_y, text_w + 1.0f, text_h}, line.text, style, alpha);
     }
 }
 

@@ -15,6 +15,7 @@
 #include "wind/items/inventory.hpp"
 #include "wind/items/item_catalog.hpp"
 #include "wind/items/quick_slots.hpp"
+#include "wind/quest/quest_log.hpp"
 #include "wind/save/save_slots.hpp"
 
 #include <gtest/gtest.h>
@@ -35,8 +36,9 @@ struct World {
     wind::game::LootStore loot;
     wind::game::GameClock clock{9.0f, 60.0f};
     std::string hero_name{"나비"};
+    wind::quest::QuestLog quests;
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests}; }
 };
 
 const wind::game::HeroPlace kHere{"maps/test_meadow.json", {208.0f, 408.0f}, 77, 31.5f};
@@ -62,6 +64,8 @@ void play_a_while(World& w) {
     w.quick.assign(1, "hp_potion", w.catalog);
     w.loot.on("maps/test_cave.json").drop({"slime_jelly", 2}, {10.0f, 10.0f}, {64.0f, 96.0f});
     w.clock.skip_hours(30.0f);
+    w.quests.restore({{"village_greeting", {wind::quest::QuestState::RewardClaimed, {}}},
+                      {"meadow_slimes", {wind::quest::QuestState::Active, {4}}}});  // 퀘스트 (18c)
     w.hero_name = "바람 고양이";  // 새 게임에서 지은 이름 (17a)
 }
 

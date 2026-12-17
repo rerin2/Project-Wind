@@ -19,6 +19,7 @@
 #include "wind/items/inventory.hpp"
 #include "wind/items/item_catalog.hpp"
 #include "wind/items/quick_slots.hpp"
+#include "wind/quest/quest_log.hpp"
 #include "wind/save/save_slots.hpp"
 
 #include <gtest/gtest.h>
@@ -49,8 +50,9 @@ struct World {
     wind::game::LootStore loot;
     wind::game::GameClock clock{9.0f, 60.0f};
     std::string hero_name{"나비"};
+    wind::quest::QuestLog quests;
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests}; }
 };
 
 }  // namespace

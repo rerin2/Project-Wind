@@ -2,16 +2,39 @@
   "schema_version": 1,
   "id": "danu",
   "start": "hello",
+  "starts": [
+    { "quest": "village_greeting", "state": "active", "node": "greeting_wait" },
+    { "quest": "village_greeting", "state": "completed", "node": "greeting_done" },
+    { "quest": "meadow_slimes", "state": "available", "node": "worry" },
+    { "quest": "meadow_slimes", "state": "active", "node": "slimes_wait" },
+    { "quest": "meadow_slimes", "state": "completed", "node": "slimes_done" },
+    { "quest": "meadow_slimes", "state": "reward_claimed", "node": "peace" }
+  ],
   "nodes": [
-    { "id": "hello", "text": "오오, 은빛 머리의 아가씨로군. 나는 이 마을 촌장 단우라네.", "next": "worry" },
-    { "id": "worry", "text": "요즘 초원에 슬라임이 부쩍 늘어서 걱정이야. 아이들이 꽃밭에도 나가지 못한다네.", "next": "ask" },
-    { "id": "ask", "text": "혹시 이 늙은이를 도와줄 마음이 있는가?",
+    { "id": "hello", "text": "오오, 은빛 머리의 아가씨로군. 나는 이 마을 촌장 단우라네.", "next": "newcomer" },
+    { "id": "newcomer", "text": "마을에 왔으면 인사부터 나누는 게 좋지. 가판대의 모카와, 동쪽에서 낚시하는 솔에게 들러 보겠나?",
       "choices": [
-        { "text": "네, 도울게요.", "next": "yes" },
+        { "text": "네, 인사하고 올게요.", "next": "greeting_yes" },
+        { "text": "조금 쉬고 나서요.", "next": "later" }
+      ] },
+    { "id": "greeting_yes", "text": "허허, 싹싹하구먼! 다녀오면 작은 선물을 주겠네.", "quest": { "accept": "village_greeting" } },
+    { "id": "later", "text": "그래, 서두를 것 없네. 광장 아래 쿠션에서 쉬어 가게나." },
+
+    { "id": "greeting_wait", "text": "모카는 광장 위 가판대에, 솔은 마을 동쪽에 있다네. 둘 다 만나고 오게나." },
+    { "id": "greeting_done", "text": "벌써 다 만나고 왔구먼! 자, 약속한 선물일세. 길에서 요긴하게 쓰게.",
+      "quest": { "claim": "village_greeting", "if_full": "full" }, "next": "worry" },
+    { "id": "full", "text": "이런, 짐이 너무 많구먼. 자리를 비우고 다시 오게. 보상은 잘 맡아 두겠네." },
+
+    { "id": "worry", "text": "그런데 요즘 초원에 슬라임이 부쩍 늘어서 걱정이야. 아이들이 꽃밭에도 나가지 못한다네.", "next": "ask" },
+    { "id": "ask", "text": "초록 슬라임을 열 마리쯤 쫓아내 주겠나?",
+      "choices": [
+        { "text": "네, 맡겨 주세요.", "next": "slimes_yes" },
         { "text": "조금 생각해 볼게요.", "next": "later" }
       ] },
-    { "id": "yes", "text": "허허, 든든하구먼! 무엇을 부탁할지 정리해 둘 테니 그때 다시 찾아와 주게.", "next": "rest" },
-    { "id": "later", "text": "그래, 서두를 것 없네. 천천히 둘러보게나.", "next": "rest" },
-    { "id": "rest", "text": "길을 나서기 전에 광장 아래 쿠션에서 쉬어 가는 걸 잊지 말게." }
+    { "id": "slimes_yes", "text": "든든하구먼! 빨간 빛이 보이면 덮친다는 뜻이니 얼른 구르게.", "quest": { "accept": "meadow_slimes" } },
+    { "id": "slimes_wait", "text": "초원은 남쪽 길 너머라네. 힘들면 캣닢 쿠션에서 쉬어 가고, 무리하지 말게." },
+    { "id": "slimes_done", "text": "오오, 꽃밭이 조용해졌어! 아이들이 벌써 꽃을 꺾으러 나갔다네. 정말 고맙네.",
+      "quest": { "claim": "meadow_slimes", "if_full": "full" } },
+    { "id": "peace", "text": "자네 덕분에 마을이 한결 밝아졌어. 길을 나서기 전에 쿠션에서 쉬어 가는 걸 잊지 말게." }
   ]
 }

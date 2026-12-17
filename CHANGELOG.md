@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Phase 18c — quests
+- Four quests (talk, defeat, collect, visit) from 단우, 모카 and 솔. Rewards are paid once and all-or-nothing.
+- **Save format version 3**: new `quests` list; version 2 saves load with no quests accepted. `save_aliases.json` has a
+  `quests` table, and `repair_save` matches saved counts to changed goals.
+- New content format `quests/catalog.json`; dialogues gained `starts`, choice `if` and node `quest`
+  (`accept` / `claim` + `if_full`). `wind_content_validator` checks quests and their links.
+- New: `wind/quest/*`, `quest_loader`, `dialogue_flow` (split from `dialogue_loader`), `QuestKeeper`, `DialogueRules`,
+  app `QuestAlerts`; text lines in `LootToasts`; sound `ui_quest`.
+- 1079 CTest tests.
+
 ### Phase 18b — shop
 - 모카 sells potions, two weapons and three spells for runes and buys items back at 75 %. Every trade is
   all-or-nothing (`wind/shop/trade`); the save format is unchanged.

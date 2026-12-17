@@ -49,6 +49,19 @@ TEST(LootToasts, SameItemSoonAfterAddsUp) {
     EXPECT_EQ(toasts.lines().size(), 2u);
 }
 
+// 퀘스트 글 줄 (18c): 같은 이름표면 줄을 늘리지 않고 고쳐 써요
+TEST(LootToasts, TextLinesWithTheSameKeyAreRewritten) {
+    LootToasts toasts;
+    toasts.push_text("slimes", "초록 슬라임 1/10");
+    toasts.update(1.5f);
+    toasts.push_text("slimes", "초록 슬라임 2/10");
+    toasts.push_text("wings", "박쥐 날개 1/3");
+    ASSERT_EQ(toasts.lines().size(), 2u);
+    EXPECT_EQ(toasts.lines()[0].text, "초록 슬라임 2/10");
+    EXPECT_LT(toasts.lines()[0].icon, 0);
+    EXPECT_FALSE(toasts.lines()[0].warning());
+}
+
 TEST(LootToasts, BagFullIsItsOwnWarningLine) {
     const auto catalog = make_catalog();
     LootToasts toasts;

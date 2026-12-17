@@ -1,5 +1,5 @@
 // 이 파일은 무엇을 하나요?
-// 저장 맞추기의 실제 순서예요: 이름 → 자리 → 흔적 → 아이템 → 마술 칸 (save_repair.hpp 설명 참고).
+// 저장 맞추기의 실제 순서예요: 이름 → 자리 → 흔적 → 아이템 → 마술 칸 → 퀘스트 (save_repair.hpp 설명 참고).
 
 #include "game/save/save_repair.hpp"
 
@@ -9,6 +9,7 @@
 
 #include "wind/content/map_loader.hpp"
 #include "wind/items/item_catalog.hpp"
+#include "wind/quest/quest_catalog.hpp"
 #include "wind/save/save_fields.hpp"
 
 #include <algorithm>
@@ -133,6 +134,26 @@ void repair_slots(save::SaveData& data, const SaveContent& content, std::vector<
     }
 }
 
+// 퀘스트의 목표가 바뀌었을 때 (18c): 목표 수를 맞추고, 필요한 개수를 넘지 않게 하고, 다 이뤘는지 다시 정해요.
+// 보상을 받은 퀘스트는 건드리지 않아요. 모르는 퀘스트는 그대로 둬서 확인이 잡게 해요
+void repair_quests(save::SaveData& data, const quest::QuestCatalog& catalog, std::vector<std::string>& notes) {
+    for (auto& [id, entry] : data.quests) {
+        const auto* quest = catalog.find(id);
+        if (quest == nullptr || entry.state == quest::QuestState::RewardClaimed) continue;
+        auto fixed = entry;
+        fixed.counts.resize(quest->targets.size(), 0);
+        bool done = true;
+        for (std::size_t i = 0; i < fixed.counts.size(); ++i) {
+            fixed.counts[i] = std::min(fixed.counts[i], quest->targets[i].count);
+            done = done && fixed.counts[i] == quest->targets[i].count;
+        }
+        fixed.state = done ? quest::QuestState::Completed : quest::QuestState::Active;
+        if (fixed == entry) continue;
+        notes.push_back("quest " + id + " was matched to its new goals");
+        entry = std::move(fixed);
+    }
+}
+
 }  // namespace
 
 void repair_save(save::SaveData& data, const SaveContent& content, const save::SaveAliases& aliases,
@@ -145,6 +166,7 @@ void repair_save(save::SaveData& data, const SaveContent& content, const save::S
     }
     repair_stacks(data, content.catalog, notes);
     repair_slots(data, content, notes);
+    repair_quests(data, content.quests, notes);
 }
 
 }  // namespace wind::game

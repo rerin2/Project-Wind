@@ -14,6 +14,7 @@ configure_file(
 #   progression/ : 능력치·곡선·파생값 계산·레벨 비용·룬 지갑 (13a, 순수 규칙)
 #   items/   : 아이템 도감·인벤토리 규칙 (14a, 순수 규칙)
 #   shop/    : 상점 설명과 거래 규칙 (18b)
+#   quest/   : 퀘스트 설명·공책·보상 규칙 (18c)
 #   story/   : 대화 대본·NPC 설명 (18a, 순수한 값)
 #   save/    : 저장 파일 모양·읽기/쓰기·버전 변환·슬롯 파일 (16a, docs/SAVE_FORMAT.md)
 add_library(wind_shared STATIC
@@ -37,8 +38,13 @@ add_library(wind_shared STATIC
     src/content/map_checks.cpp
     src/content/entity_loader.cpp
     src/content/dialogue_loader.cpp
+    src/content/dialogue_flow.cpp
     src/content/npc_loader.cpp
     src/content/shop_loader.cpp
+    src/content/quest_loader.cpp
+    src/quest/quest_catalog.cpp
+    src/quest/quest_log.cpp
+    src/quest/quest_reward.cpp
     src/shop/trade.cpp
     src/content/attack_loader.cpp
     src/content/combat_readers.cpp
@@ -108,6 +114,9 @@ if(WIND_BUILD_TESTS)
         tests/dialogue_loader_tests.cpp
         tests/npc_loader_tests.cpp
         tests/shop_loader_tests.cpp
+        tests/quest_loader_tests.cpp
+        tests/quest_log_tests.cpp
+        tests/quest_reward_tests.cpp
         tests/trade_tests.cpp
         tests/map_checks_tests.cpp
         tests/training_dummy_loader_tests.cpp

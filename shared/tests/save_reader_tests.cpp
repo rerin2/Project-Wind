@@ -167,8 +167,8 @@ TEST(SaveReader, SurvivesWrongTypesEverywhere) {
             continue;
         }
         for (const json& wrong : {json("text"), json(-5), json(nullptr), json::array(), json::object(), json(true)}) {
-            if (wrong == json::array() && (key == "world_flags" || key == "ground_items")) {
-                continue;  // 빈 목록은 이 두 칸에서 올바른 값이에요
+            if (wrong == json::array() && (key == "world_flags" || key == "ground_items" || key == "quests")) {
+                continue;  // 빈 목록은 이 세 칸에서 올바른 값이에요
             }
             if (wrong.is_string() && key == "game_version") {
                 continue;  // 글자는 game_version에서 올바른 값이에요
@@ -193,6 +193,22 @@ TEST(SaveReader, IgnoresUnknownExtraFields) {
     doc["future_field"] = 7;
     ErrorList errors;
     EXPECT_TRUE(save_from_json(doc, "slot_1.json", errors).has_value());
+}
+
+// 퀘스트 칸 (버전 3, 18c)
+TEST(SaveReader, RejectsBrokenQuests) {
+    auto doc = save_to_json(sample_save());
+    doc["quests"][0]["state"] = "available";  // 안 받은 퀘스트는 적지 않아요
+    expect_rejected(doc, "quests[0].state");
+    doc = save_to_json(sample_save());
+    doc["quests"][0]["counts"] = {-1};
+    expect_rejected(doc, "quests[0].counts[0]");
+    doc = save_to_json(sample_save());
+    doc["quests"].push_back(doc["quests"][0]);
+    expect_rejected(doc, "quests[2].id");
+    doc = save_to_json(sample_save());
+    doc.erase("quests");
+    expect_rejected(doc, "quests");
 }
 
 }  // namespace

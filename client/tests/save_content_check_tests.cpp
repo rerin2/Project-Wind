@@ -9,6 +9,7 @@
 
 #include "wind/content/item_catalog_loader.hpp"
 #include "wind/content/map_loader.hpp"
+#include "wind/content/quest_loader.hpp"
 #include "wind/items/item_catalog.hpp"
 
 #include <gtest/gtest.h>
@@ -21,9 +22,10 @@ struct Content {
     wind::items::ItemCatalog catalog = *wind::content::load_item_catalog(WIND_TEST_CONTENT_DIR).value;
     wind::game::WeaponRack weapons = wind::game::WeaponRack::load(WIND_TEST_CONTENT_DIR, catalog);
     wind::game::SpellShelf spells;
+    wind::quest::QuestCatalog quests = *wind::content::load_quest_catalog(WIND_TEST_CONTENT_DIR).value;
 
     bool check(const SaveData& data, std::vector<std::string>& problems) {
-        return wind::game::check_save_content(data, {WIND_TEST_CONTENT_DIR, catalog, weapons, spells}, problems);
+        return wind::game::check_save_content(data, {WIND_TEST_CONTENT_DIR, catalog, weapons, spells, quests}, problems);
     }
     bool check(const SaveData& data) {
         std::vector<std::string> problems;
@@ -62,6 +64,19 @@ TEST(SaveContentCheck, RejectsUnknownItems) {
     EXPECT_FALSE(content.check(data, problems));
     ASSERT_FALSE(problems.empty());
     EXPECT_NE(problems.front().find("golden_apple"), std::string::npos);
+}
+
+// 퀘스트 (18c)
+TEST(SaveContentCheck, RejectsUnknownOrMismatchedQuests) {
+    using wind::quest::QuestState;
+    Content content;
+    auto data = good_save();
+    data.quests = {{"meadow_slimes", {QuestState::Active, {4}}}, {"village_greeting", {QuestState::RewardClaimed, {}}}};
+    EXPECT_TRUE(content.check(data));
+    data.quests["meadow_slimes"].counts = {4, 4};  // 목표는 하나예요
+    EXPECT_FALSE(content.check(data));
+    data.quests = {{"no_such_quest", {QuestState::Active, {0}}}};
+    EXPECT_FALSE(content.check(data));
 }
 
 TEST(SaveContentCheck, RejectsStacksAboveTheLimit) {

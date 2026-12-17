@@ -82,6 +82,15 @@ json ground_json(const SaveData& data) {
     return maps;
 }
 
+// 퀘스트마다 { id, state, counts } (버전 3, 18c)
+json quests_json(const SaveData& data) {
+    json list = json::array();
+    for (const auto& [id, entry] : data.quests) {
+        list.push_back({{"id", id}, {"state", quest::quest_state_key(entry.state)}, {"counts", entry.counts}});
+    }
+    return list;
+}
+
 }  // namespace
 
 json save_to_json(const SaveData& data) {
@@ -99,6 +108,7 @@ json save_to_json(const SaveData& data) {
         {"equipment", equipment_json(data)},
         {"quick_slots", slots_json(data.quick_slots)},
         {"ground_items", ground_json(data)},
+        {"quests", quests_json(data)},
         {"world_flags", data.world_flags},
         {"clock", {{"day", data.clock.day}, {"hour", data.clock.hour}}},
     };

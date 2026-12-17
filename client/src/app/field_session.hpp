@@ -55,6 +55,8 @@ public:
     [[nodiscard]] game::FieldState& field() { return *field_; }
     [[nodiscard]] const game::FieldState& field() const { return *field_; }
 
+    [[nodiscard]] const std::string& map() const { return current_map_; }  // 지금 맵 파일 (방문 퀘스트, 18c)
+
     // 화면 한 장마다 (필드 frame_update 뒤): 부활할 때인지, 출구·쉬기 요청이 있는지 보고 옮기기를 진행해요.
     // fallen_ready: "쓰러졌다" 화면이 다 나타났나, confirm: Enter를 눌렀나
     void update(float frame_seconds, bool fallen_ready, bool confirm);

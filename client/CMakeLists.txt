@@ -148,6 +148,7 @@ add_library(wind_game_core STATIC
     src/game/world/exit_watcher.cpp
     src/game/world/npc.cpp
     src/game/shop/shop_counter.cpp
+    src/game/quests/quest_keeper.cpp
     src/game/ui/area_banner.cpp
     src/game/ui/delayed_bar.cpp
     src/game/ui/hud_bar_layout.cpp
@@ -217,6 +218,7 @@ add_executable(wind_client
     src/app/shop_panel.cpp
     src/app/shop_view.cpp
     src/app/villager_panel.cpp
+    src/app/quest_alerts.cpp
     src/app/damage_number_drawing.cpp
     src/app/loot_toast_drawing.cpp
     src/app/bag_screen_view.cpp
@@ -323,6 +325,7 @@ if(WIND_BUILD_TESTS)
         tests/dialogue_box_tests.cpp
         tests/shop_screen_tests.cpp
         tests/shop_counter_tests.cpp
+        tests/quest_story_tests.cpp
         tests/rune_counter_tests.cpp
         tests/rune_orbs_tests.cpp
         tests/drop_roll_tests.cpp

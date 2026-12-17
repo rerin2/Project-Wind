@@ -53,6 +53,7 @@ public:
     void enter_area(std::string_view display_name);
     // 배너에 다른 글을 띄워요 (13b: "캣닢 쿠션을 찾았다 — 이름")
     void announce(std::string_view text) { banner_.show(text); }
+    [[nodiscard]] bool banner_visible() const { return banner_.visible(); }  // 다음 배너는 이게 사라진 뒤에 (18c)
 
     // 키 확인. UI가 키를 쓰고 있으면(시험판이 열림) 게임 입력을 막아야 해요.
     UiCommand handle_input(const engine::InputState& input, const game::InputBindings& bindings,

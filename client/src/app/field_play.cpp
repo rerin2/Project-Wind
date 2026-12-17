@@ -20,6 +20,7 @@
 #include "app/item_hud.hpp"
 #include "app/item_setup.hpp"
 #include "app/pause_menu_panel.hpp"
+#include "app/quest_alerts.hpp"
 #include "app/save_icon_view.hpp"
 #include "app/save_keeper.hpp"
 #include "app/scripted_input.hpp"
@@ -39,10 +40,12 @@
 #include "engine/ui/ui_painter.hpp"
 #include "game/input/input_bindings.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/quests/quest_keeper.hpp"
 #include "game/states/field_state.hpp"
 #include "game/ui/save_icon.hpp"
 #include "game/world/game_clock.hpp"
 
+#include "wind/content/quest_loader.hpp"
 #include "wind/log.hpp"
 #include "wind/progression/hero_name.hpp"
 
@@ -50,6 +53,7 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace wind::client {
 namespace {
@@ -94,6 +98,13 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     if (!item_setup) return PlayEnd::Failed;
     const game::ItemWorld items{item_setup->bag, item_setup->catalog, item_setup->loot, &item_setup->quick};
     const game::GearWorld gear{item_setup->worn, item_setup->weapons, item_setup->spells};
+    // 퀘스트 목록과 공책 (18c). 목록이 틀리면 시작하지 않아요 (도감과 같아요)
+    auto quest_catalog = content::load_quest_catalog(options.content_dir);
+    if (!quest_catalog.ok()) {
+        content::log_content_errors("quest catalog", quest_catalog.errors);
+        return PlayEnd::Failed;
+    }
+    game::QuestKeeper quests(std::move(*quest_catalog.value), item_setup->bag, item_setup->catalog, *progress);
     // 게임 시계: 맵을 옮겨도 이어지도록 필드 밖에 둬요 (저장에서 되살릴 수 있게 저장 담당보다 먼저)
     game::GameClock game_clock(options.start_hour.value_or(kDefaultStartHour), kSecondsPerGameHour);
     // 주인공 이름 (17a): 새 게임이면 타이틀에서 지은 이름, 이어하기면 저장에서 되살려요
@@ -101,8 +112,9 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     // 저장 담당 (16b): 이 판의 슬롯, 저장할 상태가 있는 곳. 시작할 곳을 정하며 저장을 불러와요 (손상이면 질문 창)
     SaveKeeper saver(save_folder(options), request.slot,
                      {*progress, item_setup->bag, item_setup->worn, item_setup->quick, item_setup->loot, game_clock,
-                      hero_name});
-    const auto start = choose_start(options, request.new_game, saver, *item_setup, platform, painter, bindings, frames);
+                      hero_name, quests.log()});
+    const auto start = choose_start(options, request.new_game, saver, *item_setup, quests.catalog(), platform,
+                                    painter, bindings, frames);
     if (!start) return PlayEnd::Quit;  // 미래 버전 저장·창 닫기 등 (이유는 로그에)
     log::info("Playing slot {} as '{}'", request.slot, hero_name);
 
@@ -132,7 +144,8 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     const engine::InputState no_input;                       // 옮기는 중에는 키를 안 누른 셈 쳐요
     CushionMenuPanel cushion_menu;                           // 쿠션 메뉴와 레벨업 화면 (13c)
     cushion_menu.set_spells(item_setup->spells, resources.texture(kSpellIconsTexture));  // "마술 칸" 화면 (15f)
-    VillagerPanel villager(resources, app_.audio, *item_setup, *progress);  // 대화창(18a)과 상점(18b)
+    VillagerPanel villager(resources, app_.audio, *item_setup, *progress, quests);  // 대화창(18a)과 상점(18b)
+    QuestAlerts quest_alerts(quests, app_.audio);            // 퀘스트 배너와 알림 줄 (18c)
     ItemHud item_hud(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
                      resources.texture(kSpellIconsTexture));  // 무기·마술 칸, 알림 줄 (14b·15b)
     PauseMenuPanel pause_menu(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
@@ -226,6 +239,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         const int steps = cushion_menu.is_open() || villager.is_open() ? 0 : ticks;
         for (int i = 0; i < steps; ++i) {
             session.field().fixed_update(clock.step_seconds(), game_input, bindings);
+            quests.step(session.field().combat(), session.map());  // 쓰러뜨린 몬스터·맵·가방 → 퀘스트 공책 (18c)
             game_clock.advance(clock.step_seconds());
         }
         // 5. 그림 넘기기, 먼지·잔상, 카메라는 화면 한 장마다 해요. alpha: 두 박자 사이 어디쯤인지
@@ -238,6 +252,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         cushion_menu.update(static_cast<float>(frame_seconds));
         villager.update(static_cast<float>(frame_seconds), session.field());  // 말을 걸었으면 열기, 글자 진행 (18a·18b)
         if (session.field().take_rune_recovered()) field_ui.announce("룬을 되찾았다");  // 흔적을 되찾았으면 배너 (14e)
+        quest_alerts.update(!villager.visible() && !session.busy(), field_ui, item_hud);  // 대화가 끝난 뒤에 (18c)
         field_ui.update(static_cast<float>(frame_seconds), collect_hud_info(session.field(), *progress));
         item_hud.update(static_cast<float>(frame_seconds), session.field());  // 알림·무기·마술 칸 (14b·15b)
         // 일시정지 메뉴: 쓰러짐·쉬기·맵 옮기기·쿠션 메뉴가 되면 저절로 닫혀요 (15e)

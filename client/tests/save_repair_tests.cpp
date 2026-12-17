@@ -9,6 +9,7 @@
 
 #include "wind/content/item_catalog_loader.hpp"
 #include "wind/content/map_loader.hpp"
+#include "wind/content/quest_loader.hpp"
 #include "wind/items/item_catalog.hpp"
 
 #include <gtest/gtest.h>
@@ -25,12 +26,13 @@ struct World {
     wind::items::ItemCatalog catalog = *wind::content::load_item_catalog(WIND_TEST_CONTENT_DIR).value;
     wind::game::WeaponRack weapons = wind::game::WeaponRack::load(WIND_TEST_CONTENT_DIR, catalog);
     wind::game::SpellShelf spells;
+    wind::quest::QuestCatalog quests = *wind::content::load_quest_catalog(WIND_TEST_CONTENT_DIR).value;
     wind::save::SaveAliases aliases;
     std::vector<std::string> notes;
 
     // 고친 다음 확인까지 통과하나요?
     bool fix(SaveData& data) {
-        const wind::game::SaveContent content{WIND_TEST_CONTENT_DIR, catalog, weapons, spells};
+        const wind::game::SaveContent content{WIND_TEST_CONTENT_DIR, catalog, weapons, spells, quests};
         wind::game::repair_save(data, content, aliases, kVillage, notes);
         std::vector<std::string> problems;
         return wind::game::check_save_content(data, content, problems);
@@ -160,4 +162,19 @@ TEST(SaveRepair, UnusableSlotsAreOnlyEmptied) {
     EXPECT_EQ(data.quick_slots[1], "");
     EXPECT_EQ(data.spell_slots[1], "");
     EXPECT_EQ(data.learned_spells.size(), 2u);  // 배운 것은 그대로
+}
+
+// 퀘스트의 목표 수나 개수가 바뀌었으면 맞춰 주고, 다 이뤘는지 다시 정해요 (18c)
+TEST(SaveRepair, QuestCountsFollowTheNewGoals) {
+    using wind::quest::QuestState;
+    World w;
+    auto data = good_save();
+    data.quests = {{"meadow_slimes", {QuestState::Active, {15}}},           // 예전 목표는 20마리였어요
+                   {"village_greeting", {QuestState::Completed, {1}}},      // 인사할 사람이 늘었어요
+                   {"sol_forest", {QuestState::RewardClaimed, {}}}};
+    EXPECT_TRUE(w.fix(data));
+    EXPECT_EQ(data.quests["meadow_slimes"], (wind::quest::QuestEntry{QuestState::Completed, {10}}));
+    EXPECT_EQ(data.quests["village_greeting"], (wind::quest::QuestEntry{QuestState::Active, {1, 0}}));
+    EXPECT_EQ(data.quests["sol_forest"].state, QuestState::RewardClaimed);
+    EXPECT_EQ(w.notes.size(), 2u);
 }

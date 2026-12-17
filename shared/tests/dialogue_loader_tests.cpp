@@ -144,4 +144,65 @@ TEST(DialogueLoader, OnlyTheLastWordsOpenAShop) {
     EXPECT_TRUE(has_error_at(parse_dialogue(with_next, "d.json"), "nodes[2].opens"));
 }
 
+// 퀘스트와 이어지는 칸 (18c): 시작 고르기, 조건 있는 선택지, 받기와 보상
+json make_quest_dialogue() {
+    return json::parse(R"({ "schema_version": 1, "id": "q", "start": "ask",
+        "starts": [ { "quest": "wings", "state": "completed", "node": "pay" } ],
+        "nodes": [
+          { "id": "ask", "text": "뭐 할래?", "choices": [
+              { "text": "받을게", "next": "take", "if": { "quest": "wings", "state": "available" } },
+              { "text": "안녕" } ] },
+          { "id": "take", "text": "부탁해", "quest": { "accept": "wings" } },
+          { "id": "pay", "text": "고마워", "quest": { "claim": "wings", "if_full": "full" } },
+          { "id": "full", "text": "가방이 가득해" } ] })");
+}
+
+TEST(DialogueLoader, ReadsQuestLinks) {
+    const auto result = parse_dialogue(make_quest_dialogue(), "d.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    const auto& d = *result.value;
+    ASSERT_EQ(d.starts.size(), 1u);
+    EXPECT_EQ(d.starts[0].node, 2u);
+    EXPECT_EQ(d.starts[0].when.state, wind::quest::QuestState::Completed);
+    ASSERT_TRUE(d.nodes[0].choices[0].when.has_value());
+    EXPECT_FALSE(d.nodes[0].choices[1].when.has_value());
+    EXPECT_EQ(d.nodes[1].action, wind::story::DialogueAction::AcceptQuest);
+    EXPECT_EQ(d.nodes[2].quest, "wings");
+    EXPECT_EQ(d.nodes[2].if_full, 3u);
+}
+
+TEST(DialogueLoader, RejectsBrokenQuestLinks) {
+    auto doc = make_quest_dialogue();
+    doc["starts"][0]["node"] = "nowhere";
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "starts[0].node"));
+    doc = make_quest_dialogue();
+    doc["starts"][0]["state"] = "almost";
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "starts[0].state"));
+    doc = make_quest_dialogue();
+    doc["nodes"][2]["quest"].erase("if_full");  // 가방이 가득할 때 할 말이 없어요
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[2].quest.if_full"));
+    doc = make_quest_dialogue();
+    doc["nodes"][1]["quest"]["claim"] = "wings";  // 둘 다
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[1].quest"));
+    doc = make_quest_dialogue();
+    doc["nodes"][3]["quest"] = {{"accept", "wings"}};  // 못 받아서 간 곳이 또 퀘스트 일을 해요
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[2].quest.if_full"));
+    doc = make_quest_dialogue();
+    doc["nodes"][0]["choices"][1]["if"] = {{"quest", "wings"}, {"state", "active"}};  // 늘 보이는 선택지가 없어요
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[0].choices"));
+}
+
+TEST(DialogueLoader, CountsOnlyChoicesThatCanShowTogether) {
+    auto doc = make_quest_dialogue();
+    auto& choices = doc["nodes"][0]["choices"];
+    for (const char* state : {"active", "completed", "reward_claimed"}) {  // 한 번에 하나만 보여요
+        choices.push_back({{"text", "x"}, {"if", {{"quest", "wings"}, {"state", state}}}});
+    }
+    choices.push_back({{"text", "y"}});
+    choices.push_back({{"text", "z"}});
+    EXPECT_TRUE(parse_dialogue(doc, "d.json").ok());  // 늘 3 + 조건 1 = 4
+    choices.push_back({{"text", "w"}});
+    EXPECT_TRUE(has_error_at(parse_dialogue(doc, "d.json"), "nodes[0].choices"));
+}
+
 }  // namespace

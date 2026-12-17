@@ -58,6 +58,7 @@ content::LoadResult<SaveAliases> parse_save_aliases(const nlohmann::json& docume
         aliases.items = read_table(reader, "items", false);
         aliases.spells = read_table(reader, "spells", false);
         aliases.cushions = read_table(reader, "cushions", false);
+        aliases.quests = read_table(reader, "quests", false);
         aliases.maps = read_table(reader, "maps", true);
     } else if (errors.empty()) {
         errors.add(file, "", "expected a JSON object");

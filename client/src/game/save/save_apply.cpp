@@ -14,6 +14,7 @@
 #include "wind/items/item_catalog.hpp"
 #include "wind/items/quick_slots.hpp"
 #include "wind/log.hpp"
+#include "wind/quest/quest_log.hpp"
 
 #include <utility>
 
@@ -96,6 +97,7 @@ bool apply_save(const save::SaveData& data, SaveSources& sources, const items::I
     sources.loot = rebuild_loot(data);
     sources.clock.set(data.clock.day, data.clock.hour);
     sources.hero_name = data.hero_name;  // 이름 (17a)
+    sources.quests.restore(data.quests);  // 퀘스트 공책 (18c)
     return true;
 }
 

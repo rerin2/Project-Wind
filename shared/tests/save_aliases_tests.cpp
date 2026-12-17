@@ -90,3 +90,17 @@ TEST(SaveAliases, RefundStopsAtTheWalletLimit) {
     wind::save::refund_trace(data, notes);
     EXPECT_EQ(data.runes, wind::progression::RuneWallet::kMax);
 }
+
+// 퀘스트 이름 (18c): 두 퀘스트를 하나로 합치면 더 나아간 쪽이 남아요 (보상을 두 번 받지 않게)
+TEST(SaveAliases, MergedQuestsKeepTheFurtherOne) {
+    using wind::quest::QuestState;
+    SaveData data;
+    data.quests = {{"a_old", {QuestState::RewardClaimed, {}}}, {"new", {QuestState::Active, {1}}}, {"gone", {QuestState::Active, {2}}}};
+    SaveAliases aliases;
+    aliases.quests = {{"a_old", "new"}, {"gone", std::nullopt}};
+    std::vector<std::string> notes;
+    wind::save::apply_aliases(data, aliases, notes);
+    ASSERT_EQ(data.quests.size(), 1u);
+    EXPECT_EQ(data.quests.at("new").state, QuestState::RewardClaimed);
+    EXPECT_EQ(notes.size(), 2u);
+}

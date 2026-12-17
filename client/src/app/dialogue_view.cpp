@@ -124,7 +124,7 @@ void DialogueView::draw_words(engine::UiPainter& painter, engine::RectF panel, c
 }
 
 void DialogueView::draw_choices(engine::UiPainter& painter, engine::RectF panel, const game::DialogueBox& box) const {
-    const auto& choices = box.node().choices;
+    const auto& choices = box.choices();
     float width = kChoiceMinWidth;  // 가장 긴 글에 맞춰 모두 같은 너비로
     for (const auto& choice : choices) {
         width = std::max(width, painter.measure(engine::FontStyle::Regular, choice.text) + kChoicePadX * 2.0f);

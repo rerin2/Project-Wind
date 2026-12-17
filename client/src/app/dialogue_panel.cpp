@@ -7,6 +7,7 @@
 #include "engine/input/input_state.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "game/input/input_bindings.hpp"
+#include "game/quests/quest_keeper.hpp"
 #include "game/states/field_state.hpp"
 
 #include <array>
@@ -62,7 +63,8 @@ bool DialoguePanel::handle_input(const engine::InputState& input, const game::In
 void DialoguePanel::update(float dt_seconds, game::FieldState& field) {
     if (const game::Npc* npc = field.take_talk_request()) {
         view_.show(npc->data.name, resources_.texture(npc->data.portrait));
-        box_.open(npc->dialogue);
+        quests_.talked_to(npc->data.id);  // "인사하기" 퀘스트가 세요 (18c)
+        box_.open(npc->dialogue, &quests_);
         shop_ = npc->shop;
         letters_ = kLettersPerSound;                 // 첫 글자에서 바로 소리가 나게
         if (!box_.is_open()) field.end_talk();       // 빈 대본이면 열리지 않아요 (주인공이 굳지 않게)

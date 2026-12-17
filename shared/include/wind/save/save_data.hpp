@@ -12,6 +12,7 @@
 #include "wind/items/quick_slots.hpp"
 #include "wind/progression/spell_book.hpp"
 #include "wind/progression/stats.hpp"
+#include "wind/quest/quest_log.hpp"
 
 #include <array>
 #include <cstdint>
@@ -23,7 +24,7 @@
 namespace wind::save {
 
 // 지금 저장 형식 버전 (바꾸면 save_migration.cpp에 변환 단계를 하나 더해요)
-inline constexpr std::int64_t kSaveSchemaVersion = 2;  // 2: 주인공 이름 (17a)
+inline constexpr std::int64_t kSaveSchemaVersion = 3;  // 2: 주인공 이름 (17a), 3: 퀘스트 (18c)
 
 // 파일의 "equipment" 칸 이름. EquipSlot 순서와 같아요 (Weapon, Head, Body, Accessory)
 inline constexpr std::array<std::string_view, items::kEquipSlotCount> kEquipSlotKeys{"weapon", "head", "body",
@@ -102,6 +103,9 @@ struct SaveData {
     std::array<std::string, items::kEquipSlotCount> equipment;  // EquipSlot 순서
     std::array<std::string, items::QuickSlots::kCount> quick_slots;
     std::vector<SavedMapLoot> ground;                           // 맵마다 바닥 아이템
+
+    // 퀘스트 공책: 받은 적 있는 퀘스트만 (버전 3부터, 18c)
+    quest::QuestLog::Entries quests;
 
     // 월드
     std::vector<std::string> world_flags;  // 열린 상자·처치한 보스 등 (18~19단계부터)

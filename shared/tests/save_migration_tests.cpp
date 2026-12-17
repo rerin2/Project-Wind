@@ -35,12 +35,12 @@ const std::array<MigrationStep, 2> kFakeSteps{
 };
 
 TEST(SaveMigration, CurrentVersionIsOnePlusSteps) {
-    EXPECT_EQ(wind::save::kSaveSchemaVersion, 2);
-    EXPECT_EQ(wind::save::save_migration_steps().size(), 1u);
+    EXPECT_EQ(wind::save::kSaveSchemaVersion, 3);
+    EXPECT_EQ(wind::save::save_migration_steps().size(), 2u);
 }
 
 TEST(SaveMigration, CurrentVersionPassesUnchanged) {
-    json doc = {{"schema_version", 2}, {"runes", 5}};
+    json doc = {{"schema_version", 3}, {"runes", 5}};
     const auto before = doc;
     ErrorList errors;
     EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
@@ -85,7 +85,7 @@ TEST(SaveMigration, VersionOneGetsTheDefaultHeroName) {
     json doc = {{"schema_version", 1}, {"hero", {{"runes", 3}}}};
     ErrorList errors;
     EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
-    EXPECT_EQ(doc["schema_version"], 2);
+    EXPECT_EQ(doc["schema_version"], wind::save::kSaveSchemaVersion);
     EXPECT_EQ(doc["hero"]["name"], "나비");
     EXPECT_EQ(doc["hero"]["runes"], 3);  // 다른 칸은 그대로
 }
@@ -96,6 +96,16 @@ TEST(SaveMigration, VersionOneWithoutHeroIsLeftForTheReader) {
     ErrorList errors;
     EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
     EXPECT_EQ(doc["hero"], 7);
+}
+
+// 진짜 단계 2 → 3 (18c): 퀘스트 칸이 없는 옛 저장은 "아무 퀘스트도 안 받음"이 돼요
+TEST(SaveMigration, VersionTwoGetsAnEmptyQuestList) {
+    json doc = {{"schema_version", 2}, {"hero", {{"runes", 3}}}};
+    ErrorList errors;
+    EXPECT_EQ(migrate_save(doc, "slot_1.json", errors), MigrateResult::Ok);
+    EXPECT_EQ(doc["schema_version"], 3);
+    EXPECT_EQ(doc["quests"], json::array());
+    EXPECT_EQ(doc["hero"]["runes"], 3);
 }
 
 TEST(SaveMigration, MissingOrBadVersionIsInvalid) {

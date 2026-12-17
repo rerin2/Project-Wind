@@ -1,5 +1,5 @@
 // 이 파일은 무엇을 하나요?
-// 저장 ↔ 콘텐츠 확인의 실제 순서예요: 아이템 → 마술 → 맵. 틀린 곳을 모두 모아 적어요.
+// 저장 ↔ 콘텐츠 확인의 실제 순서예요: 아이템 → 마술 → 퀘스트 → 맵. 틀린 곳을 모두 모아 적어요.
 
 #include "game/save/save_content_check.hpp"
 
@@ -9,6 +9,7 @@
 
 #include "wind/content/map_loader.hpp"
 #include "wind/items/item_catalog.hpp"
+#include "wind/quest/quest_catalog.hpp"
 
 #include <map>
 #include <optional>
@@ -86,6 +87,18 @@ void check_spells(const save::SaveData& data, const SaveContent& content, std::v
     }
 }
 
+// 퀘스트: 목록에 있고, 목표마다 개수가 하나씩 (보상을 받은 것은 개수를 안 적어요, 18c)
+void check_quests(const save::SaveData& data, const SaveContent& content, std::vector<std::string>& problems) {
+    for (const auto& [id, entry] : data.quests) {
+        const auto* quest = content.quests.find(id);
+        if (quest == nullptr) {
+            problems.push_back("unknown quest " + id);
+        } else if (entry.state != quest::QuestState::RewardClaimed && entry.counts.size() != quest->targets.size()) {
+            problems.push_back("quest " + id + " has a different number of targets");
+        }
+    }
+}
+
 // 맵에 이 id의 쿠션이 있나요?
 bool has_cushion(const world::MapData& map, const std::string& id) {
     for (const auto& entity : map.entities) {
@@ -122,6 +135,7 @@ bool check_save_content(const save::SaveData& data, const SaveContent& content, 
     const auto before = problems.size();
     check_items(data, content, problems);
     check_spells(data, content, problems);
+    check_quests(data, content, problems);
     check_maps(data, content, problems);
     return problems.size() == before;
 }

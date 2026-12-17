@@ -27,7 +27,9 @@ namespace wind::content {
 inline constexpr std::int64_t kDialogueSchemaVersion = 1;
 inline constexpr std::size_t kMaxDialogueNodes = 128;       // 마디 수 상한
 inline constexpr std::size_t kMinDialogueChoices = 2;       // 선택지는 2개부터 (1개면 next를 쓰면 돼요)
-inline constexpr std::size_t kMaxDialogueChoices = 4;       // 대화창 위에 쌓을 수 있는 만큼
+inline constexpr std::size_t kMaxDialogueChoices = 4;       // 대화창 위에 쌓을 수 있는 만큼 (한 번에 보이는 수)
+inline constexpr std::size_t kMaxListedChoices = 12;        // 조건 있는 것까지 적을 수 있는 수 (18c)
+inline constexpr std::size_t kMaxDialogueStarts = 32;       // 퀘스트 상태에 따른 시작 수 (18c)
 inline constexpr std::size_t kMaxDialogueTextBytes = 300;   // 말 길이 (바이트, 한글 100자: 대화창 세 줄)
 inline constexpr std::size_t kMaxDialogueChoiceBytes = 72;  // 선택지 길이 (바이트, 한글 24자)
 

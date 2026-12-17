@@ -113,7 +113,10 @@ TEST(ContentAudit, FindsMissingFilesAndSmallPictures) {
     EXPECT_TRUE(copy.found("monsters/bat.json", "missing or broken BMP image: monsters/bat.bmp"));
     EXPECT_TRUE(copy.found("items/catalog.json", "needs at least 1296x16"));
     EXPECT_TRUE(copy.found("npcs/moka.json", "needs at least 192x48"));
-    EXPECT_EQ(copy.count(), 5u);
+    // 솔의 대화가 없으면 솔의 퀘스트도 받거나 끝낼 수 없어요 (18c)
+    EXPECT_TRUE(copy.found("quests/catalog.json", "no dialogue gives this quest"));
+    EXPECT_TRUE(copy.found("quests/catalog.json", "no dialogue pays the reward of this quest"));
+    EXPECT_EQ(copy.count(), 7u);
 }
 
 TEST(ContentAudit, FindsUnknownIds) {
@@ -140,5 +143,18 @@ TEST(ContentAudit, FindsBrokenShops) {
     EXPECT_TRUE(copy.found("shops/moka.json", "unknown spell: moon_blad"));
     EXPECT_TRUE(copy.found("shops/moka.json", "no price in the catalog: greatsword"));
     EXPECT_TRUE(copy.found("npcs/sol.json", "no dialogue node opens this shop"));
+    EXPECT_EQ(copy.count(), 4u);
+}
+
+TEST(ContentAudit, FindsBrokenQuests) {
+    ContentCopy copy("quests");
+    copy.change("quests/catalog.json", "\"slime_green\"", "\"slime_gren\"");
+    copy.change("quests/catalog.json", "maps/test_forest.json", "maps/test_forrest.json");
+    copy.change("dialogue/sol.json", "\"accept\": \"sol_forest\"", "\"accept\": \"sol_forrest\"");
+    copy.audit();
+    EXPECT_TRUE(copy.found("quests/catalog.json", "unknown target: slime_gren"));
+    EXPECT_TRUE(copy.found("quests/catalog.json", "unknown target: maps/test_forrest.json"));
+    EXPECT_TRUE(copy.found("quests/catalog.json", "no dialogue gives this quest"));
+    EXPECT_TRUE(copy.found("dialogue/sol.json", "unknown quest: sol_forrest"));
     EXPECT_EQ(copy.count(), 4u);
 }

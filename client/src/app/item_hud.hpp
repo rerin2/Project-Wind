@@ -10,6 +10,9 @@
 #include "app/quick_slots_hud.hpp"
 #include "game/ui/loot_toasts.hpp"
 
+#include <string>
+#include <utility>
+
 namespace wind::engine {
 class UiPainter;
 }
@@ -31,6 +34,10 @@ public:
 
     // 화면 한 장마다: 필드의 알림을 가져오고 시계를 돌려요
     void update(float dt_seconds, game::FieldState& field);
+    // 알림 줄에 글 한 줄 (퀘스트 개수, 18c). 같은 key의 줄이 떠 있으면 고쳐 써요
+    void note(std::string key, std::string text) { toasts_.push_text(std::move(key), std::move(text)); }
+    // 아이템을 받았다는 알림 (퀘스트 보상, 18c)
+    void received(const items::ItemStack& stack);
     // 무기·마술 칸, 그 위 알림 줄
     void draw(engine::UiPainter& painter, engine::Vec2 screen) const;
 

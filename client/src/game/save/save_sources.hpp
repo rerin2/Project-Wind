@@ -16,6 +16,10 @@ class Equipment;
 class QuickSlots;
 }  // namespace wind::items
 
+namespace wind::quest {
+class QuestLog;
+}
+
 namespace wind::game {
 
 class HeroProgress;
@@ -30,6 +34,7 @@ struct SaveSources {
     LootStore& loot;          // 맵마다 바닥 아이템
     GameClock& clock;         // 게임 시계
     std::string& hero_name;  // 주인공 이름 (17a)
+    quest::QuestLog& quests;  // 퀘스트 공책 (18c)
 };
 
 // 지금 필드의 주인공 (어느 맵 어디, HP·MP)

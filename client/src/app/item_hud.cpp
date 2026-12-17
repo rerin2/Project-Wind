@@ -26,6 +26,10 @@ void ItemHud::update(float dt_seconds, game::FieldState& field) {
     quick_.update(dt_seconds, quick_info());        // 단축 칸 (15f)
 }
 
+void ItemHud::received(const items::ItemStack& stack) {
+    toasts_.push({stack, game::LootNotice::Kind::PickedUp}, items_.catalog);
+}
+
 std::array<QuickSlotInfo, QuickSlotsHud::kCount> ItemHud::quick_info() const {
     std::array<QuickSlotInfo, QuickSlotsHud::kCount> info{};
     for (std::size_t i = 0; i < info.size(); ++i) {

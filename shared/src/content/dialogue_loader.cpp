@@ -1,7 +1,9 @@
 // 이 파일은 무엇을 하나요?
-// 대화 파일 읽기: 1) 마디를 하나씩 읽고 2) 마디 이름을 번호로 바꿔 잇고 3) 길이 모두 통하는지 확인해요.
+// 대화 파일 읽기: 1) 마디를 하나씩 읽고 2) 마디 이름을 번호로 바꿔 잇고 3) 길이 모두 통하는지 확인해요 (dialogue_flow).
 
 #include "wind/content/dialogue_loader.hpp"
+
+#include "dialogue_flow.hpp"
 
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_file.hpp"
@@ -21,21 +23,60 @@ constexpr std::size_t kMaxIdLength = 64;  // 이름표 글자 수 상한 (바이
 struct Link {
     std::string field;                             // 오류 주소 (예: nodes[0].choices[1].next)
     std::string target;                            // 가고 싶은 마디 이름
-    std::size_t node = 0;                          // 이 칸이 있는 마디 번호
-    std::optional<std::size_t> choice = std::nullopt;  // 선택지의 next면 그 선택지 번호
+    enum class From { Next, Choice, IfFull, Start } from = From::Next;  // 어떤 칸인지
+    std::size_t index = 0;                         // 이 칸이 있는 마디 번호 (Start면 starts의 번호)
+    std::size_t choice = 0;                        // 선택지의 next면 그 선택지 번호
 };
 
+// key 칸에 적힌 마디 이름을 이음 목록에 적어요
+void read_target(JsonReader& reader, std::string_view key, Link link, std::vector<Link>& links) {
+    if (auto target = reader.string(key, kMaxIdLength)) {
+        link.field = reader.field_path(key);
+        link.target = std::move(*target);
+        links.push_back(std::move(link));
+    }
+}
+
 // "next"가 있으면 읽어서 이음 목록에 적어요 (없으면 "대화 끝"이라 그냥 넘어가요)
-void read_link(JsonReader& reader, std::size_t node, std::optional<std::size_t> choice, std::vector<Link>& links) {
-    if (!reader.has("next")) return;
-    if (auto target = reader.string("next", kMaxIdLength)) {
-        links.push_back({reader.field_path("next"), std::move(*target), node, choice});
+void read_next(JsonReader& reader, Link link, std::vector<Link>& links) {
+    if (reader.has("next")) read_target(reader, "next", std::move(link), links);
+}
+
+// 퀘스트 조건의 두 칸: "quest"와 "state" (18c)
+std::optional<story::QuestCondition> read_condition(JsonReader& reader) {
+    if (!reader.valid()) return std::nullopt;
+    auto quest = reader.string("quest", kMaxIdLength);
+    const auto key = reader.string("state", kMaxIdLength);
+    const auto state = key ? quest::quest_state_from(*key) : std::nullopt;
+    if (key && !state) reader.error(reader.field_path("state"), "unknown quest state: " + *key);
+    if (!quest || !state) return std::nullopt;
+    return story::QuestCondition{std::move(*quest), *state};
+}
+
+// "quest": { "accept": id } 또는 { "claim": id, "if_full": 마디 } (18c): 마디가 나올 때 할 일
+void read_action(JsonReader& reader, std::size_t node_index, story::DialogueNode& node, std::vector<Link>& links) {
+    if (!reader.has("quest")) return;
+    const auto* object = reader.object("quest");
+    if (object == nullptr) return;
+    JsonReader action(*object, reader.file(), reader.field_path("quest"), reader.errors());
+    const bool claim = action.has("claim");
+    if (claim == action.has("accept")) {
+        action.error(reader.field_path("quest"), "needs exactly one of \"accept\" or \"claim\"");
+        return;
+    }
+    if (auto id = action.string(claim ? "claim" : "accept", kMaxIdLength)) node.quest = std::move(*id);
+    node.action = claim ? story::DialogueAction::ClaimReward : story::DialogueAction::AcceptQuest;
+    // 가방이 가득하면 할 말이 꼭 있어야 해요 (안 그러면 보상을 준 것처럼 말하고 안 줘요)
+    if (claim) {
+        read_target(action, "if_full", {.from = Link::From::IfFull, .index = node_index}, links);
+    } else if (action.has("if_full")) {
+        action.error(action.field_path("if_full"), "only \"claim\" can fail");
     }
 }
 
 // 마디 하나의 선택지들을 읽어요
 void read_choices(JsonReader& reader, std::size_t node_index, story::DialogueNode& node, std::vector<Link>& links) {
-    const auto* list = reader.array("choices", kMaxDialogueChoices);
+    const auto* list = reader.array("choices", kMaxListedChoices);
     if (list == nullptr) return;
     if (list->size() < kMinDialogueChoices) {
         reader.error(reader.field_path("choices"), "needs at least 2 choices (use \"next\" for a single path)");
@@ -44,8 +85,27 @@ void read_choices(JsonReader& reader, std::size_t node_index, story::DialogueNod
         JsonReader item((*list)[i], reader.file(), reader.index_path("choices", i), reader.errors());
         if (!item.valid()) continue;
         auto text = item.string("text", kMaxDialogueChoiceBytes);
-        read_link(item, node_index, i, links);
-        node.choices.push_back({text ? std::move(*text) : std::string{}, std::nullopt});
+        read_next(item, {.from = Link::From::Choice, .index = node_index, .choice = i}, links);
+        std::optional<story::QuestCondition> when;
+        if (item.has("if")) {  // 퀘스트 상태에 따라 보이는 선택지 (18c)
+            if (const auto* object = item.object("if")) {
+                JsonReader condition(*object, reader.file(), item.field_path("if"), reader.errors());
+                when = read_condition(condition);
+            }
+        }
+        node.choices.push_back({text ? std::move(*text) : std::string{}, std::nullopt, std::move(when)});
+    }
+}
+
+// 퀘스트 상태에 따른 시작 마디들 (선택, 18c). 조건과 "node" 한 칸
+void read_starts(JsonReader& reader, story::Dialogue& dialogue, std::vector<Link>& links) {
+    const auto* list = reader.has("starts") ? reader.array("starts", kMaxDialogueStarts) : nullptr;
+    for (std::size_t i = 0; list != nullptr && i < list->size(); ++i) {
+        JsonReader item((*list)[i], reader.file(), reader.index_path("starts", i), reader.errors());
+        auto when = read_condition(item);
+        if (!when) continue;  // 이유는 공책에 적혔고, 이 대화는 어차피 거절돼요
+        read_target(item, "node", {.from = Link::From::Start, .index = i}, links);
+        dialogue.starts.push_back({std::move(*when), 0});
     }
 }
 
@@ -72,63 +132,12 @@ void connect(story::Dialogue& dialogue, const std::vector<Link>& links,
             errors.add(file, link.field, "unknown dialogue node: " + link.target);
             continue;
         }
-        story::DialogueNode& node = dialogue.nodes[link.node];
-        (link.choice ? node.choices[*link.choice].next : node.next) = found->second;
-    }
-}
-
-// 이 마디에서 바로 갈 수 있는 곳들 (비어 있는 값 = 대화 끝)
-std::vector<std::optional<std::size_t>> ways_out(const story::DialogueNode& node) {
-    if (node.choices.empty()) return {node.next};
-    std::vector<std::optional<std::size_t>> ways;
-    for (const auto& choice : node.choices) ways.push_back(choice.next);
-    return ways;
-}
-
-// 처음 마디에서 갈 수 있는 마디 표시 (길을 따라가며 색칠하기)
-std::vector<bool> reachable_nodes(const story::Dialogue& dialogue) {
-    std::vector<bool> seen(dialogue.nodes.size(), false);
-    std::vector<std::size_t> todo{dialogue.start};
-    seen[dialogue.start] = true;
-    while (!todo.empty()) {
-        const std::size_t at = todo.back();
-        todo.pop_back();
-        for (const auto& next : ways_out(dialogue.nodes[at])) {
-            if (!next || seen[*next]) continue;
-            seen[*next] = true;
-            todo.push_back(*next);
+        switch (link.from) {
+            case Link::From::Next: dialogue.nodes[link.index].next = found->second; break;
+            case Link::From::Choice: dialogue.nodes[link.index].choices[link.choice].next = found->second; break;
+            case Link::From::IfFull: dialogue.nodes[link.index].if_full = found->second; break;
+            case Link::From::Start: dialogue.starts[link.index].node = found->second; break;
         }
-    }
-    return seen;
-}
-
-// 대화를 끝낼 수 있는 마디 표시: 바로 끝나거나, 끝낼 수 있는 마디로 이어지면 돼요.
-// 더 바뀌는 것이 없을 때까지 되풀이해요 (많아야 마디 수만큼).
-std::vector<bool> finishing_nodes(const story::Dialogue& dialogue) {
-    std::vector<bool> ends(dialogue.nodes.size(), false);
-    for (bool changed = true; changed;) {
-        changed = false;
-        for (std::size_t i = 0; i < dialogue.nodes.size(); ++i) {
-            if (ends[i]) continue;
-            for (const auto& next : ways_out(dialogue.nodes[i])) {
-                if (next && !ends[*next]) continue;
-                ends[i] = true;
-                changed = true;
-                break;
-            }
-        }
-    }
-    return ends;
-}
-
-// 길 검사: 아무도 안 가는 마디, 끝낼 수 없는 마디를 찾아요
-void check_flow(const story::Dialogue& dialogue, const std::string& file, ErrorList& errors) {
-    const auto reachable = reachable_nodes(dialogue);
-    const auto finishing = finishing_nodes(dialogue);
-    for (std::size_t i = 0; i < dialogue.nodes.size(); ++i) {
-        const std::string path = "nodes[" + std::to_string(i) + "]";
-        if (!reachable[i]) errors.add(file, path, "no path leads to this node: " + dialogue.nodes[i].id);
-        if (!finishing[i]) errors.add(file, path, "the dialogue can never end from this node: " + dialogue.nodes[i].id);
     }
 }
 
@@ -162,12 +171,14 @@ LoadResult<story::Dialogue> parse_dialogue(const nlohmann::json& document, const
             if (item.has("next") && item.has("choices")) {
                 item.error(item.field_path("next"), "use either \"next\" or \"choices\", not both");
             }
-            read_link(item, i, std::nullopt, links);
+            read_next(item, {.index = i}, links);
             if (item.has("choices")) read_choices(item, i, node, links);
             read_opens(item, node);
+            read_action(item, i, node, links);
         }
         dialogue.nodes.push_back(std::move(node));
     }
+    read_starts(reader, dialogue, links);
     if (!errors.empty()) return {std::nullopt, errors.take()};  // 모양이 틀리면 이어 보지 않아요
 
     // 2) 이름을 번호로 잇기
@@ -180,7 +191,7 @@ LoadResult<story::Dialogue> parse_dialogue(const nlohmann::json& document, const
     if (!errors.empty()) return {std::nullopt, errors.take()};  // 끊긴 연결
 
     // 3) 길 검사
-    check_flow(dialogue, file, errors);
+    check_dialogue_flow(dialogue, file, errors);
     if (!errors.empty()) return {std::nullopt, errors.take()};
     return {std::move(dialogue), {}};
 }

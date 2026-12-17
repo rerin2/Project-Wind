@@ -6,11 +6,25 @@
     { "id": "hello", "text": "어서 와요! 햇살 마을에서 제일 부지런한 잡화점, 모카네 가판대예요.", "next": "ask" },
     { "id": "ask", "text": "무엇이 궁금해요?",
       "choices": [
+        { "text": "박쥐 날개를 가져왔어요.", "next": "wings_done", "if": { "quest": "moka_wings", "state": "completed" } },
         { "text": "물건을 보고 싶어요.", "next": "goods" },
+        { "text": "도와드릴 일이 있나요?", "next": "wings", "if": { "quest": "moka_wings", "state": "available" } },
+        { "text": "날개는 어디서 구하죠?", "next": "wings_hint", "if": { "quest": "moka_wings", "state": "active" } },
         { "text": "마을 밖은 위험한가요?", "next": "outside" },
         { "text": "다음에 올게요.", "next": "bye" }
       ] },
     { "id": "goods", "text": "천천히 구경해요! 필요 없는 물건이 있으면 제가 사 드릴게요.", "opens": "shop" },
+    { "id": "wings", "text": "마침 잘됐다! 박쥐 날개로 가벼운 우산을 만들어 팔고 싶은데, 세 개만 구해 줄래요?",
+      "choices": [
+        { "text": "네, 구해 올게요.", "next": "wings_yes" },
+        { "text": "지금은 어려워요.", "next": "ask" }
+      ] },
+    { "id": "wings_yes", "text": "고마워요! 초원 동쪽 숲에 박쥐가 살아요. 실수로 저한테 팔아 버리면 안 돼요?",
+      "quest": { "accept": "moka_wings" } },
+    { "id": "wings_hint", "text": "초원 동쪽 숲의 박쥐가 가끔 떨어뜨려요. 쿠션에서 쉬면 박쥐들이 다시 나타난답니다.", "next": "ask" },
+    { "id": "wings_done", "text": "와, 윤기가 흐르는 좋은 날개네요! 여기 수고비예요. 우산이 잘 팔리면 다 손님 덕분이에요.",
+      "quest": { "claim": "moka_wings", "if_full": "full" } },
+    { "id": "full", "text": "어머, 가방이 꽉 찼네요. 자리를 조금 비우고 다시 말해 줘요. 날개는 그대로 가지고 있고요.", "next": "ask" },
     { "id": "outside", "text": "남쪽 길을 나가면 바로 초원이에요. 슬라임이 잔뜩 뛰어다니니까 빨간 빛이 보이면 얼른 피해요.", "next": "outside_tip" },
     { "id": "outside_tip", "text": "힘들면 캣닢 쿠션에서 쉬어 가요. 광장 아래에도 하나 있답니다.", "next": "ask" },
     { "id": "bye", "text": "그럼요. 조심해서 다녀요!" }

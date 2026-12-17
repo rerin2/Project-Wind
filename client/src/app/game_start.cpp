@@ -80,7 +80,7 @@ std::filesystem::path save_folder(const ClientOptions& options) {
 }
 
 std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_game, SaveKeeper& saver, ItemSetup& items,
-                                       engine::SdlPlatform& platform, engine::UiPainter& painter,
+                                       const quest::QuestCatalog& quests, engine::SdlPlatform& platform, engine::UiPainter& painter,
                                        const game::InputBindings& bindings, std::uint64_t& frame) {
     const StartPoint fresh{options.map, std::nullopt, std::nullopt, true};
     if (new_game) {
@@ -89,8 +89,8 @@ std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_ga
         set_aside_corrupt_files(saver);  // 손상된 옛 파일이 다음 이어하기에서 확인 창을 띄우지 않게 (17a)
         return fresh;
     }
-    // 콘텐츠 확인: 아이템·마술·맵·쿠션 (배운 마술은 여기서 선반에 올라가요)
-    const game::SaveContent content{options.content_dir, items.catalog, items.weapons, items.spells};
+    // 콘텐츠 확인: 아이템·마술·퀘스트·맵·쿠션 (배운 마술은 여기서 선반에 올라가요)
+    const game::SaveContent content{options.content_dir, items.catalog, items.weapons, items.spells, quests};
     const save::SaveAliases aliases = load_aliases(options.content_dir);
     const std::string start_map = ClientOptions{}.map;  // 늘 진짜 시작 맵 (시험용 --map이 아니라)
     game::SavePicker picker(

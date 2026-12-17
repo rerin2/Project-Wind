@@ -141,6 +141,7 @@ void ContentAudit::check_aliases() {
     check("items", loaded.value->items, [this](const std::string& id) { return items_.find(id) != nullptr; });
     check("spells", loaded.value->spells, [this](const std::string& id) { return spells_.contains(id); });
     check("cushions", loaded.value->cushions, [this](const std::string& id) { return cushions_.contains(id); });
+    check("quests", loaded.value->quests, [this](const std::string& id) { return quests_.contains(id); });
     check("maps", loaded.value->maps, [this](const std::string& path) { return maps_.contains(path); });
 }
 

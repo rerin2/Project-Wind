@@ -22,6 +22,9 @@ class UiPainter;
 namespace wind::game {
 class InputBindings;
 }
+namespace wind::quest {
+class QuestCatalog;
+}
 
 namespace wind::client {
 
@@ -43,7 +46,7 @@ struct StartPoint {
 // 시작할 곳을 정해요. nullopt면 게임을 꺼요(미래 버전 저장, 창 닫기, 파일 정리 실패).
 // frame: 질문 창이 그린 장수를 이어 세요
 [[nodiscard]] std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_game, SaveKeeper& saver,
-                                                     ItemSetup& items,
+                                                     ItemSetup& items, const quest::QuestCatalog& quests,
                                                      engine::SdlPlatform& platform, engine::UiPainter& painter,
                                                      const game::InputBindings& bindings, std::uint64_t& frame);
 

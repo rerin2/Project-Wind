@@ -1,6 +1,6 @@
 // 이 파일은 무엇을 하나요?
 // 저장 파일 JSON을 칸별로 읽으며 검사하는 곳이에요. 상한·범위는 docs/SAVE_FORMAT.md 5절 표와 같아요.
-// 읽는 순서: 맨 위 칸 → 주인공 → 마술 → 가방·장비·단축 칸 → 바닥 아이템 → 월드.
+// 읽는 순서: 맨 위 칸 → 주인공 → 마술 → 가방·장비·단축 칸 → 바닥 아이템 → 퀘스트 → 월드.
 // 틀린 곳을 찾아도 바로 멈추지 않고 끝까지 읽어 오류를 모아요(오류 공책은 20개까지).
 
 #include "wind/save/save_reader.hpp"
@@ -33,6 +33,8 @@ constexpr std::size_t kMaxLearned = 64;            // 배운 마술
 constexpr std::size_t kMaxBagSlots = 256;          // 가방 칸
 constexpr std::int64_t kMaxCount = 999;            // 한 묶음 개수 (도감 max_stack 상한과 같음)
 constexpr std::size_t kMaxGroundMaps = 256;        // 바닥 아이템이 있는 맵
+constexpr std::size_t kMaxQuests = 256;           // 받은 퀘스트
+constexpr std::size_t kMaxQuestCounts = 16;       // 퀘스트 하나의 목표 수
 constexpr std::size_t kMaxWorldFlags = 4096;       // 월드 깃발
 constexpr std::int64_t kMaxDay = 1'000'000;        // 게임 날짜
 constexpr double kHoursPerDay = 24.0;
@@ -198,6 +200,35 @@ void read_ground(JsonReader& root, SaveData& data) {
     }
 }
 
+// 퀘스트 공책 (버전 3, 18c): 받은 퀘스트마다 상태와 개수. 아직 안 받은 상태(locked, available)는 적지 않아요
+void read_quests(JsonReader& root, SaveData& data) {
+    const auto* list = root.array("quests", kMaxQuests);
+    for (std::size_t i = 0; list != nullptr && i < list->size(); ++i) {
+        JsonReader item((*list)[i], root.file(), root.index_path("quests", i), root.errors());
+        if (!item.valid()) continue;
+        const auto id = item.string("id", kMaxIdLength);
+        const auto key = item.string("state", kMaxIdLength);
+        const auto state = key ? quest::quest_state_from(*key) : std::nullopt;
+        if (key && (!state || *state == quest::QuestState::Locked || *state == quest::QuestState::Available)) {
+            item.error(item.field_path("state"), "not a saved quest state: " + *key);
+        }
+        quest::QuestEntry entry;
+        entry.state = state.value_or(quest::QuestState::Active);
+        const auto* counts = item.array("counts", kMaxQuestCounts);
+        for (std::size_t c = 0; counts != nullptr && c < counts->size(); ++c) {
+            const auto& value = (*counts)[c];
+            if (!value.is_number_integer() || value < 0 || value > kMaxCount) {
+                item.error(item.index_path("counts", c), "expected an integer from 0 to 999");
+                continue;
+            }
+            entry.counts.push_back(value.get<std::int32_t>());
+        }
+        if (id && !data.quests.emplace(*id, std::move(entry)).second) {
+            item.error(item.field_path("id"), "duplicate quest " + *id);
+        }
+    }
+}
+
 // 게임 시계 (hour는 24 미만)
 void read_clock(JsonReader& root, SaveData& data) {
     const auto* object = root.object("clock");
@@ -237,6 +268,7 @@ std::optional<SaveData> save_from_json(const json& doc, const std::string& file,
         std::copy(quick->begin(), quick->end(), data.quick_slots.begin());
     }
     read_ground(root, data);
+    read_quests(root, data);
     data.world_flags = id_list(root, "world_flags", kMaxWorldFlags).value_or(std::vector<std::string>{});
     read_clock(root, data);
 

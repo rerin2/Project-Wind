@@ -10,6 +10,7 @@
 #include "wind/items/equipment.hpp"
 #include "wind/items/inventory.hpp"
 #include "wind/items/quick_slots.hpp"
+#include "wind/quest/quest_log.hpp"
 
 namespace wind::game {
 
@@ -49,6 +50,7 @@ save::SaveData capture_save(const SaveSources& sources, const HeroPlace& hero) {
     }
     data.clock = {sources.clock.day(), sources.clock.hour()};
     data.hero_name = sources.hero_name;  // 이름 (17a)
+    data.quests = sources.quests.entries();  // 퀘스트 공책 (18c)
     return data;
 }
 

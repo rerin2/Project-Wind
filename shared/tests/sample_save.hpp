@@ -33,6 +33,7 @@ inline SaveData sample_save() {
     d.equipment = {"longsword", "", "", ""};
     d.quick_slots = {"", "red_potion", "", ""};
     d.ground = {SavedMapLoot{"maps/test_meadow.json", {SavedGroundItem{{"slime_gel", 2}, 320.0f, 400.0f}}}};
+    d.quests = {{"slimes", {quest::QuestState::Active, {4}}}, {"hello", {quest::QuestState::RewardClaimed, {}}}};
     d.world_flags = {"meadow_chest_1"};
     d.clock = {2, 18.5f};
     return d;

@@ -191,6 +191,8 @@ public:
     [[nodiscard]] const std::string& music() const { return map_.map.ambience.music; }
     // 지난번 뒤 생긴 소리 id들을 꺼내요 (17d). 앱이 화면 한 장마다 꺼내 소리 담당에게 넘겨요
     [[nodiscard]] std::vector<std::string> take_sounds() { return sounds_.take(); }
+    // 싸움 결과 (18c: 퀘스트 담당이 이번 박자에 쓰러뜨린 몬스터를 봐요)
+    [[nodiscard]] const FieldCombat& combat() const { return combat_; }
     // 주인공 HP (HUD 바용, 12a)
     [[nodiscard]] const Health& health() const { return player_.health(); }
     // 주인공이 쓰러져 있나요? (12b: "쓰러졌다" 화면, 12c: 부활)

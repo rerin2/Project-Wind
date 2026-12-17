@@ -26,14 +26,16 @@ class UiPainter;
 namespace wind::game {
 class FieldState;
 class InputBindings;
+class QuestKeeper;
 }  // namespace wind::game
 
 namespace wind::client {
 
 class DialoguePanel {
 public:
-    // 얼굴 그림을 읽을 곳과 소리를 낼 곳 (이 패널보다 오래 살아 있어야 해요)
-    DialoguePanel(engine::ResourceManager& resources, engine::SdlAudio& audio) : resources_(resources), audio_(audio) {}
+    // 얼굴 그림을 읽을 곳, 소리를 낼 곳, 퀘스트 담당 (18c) (이 패널보다 오래 살아 있어야 해요)
+    DialoguePanel(engine::ResourceManager& resources, engine::SdlAudio& audio, game::QuestKeeper& quests)
+        : resources_(resources), audio_(audio), quests_(quests) {}
 
     [[nodiscard]] bool is_open() const { return box_.is_open(); }
     // 창이 조금이라도 보이나요? (내려가는 중 포함: 이동안 HUD를 숨겨요)
@@ -50,6 +52,7 @@ public:
 private:
     engine::ResourceManager& resources_;
     engine::SdlAudio& audio_;
+    game::QuestKeeper& quests_;  // 말을 건 일을 알려 주고, 대화창의 퀘스트 질문에 답해요
     game::DialogueBox box_;
     DialogueView view_;
     std::optional<shop::ShopData> shop_;       // 지금 말하는 사람의 상점 (없을 수도 있어요, 18b)

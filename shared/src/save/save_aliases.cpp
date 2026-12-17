@@ -55,6 +55,20 @@ void rename_items(SaveData& data, const SaveAliases::Table& table, std::vector<s
     }
 }
 
+// 퀘스트: 없앤 것은 빼고, 두 퀘스트가 하나로 합쳐졌으면 더 나아간 쪽을 남겨요 (보상을 두 번 받지 않게, 18c)
+void rename_quests(SaveData& data, const SaveAliases::Table& table, std::vector<std::string>& notes) {
+    quest::QuestLog::Entries kept;
+    for (auto& [old_id, entry] : data.quests) {
+        std::string id = old_id;
+        rename(id, table, "quest", notes);
+        if (id.empty()) continue;
+        const auto it = kept.find(id);
+        if (it == kept.end()) kept.emplace(std::move(id), std::move(entry));
+        else if (it->second.state < entry.state) it->second = std::move(entry);
+    }
+    data.quests = std::move(kept);
+}
+
 void rename_maps(SaveData& data, const SaveAliases::Table& table, std::vector<std::string>& notes) {
     rename(data.position.map, table, "map", notes);
     if (data.last_cushion) {
@@ -91,6 +105,7 @@ void apply_aliases(SaveData& data, const SaveAliases& aliases, std::vector<std::
         rename(data.last_cushion->id, aliases.cushions, "cushion", notes);
         if (data.last_cushion->id.empty()) data.last_cushion.reset();  // 쉰 적 없는 것처럼 (맵 기본 자리에서 부활)
     }
+    rename_quests(data, aliases.quests, notes);
     rename_maps(data, aliases.maps, notes);
 }
 

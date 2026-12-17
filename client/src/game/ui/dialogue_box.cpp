@@ -19,21 +19,36 @@ float pause_after(std::string_view letter) {
 
 }  // namespace
 
-void DialogueBox::open(story::Dialogue dialogue) {
+void DialogueBox::open(story::Dialogue dialogue, DialogueRules* rules) {
     if (dialogue.nodes.empty() || dialogue.start >= dialogue.nodes.size()) return;  // 로더가 미리 걸러요
     dialogue_ = std::move(dialogue);
     ended_at_shop_ = false;
+    rules_ = rules;
+    // 시작할 말: 위에서부터 조건이 처음 맞는 것, 없으면 보통 시작 (18c)
+    for (const auto& start : dialogue_->starts) {
+        if (holds(start.when)) return enter(start.node);
+    }
     enter(dialogue_->start);
 }
 
 void DialogueBox::enter(std::size_t node_index) {
     node_ = node_index;
+    // 이 말과 함께 일어나는 일 (퀘스트 받기·보상 받기). 보상을 못 받으면 그 얘기를 하는 마디로 바꿔요.
+    // 바뀐 마디에는 일이 없어서(로더가 확인) 한 번만 바뀌어요.
+    if (node().action != story::DialogueAction::None && rules_ != nullptr && !rules_->run(node()) && node().if_full) {
+        node_ = *node().if_full;
+    }
+    // 일을 한 뒤의 상태로 보이는 선택지를 골라요
+    choices_.clear();
+    for (const auto& choice : node().choices) {
+        if (!choice.when || holds(*choice.when)) choices_.push_back(choice);
+    }
     shown_ = 0;
     shown_bytes_ = 0;
     total_ = engine::utf8_count(node().text);
     wait_ = kDialogueSecondsPerChar;
     choice_seconds_ = 0.0f;
-    focus_ = engine::FocusList(node().choices.size());
+    focus_ = engine::FocusList(choices_.size());
 }
 
 std::size_t DialogueBox::update(float dt_seconds) {
@@ -74,7 +89,7 @@ DialogueResult DialogueBox::skip() {
         return finish();
     }
     // 선택지가 나올 때까지 넘겨요. 로더가 "끝낼 수 없는 대화"를 걸러서 꼭 멈추지만, 마디 수만큼만 돌아요.
-    for (std::size_t i = 0; i < dialogue_->nodes.size() && node().choices.empty(); ++i) {
+    for (std::size_t i = 0; i < dialogue_->nodes.size() && choices_.empty(); ++i) {
         if (!node().next) return finish();
         enter(*node().next);
     }
@@ -96,7 +111,7 @@ DialogueResult DialogueBox::handle(DialogueInput input) {
     }
     if (choosing()) {
         if (choice_seconds_ < kDialogueChoiceGuard) return DialogueResult::None;  // 연타 막기
-        return go(node().choices[focus_.current()].next, DialogueResult::Picked);
+        return go(choices_[focus_.current()].next, DialogueResult::Picked);
     }
     return go(node().next, DialogueResult::Advanced);
 }
