@@ -1,6 +1,6 @@
 # 0011 — Audio engine on SDL3 audio streams, WAV only, sound catalog ids
 
-- Status: accepted (phase 17c)
+- Status: accepted (phase 17c), extended in phase 17d
 - Date: 2026-12-12
 - Spec reference: master spec 5.9, 13.3, 19 (phase 17), open question "오디오 형식"
 - Requested by: the developer (choices made in chat before 17c)
@@ -24,3 +24,9 @@
 - SDL3_mixer (more features, new dependency, API still moving). Not chosen.
 - Ogg/MP3 through a decoder library (smaller files). Postponed: the test music is about 1.7 MB in total as 22 kHz mono WAV.
 - File paths directly in game data, as the first spec example did. Not chosen (tuning would be repeated in every file).
+
+## Phase 17d additions (2026-12-17)
+
+- **One sound id rule** for every data file: `wind/content/sound_id` (`a-z`, `0-9`, `_`, 1–32 chars), shared by the catalog loader and the attack, spell, tileset and map loaders. Ids that are well formed but missing from the catalog are not a load error (the catalog lives in the client); `SdlAudio` warns once, and a repository test checks the shipped data.
+- **Data names the sounds:** attack/spell `sfx` (swing or release) and `hit_sfx` (hit), tileset `footstep`, map `ambience.music`. Events with no data file of their own use named ids in `game/presentation/field_sounds.hpp`: `dodge`, `hero_hurt`, `hit_crit`, `monster_vanish`.
+- **The game layer only lists ids.** `FieldSounds` (no SDL) collects ids from simulation events; the app's `FieldAudio` plays them and follows the map's music. This keeps SDL out of `game` and keeps sounds out of the simulation results.

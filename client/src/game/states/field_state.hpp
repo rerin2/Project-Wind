@@ -30,6 +30,7 @@
 #include "game/presentation/cushion_view.hpp"
 #include "game/presentation/field_combat_fx.hpp"
 #include "game/presentation/field_effects.hpp"
+#include "game/presentation/field_sounds.hpp"
 #include "game/states/field_assets.hpp"
 #include "game/states/field_combat.hpp"
 #include "game/states/field_rest.hpp"
@@ -178,6 +179,10 @@ public:
 
     // 맵의 보여 줄 이름 (지역 이름 배너용, 예: "시험 초원")
     [[nodiscard]] const std::string& display_name() const { return map_.map.display_name; }
+    // 이 맵의 음악 id (17d, 비면 조용). 앱이 바뀐 걸 보고 교차 페이드해요
+    [[nodiscard]] const std::string& music() const { return map_.map.ambience.music; }
+    // 지난번 뒤 생긴 소리 id들을 꺼내요 (17d). 앱이 화면 한 장마다 꺼내 소리 담당에게 넘겨요
+    [[nodiscard]] std::vector<std::string> take_sounds() { return sounds_.take(); }
     // 주인공 HP (HUD 바용, 12a)
     [[nodiscard]] const Health& health() const { return player_.health(); }
     // 주인공이 쓰러져 있나요? (12b: "쓰러졌다" 화면, 12c: 부활)
@@ -252,6 +257,7 @@ private:
     engine::ParticlePool ground_fx_;         // 땅 효과 통 (먼지): 캐릭터와 발 위치로 줄 서요
     engine::ParticlePool air_fx_;            // 공중 효과 통 (꽃잎, 반딧불): 나뭇잎보다 위
     DustEmitter dust_emitter_;               // 먼지 만드는 담당
+    FieldSounds sounds_;                     // 일 → 소리 id (휘두름·맞힘·발소리 등, 17d)
     AmbientParticles ambient_;               // 맵 분위기 효과 담당
     FieldLighting lighting_;                 // 조명 담당 (주변광, 횃불, 주인공 빛)
     FieldAtmosphere atmosphere_;             // 시간 색, 날씨, 안개, 밤 효과

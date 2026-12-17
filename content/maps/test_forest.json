@@ -24,6 +24,7 @@
     { "type": "monster", "id": "forest_frog_2", "x": 26, "y": 19, "data": "monsters/frog.json" }
   ],
   "ambience": {
+    "music": "forest",
     "ambient_fx": ["fx/leaves.json"],
     "night_fx": ["fx/fireflies.json"],
     "day_cycle": "time/day_cycle.json",

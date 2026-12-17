@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "comet_beam",
+  "sfx": "spell_beam",
+  "hit_sfx": "hit_magic",
   "name": "혜성 광선",
   "intelligence_required": 36,
   "icon": 4,

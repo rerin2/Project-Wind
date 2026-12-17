@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "moon_blade",
+  "sfx": "spell_moon",
+  "hit_sfx": "hit",
   "name": "달빛 칼날",
   "intelligence_required": 14,
   "icon": 3,

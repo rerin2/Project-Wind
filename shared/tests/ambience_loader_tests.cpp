@@ -108,6 +108,23 @@ TEST(AmbienceLoader, ParsesOutdoorFields) {
     EXPECT_TRUE(out.lights[0].night_only);
 }
 
+// 맵 음악 id (17d): 없으면 빈 글자, 있으면 읽고, 파일 위치처럼 틀린 모양은 잡혀요.
+TEST(AmbienceLoader, ParsesMusicId) {
+    ErrorList errors;
+    wind::world::Ambience out;
+    parse_ambience(json{{"music", "meadow"}}, "m.json", 10.0f, 10.0f, errors, out);
+    ASSERT_TRUE(errors.empty());
+    EXPECT_EQ(out.music, "meadow");
+
+    wind::world::Ambience quiet;
+    parse_ambience(json::object(), "m.json", 10.0f, 10.0f, errors, quiet);
+    EXPECT_TRUE(quiet.music.empty());
+
+    wind::world::Ambience bad;
+    parse_ambience(json{{"music", "audio/music/meadow.wav"}}, "m.json", 10.0f, 10.0f, errors, bad);
+    EXPECT_TRUE(has_error_at(errors, "ambience.music"));
+}
+
 // 고정 주변광(실내)과 하루 색 곡선(바깥)은 함께 쓸 수 없어요.
 TEST(AmbienceLoader, RejectsFixedLightWithDayCycle) {
     json doc{{"ambient_light", "#101020"}, {"day_cycle", "time/day_cycle.json"}};

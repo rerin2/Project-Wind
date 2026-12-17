@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 17d — field sounds and area music.** Footsteps change with the ground (grass, dirt path, forest leaves), every weapon has its own swing and hit, critical hits ring, spells twinkle or hum, and dodging, getting hit and a monster vanishing all make a sound. The meadow, forest and cave each have their own looping music, crossfading as you travel.
+
 **Phase 17c — audio engine.** The game now has sound: a calm title theme and a bright meadow tune that crossfade when you start or leave a game, and soft cues when you move, confirm or go back in menus. The volume settings work after 적용. All sounds are synthesized by a script in this repository (`tools/test_content/generate_test_audio.ps1`). `--no-audio` starts the game silent.
 
 **Phase 17b — settings.** 설정 (on the title or in the pause menu's system tab) now changes the window (windowed / borderless fullscreen, window scale), VSync, a frame limit, screen shake and flash strength, volumes (heard from 17c) and every gameplay key (three keys per action). Nothing changes until 적용; settings are saved to `%APPDATA%\ProjectWIND\settings.json`. `--width`/`--height`/`--shake`/`--flash` win for one run only; `--settings-dir` points at another folder.

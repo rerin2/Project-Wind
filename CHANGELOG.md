@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Phase 17d — field sounds and area music
+- Sound ids in data: attack/spell `sfx` (swing or release) and new `hit_sfx`, tileset `footstep`, map
+  `ambience.music`. One shape rule for all of them (`wind/content/sound_id`), also used by the sound catalog.
+- `game/presentation/FieldSounds` collects ids from field events (swing, cast, beam start, hit, critical,
+  hero hit, dodge, monster vanish) and footsteps (`StrideCounter`, `footstep_at`); app `FieldAudio` plays them
+  and crossfades the music when the map's id changes. Hit sounds travel in `HitEvent::sound`.
+- 16 new synthesized effects and two tracks (`forest`, `cave`); synth code split into
+  `tools/test_content/synth/*.cs` (the 17c files are unchanged byte for byte). Map generator writes `music`.
+- `--log-level debug` logs each `Sound: id`.
+- 967 CTest tests.
+
 ### Phase 17c — audio engine, menu sounds, test music
 - Our own audio rules on plain SDL3 audio streams (decision 0011, no new dependency): 16 effect voices with a
   per-sound limit and pitch jitter, 2 music decks with an equal-power crossfade, seamless music loops,

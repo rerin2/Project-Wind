@@ -7,6 +7,7 @@
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <optional>
 #include <utility>
@@ -26,7 +27,7 @@ constexpr double kMaxHitstop = 0.5;       // 초
 constexpr std::int64_t kMaxMpCost = 999;
 constexpr double kMaxLunge = 256.0;       // 덮치기 거리 최대 (픽셀, 여덟 칸)
 
-// 없어도 되는 파일 위치 칸 (fx, sfx)
+// 없어도 되는 파일 위치 칸 (fx)
 void read_optional_path(JsonReader& reader, std::string_view key,
                         std::optional<std::string>& out) {
     if (reader.has(key)) {
@@ -72,7 +73,8 @@ LoadResult<combat::AttackData> parse_attack(const nlohmann::json& document,
         attack.projectile = read_projectile(reader, file, errors);
     }
     read_optional_path(reader, "fx", attack.fx);
-    read_optional_path(reader, "sfx", attack.sfx);
+    attack.sfx = read_optional_sound_id(reader, "sfx");          // 소리 id (17d)
+    attack.hit_sfx = read_optional_sound_id(reader, "hit_sfx");
     if (reader.has("next_combo")) {
         attack.next_combo = reader.string("next_combo", kMaxIdLength);
     }

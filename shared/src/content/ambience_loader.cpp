@@ -4,6 +4,7 @@
 //     "ambient_fx": ["fx/petals.json"],                          (없어도 돼요)
 //     "night_fx": ["fx/fireflies.json"],                         (밤에만, 없어도 돼요)
 //     "day_cycle": "time/day_cycle.json", "weather": "weather/meadow.json",  (바깥 맵)
+//     "music": "meadow",                                          (음악 id, 17d, 없으면 조용)
 //     "ambient_light": "#202038",                                 (없으면 조명 없음)
 //     "player_light": { "radius": 72, "color": "#ffe8c0", "intensity": 0.7 },   (없어도 돼요)
 //     "lights": [ { "x": 5.5, "y": 3.2, "radius": 96, "color": "#ffb060",
@@ -15,6 +16,7 @@
 
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <optional>
 #include <string_view>
@@ -145,6 +147,8 @@ void parse_ambience(const nlohmann::json& object, const std::string& file, float
     if (reader.has("weather")) {
         if (auto path = reader.content_path("weather")) out.weather = std::move(*path);
     }
+    // 음악 id (17d). 소리 목록에 정말 있는지는 소리 담당이 봐요
+    if (auto music = read_optional_sound_id(reader, "music")) out.music = std::move(*music);
     // 고정 주변광과 하루 색 곡선은 함께 쓸 수 없어요 (실내인지 바깥인지 하나만).
     if (reader.has("ambient_light") && reader.has("day_cycle")) {
         reader.error(reader.field_path("day_cycle"), "use either ambient_light or day_cycle, not both");

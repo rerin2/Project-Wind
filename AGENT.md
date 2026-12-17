@@ -72,6 +72,10 @@ CLAUDE.md 9번 규칙("같은 실수 반복 금지")에 따라, 작업 중 실�
 - **17c부터 소리가 나요:** 소리를 보지 않는 화면 확인은 **`--no-audio`** 를 줘요(개발자 스피커가 시끄럽지 않게).
   소리를 확인할 때는 `$env:SDL_AUDIO_DRIVER='disk'; $env:SDL_AUDIO_DISK_OUTPUT_FILE='<스크래치>\out.raw'`로 켜면
   섞인 소리가 파일(S16LE 스테레오 44.1 kHz)로 나와요. 크기(RMS)를 0.25초씩 재서 음악·페이드·효과음을 확인하고, 끝나면 환경 변수를 지워요.
+- **어떤 소리가 났는지 보려면 `--log-level debug` (17d):** `Sound: id (voice, pitch)` 줄을 `Group-Object`로 세요.
+  K도 구르기 키라서 `--press k`는 마술이 아니에요(마술은 L). 프레임 속도가 60으로 묶이지 않아서 `--hold` 프레임 수로 거리를 어림하면 틀려요.
+- **맵 JSON은 `generate_test_content.ps1`이 다시 써요 (17d):** 맵에 새 칸(예: `ambience.music`)을 넣으면 생성기의 맵 글에도 넣어요.
+  안 그러면 다음에 생성기를 돌릴 때 사라져요. 타일셋(`test_tiles.json`)은 사람이 고치는 파일이라 생성기가 안 건드려요.
 - **스크린샷은 BMP라 Read로 못 열어요:** `System.Drawing`으로 PNG로 바꾼 뒤 열어요
   (`$img.Save(($f -replace '\.bmp$','.png'), [System.Drawing.Imaging.ImageFormat]::Png)`, 경로 식은 괄호로 감싸기).
 

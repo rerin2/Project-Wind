@@ -5,6 +5,7 @@
 #include "wind/content/tileset_loader.hpp"
 
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <limits>
 #include <set>
@@ -125,10 +126,12 @@ LoadResult<world::Tileset> parse_tileset(const nlohmann::json& document, const s
                     tile_reader.error(tile_reader.field_path("id"),
                                       "duplicate tile id " + std::to_string(tile_id));
                 }
-                world::TileProperties props{tile_id, std::move(*name), *walkable, {}, {}};
+                world::TileProperties props{tile_id, std::move(*name), *walkable, {}, {}, {}};
                 // 움직임·흔들림은 없어도 돼요. 있으면 칸마다 검사해요.
                 if (tile_reader.has("animation")) props.animation = parse_animation(tile_reader);
                 if (tile_reader.has("sway")) props.sway = parse_sway(tile_reader);
+                // 발소리 id (17d, 없어도 돼요)
+                if (auto step = read_optional_sound_id(tile_reader, "footstep")) props.footstep = std::move(*step);
                 tileset.tiles.push_back(std::move(props));
             }
         }

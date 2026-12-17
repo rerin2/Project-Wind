@@ -41,7 +41,8 @@ struct AttackData {
     float lunge = 0.0f;            // 판정 구간 동안 몸이 앞으로 나가는 거리 (픽셀, 선택, 몬스터 덮치기 11b)
     std::optional<ProjectileData> projectile;  // 날아가는 공격이면 있어요 (선택, 9.2)
     std::optional<std::string> fx;          // 맞을 때 효과 파일 (선택)
-    std::optional<std::string> sfx;         // 맞을 때 소리 파일 (선택)
+    std::optional<std::string> sfx;         // 휘두를 때 소리 id (선택, 17d. 예: "swing")
+    std::optional<std::string> hit_sfx;     // 맞혔을 때 소리 id (선택, 17d. 예: "hit")
     std::optional<std::string> next_combo;  // 다음 콤보 공격 id (선택, 무기 목록 순서와 같아야 해요)
 
     // 처음부터 끝까지 걸리는 시간

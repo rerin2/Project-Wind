@@ -43,6 +43,7 @@ struct Ambience {
     std::optional<Rgba> ambient_light;    // 고정 주변광 (동굴·실내). 시간과 날씨의 영향을 안 받아요.
     std::string day_cycle;                // 하루 색 곡선 파일 (바깥 맵). 있으면 시간에 따라 밝기가 바뀌어요.
     std::string weather;                  // 날씨 표 파일 (바깥 맵). 없으면 늘 맑음
+    std::string music;                    // 이 맵의 음악 id (17d, 예: "meadow"). 없으면 음악이 서서히 꺼져요
     std::optional<PlayerLight> player_light;
     std::vector<LightDef> lights;
 };

@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "great_star_shard",
+  "sfx": "spell_star",
+  "hit_sfx": "hit_magic",
   "name": "큰 별빛 조각",
   "intelligence_required": 16,
   "icon": 1,

@@ -137,6 +137,7 @@ void SdlAudio::play(std::string_view id) {
         return;
     }
     ++played_;
+    log::debug("Sound: {} (voice {}, pitch {:.3f}{})", def.id, pick.voice, pick.pitch, pick.stole ? ", cut oldest" : "");
 }
 
 void SdlAudio::play_music(std::string_view id, float fade_seconds) {

@@ -75,6 +75,19 @@ TEST(TilesetLoader, ParsesAnimationAndSway) {
     EXPECT_FLOAT_EQ(canopy->sway->period_seconds, 3.0f);
 }
 
+// 발소리 id (17d): 적은 카드만 갖고, 틀린 모양은 그 카드 칸 주소로 잡혀요.
+TEST(TilesetLoader, ParsesFootstepSoundId) {
+    auto doc = make_tileset();
+    doc["tiles"][0]["footstep"] = "step_grass";
+    const auto result = wind::content::parse_tileset(doc, "test.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    EXPECT_EQ(result.value->find(1)->footstep, "step_grass");
+    EXPECT_TRUE(result.value->find(3)->footstep.empty());
+
+    doc["tiles"][2]["footstep"] = "Step Grass";
+    EXPECT_TRUE(has_error_at(wind::content::parse_tileset(doc, "test.json").errors, "tiles[2].footstep"));
+}
+
 // 타일셋에 없는 그림 번호(9), 그림 1장, 0초짜리 그림, 너무 큰 흔들림은 모두 틀린 것이에요.
 TEST(TilesetLoader, RejectsBadAnimationAndSway) {
     auto doc = make_tileset();

@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "star_swarm",
+  "sfx": "spell_star",
+  "hit_sfx": "hit_magic",
   "name": "별무리",
   "intelligence_required": 20,
   "icon": 2,

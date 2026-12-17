@@ -17,6 +17,7 @@
 
 #include <functional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace wind::game {
@@ -34,6 +35,7 @@ struct Swing {
     float knockback = 0.0f;     // 밀어내는 힘 (픽셀/초)
     float hitstop = 0.0f;       // 맞는 순간 멈칫 (초)
     float shake = 0.0f;         // 화면 흔들림 세기 0~1 (연출만 써요)
+    std::string sound;          // 맞힐 때 소리 id (연출만 써요, 17d). 비면 소리 없음
     // 이 대상을 이번 휘두르기에서 처음 맞혔으면 true를 돌려주고 기억해요.
     std::function<bool(TargetId)> register_hit;
 };
@@ -49,6 +51,7 @@ struct HitEvent {
     float knockback = 0.0f;   // 밀어낸 힘
     float hitstop = 0.0f;     // 멈칫 시간
     float shake = 0.0f;       // 화면 흔들림 세기
+    std::string sound;        // 맞힐 때 소리 id (17d, 공격·마술 데이터의 hit_sfx). 비면 소리 없음
 };
 
 // 공격 한 번으로 맞은 허수아비들에게 피해를 주고 밀어내요. 맞은 일 목록을 돌려줘요.

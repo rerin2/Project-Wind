@@ -29,6 +29,7 @@ add_library(wind_shared STATIC
     src/content/day_cycle_loader.cpp
     src/content/weather_loader.cpp
     src/content/json_reader.cpp
+    src/content/sound_id.cpp
     src/content/tileset_loader.cpp
     src/content/map_loader.cpp
     src/content/map_checks.cpp
@@ -84,6 +85,7 @@ if(WIND_BUILD_TESTS)
         tests/map_loader_tests.cpp
         tests/tileset_loader_tests.cpp
         tests/json_reader_tests.cpp
+        tests/sound_id_tests.cpp
         tests/hex_color_tests.cpp
         tests/ambience_loader_tests.cpp
         tests/exit_loader_tests.cpp

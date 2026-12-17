@@ -6,6 +6,8 @@
 
 #include "game/monsters/monster.hpp"
 
+#include <utility>
+
 namespace wind::game {
 namespace {
 
@@ -40,7 +42,8 @@ std::vector<HitEvent> resolve_targets(const Swing& swing, std::span<Target> targ
         hit.knockback = swing.knockback;
         hit.hitstop = swing.hitstop;
         hit.shake = swing.shake;
-        hits.push_back(hit);
+        hit.sound = swing.sound;
+        hits.push_back(std::move(hit));
     }
     return hits;
 }

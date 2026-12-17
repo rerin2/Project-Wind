@@ -8,6 +8,7 @@
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <limits>
 #include <set>
@@ -18,24 +19,14 @@ namespace {
 
 using content::JsonReader;
 
-constexpr std::size_t kMaxIdLength = 32;
 constexpr std::string_view kWavExtension = ".wav";
-
-// id는 영어 소문자·숫자·밑줄만 (파일·로그·다른 데이터에서 헷갈리지 않게)
-bool valid_id(std::string_view id) {
-    if (id.empty() || id.size() > kMaxIdLength) return false;
-    for (const char c : id) {
-        const bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
-        if (!ok) return false;
-    }
-    return true;
-}
 
 // 줄 하나에서 id와 file을 읽어요. 둘 다 맞아야 true
 bool read_id_and_file(JsonReader& reader, std::string& id, std::string& file) {
     bool ok = true;
-    if (auto value = reader.string("id", kMaxIdLength)) {
-        if (valid_id(*value)) {
+    // id 규칙은 공격·타일·맵이 적는 소리 id와 같아요 (wind/content/sound_id, 17d)
+    if (auto value = reader.string("id", content::kMaxSoundIdLength)) {
+        if (content::is_valid_sound_id(*value)) {
             id = std::move(*value);
         } else {
             reader.error(reader.field_path("id"), "use only a-z, 0-9 and _ (at most 32 characters)");

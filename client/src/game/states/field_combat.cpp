@@ -104,6 +104,7 @@ void FieldCombat::resolve_sword(PlayerMotion& player) {
     swing.knockback = attack->knockback;                        // 타격감은 공격 데이터 값 그대로
     swing.hitstop = attack->hitstop;
     swing.shake = attack->shake;
+    swing.sound = attack->hit_sfx.value_or(std::string{});      // 맞힘 소리 id (17d)
     swing.register_hit = [&player](TargetId id) { return player.register_hit(id); };  // 한 번만 맞게
     record_hits(resolve_swing(swing, dummies_, &random_));      // 맞았는지 보고 피해 주기
     record_hits(resolve_swing(swing, monsters_, &random_));     // 몬스터도 같은 규칙으로 (11d)

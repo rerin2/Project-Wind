@@ -477,7 +477,7 @@ project-wind/
   "layers": [{"name": "ground", "render_layer": "ground", "tiles": []}],
   "spawn_points": [{"id": "default", "x": 6, "y": 12}],
   "exits": [{"area": {"x": 39, "y": 10, "w": 1, "h": 3}, "to_map": "maps/forest.json", "to_spawn": "west"}],
-  "ambience": {"ambient_light": "daycycle", "weather_table": "weather/meadow.json", "ambient_fx": ["fx/petals.json"], "music": "audio/music/meadow.wav"},
+  "ambience": {"ambient_light": "daycycle", "weather_table": "weather/meadow.json", "ambient_fx": ["fx/petals.json"], "music": "meadow"},
   "entities": [{"type": "monster_spawner", "monster": "monsters/slime.json", "x": 20, "y": 15, "count": 3},
                {"type": "save_point", "id": "meadow_cushion", "x": 8, "y": 10}]
 }
@@ -634,7 +634,7 @@ project-wind/
 | 달빛 칼날 | `moon_blade` | 14 | 10 | 0.15초 | 1.4 | 빛나는 칼을 만들어 앞을 반원으로 벰. 근접 마술, 지능으로 피해 계산 |
 | 혜성 광선 | `comet_beam` | 36 | 초당 12 | 0.5초 후 유지 | 초당 3.0 | 누르고 있는 동안 굵은 광선. 이동 느려짐, 주변을 강하게 밝힘(조명). MP가 떨어지면 끊김 |
 
-- 마술 데이터: `id`, `name`, `intelligence_required`, `mp_cost` 또는 `mp_per_second`, `cast_seconds`, `power`, 그리고 동작에 따라 `projectile`(9.2: `speed`, `range`, `size`, `count`, `homing`), `melee`(히트박스, 9.2와 같음), `beam`(`length`, `width`, `tick_seconds`), 선택 `fx`, `light`, `sfx`, `icon`(HUD 마술 아이콘 칸, 15b), `cast_move_scale`(시전 중 걷기 배수 0~1, 없으면 0.4, 0이면 멈춤, 15c). 파일 이름은 마술 id와 같다(`spells/<id>.json`, 15b).
+- 마술 데이터: `id`, `name`, `intelligence_required`, `mp_cost` 또는 `mp_per_second`, `cast_seconds`, `power`, 그리고 동작에 따라 `projectile`(9.2: `speed`, `range`, `size`, `count`, `homing`), `melee`(히트박스, 9.2와 같음), `beam`(`length`, `width`, `tick_seconds`), 선택 `fx`, `light`, `sfx`(나갈 때 소리 id, 광선은 쏘기 시작할 때)·`hit_sfx`(맞힐 때 소리 id, 17d), `icon`(HUD 마술 아이콘 칸, 15b), `cast_move_scale`(시전 중 걷기 배수 0~1, 없으면 0.4, 0이면 멈춤, 15c). 파일 이름은 마술 id와 같다(`spells/<id>.json`, 15b).
 - 피해 = 마법 공격력(8.2) × 위력, 그다음은 9.3과 같다.
 - 마술 빛 탄과 광선은 빛을 낸다(6.3 빛 데이터). 연출은 결과를 바꾸지 않는다.
 - 마술은 상자·보스·상점(룬)으로 얻는다. 시작 이후 얻는 순서는 지역 설계(단계 18~19)에서 정한다.
@@ -726,7 +726,8 @@ project-wind/
   "hitstop": 0.06,
   "shake": 0.25,
   "fx": "fx/slash_spark.json",
-  "sfx": "sword_hit",
+  "sfx": "sword_swing",
+  "hit_sfx": "sword_hit",
   "next_combo": "sword_slash_2"
 }
 ```
@@ -735,6 +736,7 @@ project-wind/
 - 판정 구간 동안 히트박스와 겹친 대상은 **공격 한 번에 한 번만** 맞는다.
 - 콤보: 취소 구간 안에 공격을 누르면 다음 공격으로 이어진다(입력 버퍼 사용).
 - 공격 방향은 입력 방향 또는 바라보는 방향.
+- `sfx`는 휘두를 때, `hit_sfx`는 맞혔을 때 낼 소리 id다(`content/audio/sounds.json`의 id, 17d). 둘 다 없어도 된다.
 - 선택 필드 `mp_cost`(0 이상 정수, 기본 0): 공격을 시작할 때 MP를 그만큼 쓴다. MP가 모자라면 공격이 나가지 않고 MP 바가 깜빡인다.
 - 선택 필드 `projectile`: 마법처럼 날아가는 공격. `speed`(px/s), `range`(px), `size`, 벽에 닿으면 사라짐, 대상 하나에 맞으면 사라짐. `count`(한 번에 몇 개, 기본 1)와 `homing`(유도 세기 0~1, 기본 0)을 둘 수 있다. 마술 목록과 데이터는 8.6에 있다.
 
@@ -1556,7 +1558,7 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 | 17a | 타이틀 화면(초원 배경·로고), 슬롯 고르기, 새 게임 이름 입력, 이어하기, 메뉴 "타이틀로" | ✅ 완료 (2026-12-07) |
 | 17b | 설정 화면과 설정 저장(화면·접근성·볼륨·키 설정, 적용/취소, `settings.json`) | ✅ 완료 (2026-12-07) |
 | 17c | 오디오 엔진(효과음·음악·볼륨·동시 재생 제한·음높이 변화·교차 페이드), 메뉴 소리, 시험 음악 | ✅ 완료 (2026-12-12) |
-| 17d | 걷기·공격·피격 소리, 지역 음악 | 대기 |
+| 17d | 걷기·공격·피격 소리, 지역 음악 | ✅ 완료 (2026-12-17) |
 
 > 17a 결정 (2026-12-07 개발자와 정함): 이름은 **키보드로 한글·영문**(SDL3 입력기, 조합 중인 글자는 밑줄로 보임), 1~12자, 비우면 기본 이름 **"나비"**. 타이틀 배경은 **초원 맵을 천천히 좌우로 훑기**. 일시정지 메뉴 시스템 탭의 **"타이틀로"를 17a에서 켬**(게임 루프를 "타이틀 ⇄ 필드"로 바꿈, 확인 창 없음 · 마지막 저장 뒤 진행은 사라짐). 실행 옵션: 옵션 없이 켜면 타이틀, **`--new-game`은 바로 새 게임**, 새 **`--continue`는 바로 `--slot` 이어하기**(둘을 같이 주면 오류).
 
@@ -1564,6 +1566,8 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 > 17b 메모 (2026-12-07): 개발자와 정함: **키 설정까지 17b에 넣음**, 화면은 **창 / 테두리 없는 전체 화면 + 창 배율**(주사율 대신 **VSync 켜기·끄기와 프레임 제한 30/60/120/144/없음**), **적용/취소 버튼**(적용 전에는 아무것도 안 바뀜, 바꾼 채 닫으면 버릴지 물음), **실행 옵션(`--width`/`--height`, `--shake`/`--flash`)은 이번 실행에만 이기고 파일은 안 바꿈**, 시험용 `--settings-dir`. 규칙(SDL 없음, 테스트): `game/settings`(`GameSettings` 값과 범위, `settings_file` 읽기·쓰기 — 칸 하나가 틀리면 그 칸만 기본값, 키가 틀리면 키 전체 기본값, 버전이 틀리면 전부 기본값, `SAVE_FORMAT.md` 7절), `game/input/KeyBindingSet`(동작 16개 × 키 3칸, 바꿀 수 없는 키 Esc·Enter·Backspace·F3~F7·F12, 이미 쓰인 키는 맞바꾸기, `make_bindings`가 고정 키와 메뉴용 `UiUp/Down/Left/Right`=방향키+지금 이동 키를 더함), `game/ui/SettingsMenu`(초안과 적용본, 페이지 첫 화면·키·버릴지 물음, 전체 화면이면 배율 줄 건너뜀), `KeyBindingSheet`(키 기다리기, Esc 그만두기, Backspace 비우기, 바꿀 수 없는 키 거절). 엔진: `Key`에 A~Z·0~9·Ctrl·Alt, 이름표 `key_names`(파일·`--press`·화면 글자 하나로), `InputState::first_pressed`, `SdlPlatform::set_display/max_window_scale/set_vsync`, `FramePacer`. 앱: `SettingsKeeper`(읽기·옵션 합치기·적용·저장), `SettingsPanel`·`settings_view`(타이틀과 일시정지 메뉴 시스템 탭이 같이 씀). 메뉴들은 `Move*` 대신 `Ui*` 동작을 읽어서 이동 키를 바꿔도 방향키로 메뉴를 움직일 수 있음. 화면 확인(스크래치 `--settings-dir`): 첫 화면(바꾼 값 금빛, "• 적용하지 않은 변경"), 키 화면(맞바꾸기 알림), 버릴지 물음(버리면 파일 안 씀), 일시정지 메뉴 → 설정 → 흔들림 0% 적용·저장 → 다시 켜서 그대로 읽힘, 프레임 제한 30에서 120장 4.27초, 틀린 키 칸 → "Repaired"로 키만 기본값, 파일의 전체 화면 → 로그 "Display: fullscreen". `--width 800`만 주면 디버그 빌드가 멈추던 버그(`value_or` 괄호 안을 늘 계산)를 찾아 고침. 알려진 한계: 고정된 키 안내 글("[E] 쉬기", "R 정렬 · I 닫기")은 바꾼 키를 따르지 않음, 볼륨은 저장만 되고 17c부터 들림, 시스템 탭은 여전히 "게임 끄기"에서 시작, 전체 화면은 눈으로 보지 못하고 로그로만 확인.
 > 시스템 탭 정리 (2026-12-07 개발자와 정함, 15e 메모의 "17단계에서 다시 정함"을 닫음): 시스템 탭은 **설정 · 타이틀로 · 게임 끄기** 셋을 그대로 둔다. **타이틀로·게임 끄기는 확인 창**("게임을 끌까요?"/"타이틀로 갈까요?", "저장하지 않은 진행은 사라져요", "저장은 캣닢 쿠션에서 해요", 버튼 [나가기] [돌아가기])을 거치고, **커서는 돌아가기에서 시작**해 Enter를 연달아 눌러도 나가지 않는다. ← 나가기, → 돌아가기, Esc는 확인 창만 닫음, 확인 창 동안 Tab·위아래 무시. **시스템 탭 커서는 들어올 때마다 설정**(열 때·Tab으로 올 때). 나갈 때 **저장하지 않는 규칙은 그대로**(저장은 쿠션에서만, 명세 12.3). 코드: `PauseMenu::confirming`·`confirm_leave_focused`, 그리기 `PauseMenuView::draw_confirm`. 테스트 `PauseMenu.SystemTabStartsOnSettings`·`TitleAsksFirstAndStartsOnStay`·`QuitAsksFirst`·`ConfirmOnlyTakesItsOwnKeys`. 화면 확인: 게임 끄기 → 확인 창(커서 돌아가기), Enter 두 번으로는 안 꺼짐, ← Enter로 꺼짐.
 > 17c 메모 (2026-12-12): 개발자와 정함: **SDL3 기본 오디오로 직접**(새 의존성 없음), **시험 소리는 스크립트로 합성**, 범위는 **엔진 + 메뉴 소리 + 시험 음악**, 게임 데이터는 **소리 목록 파일 + id**(공격 예시를 `"sfx": "sword_hit"`로 고침). 결정 기록 `0011-audio-engine.md`. 엔진(SDL 없음, 테스트): `engine/audio/sound_catalog(_loader)`(`content/audio/sounds.json` 검사: id 모양·중복, 콘텐츠 폴더 안 `.wav`, volume 0~1, max_voices 1~8, pitch_jitter 0~0.25), `VoicePool`(효과음 칸 16개, 같은 소리가 꽉 차면 그중 가장 오래된 것을 끊고, 칸이 꽉 차면 가장 오래된 칸을 끊음, 음높이 1 ± 폭), `MusicFader`(덱 두 개, 같은 힘 곡선 교차 페이드, 같은 곡은 다시 시작 안 함, 작아지던 곡으로 돌아가면 그 자리에서 다시 커짐), `audio_volumes`(설정 0~100%를 제곱해서 곱함). SDL 층: `SoundBuffer`(`SDL_LoadWAV`, 64 MB 상한), `SdlAudio`(스트림을 장치에 묶어 SDL이 섞음, 음악은 1초 남으면 곡을 이어 붙여 반복). 게임: `game/ui/ui_sound_cue`(한 장에 하나: 뒤로 > 정하기 > 움직이기, 설정은 Enter만, 이름 입력은 Enter·Esc만), 앱 `ui_sounds`, 타이틀 음악 `title`·필드 음악 `meadow`(1.5초 교차 페이드), 일시정지 메뉴 열 때 정하기 소리, 설정의 볼륨이 적용될 때 소리에 반영, `--no-audio`. 시험 소리: `tools/test_content/generate_test_audio.ps1`(효과음 3개, 음악 2곡 약 21초·17초, 끝과 처음이 이어지게). 확인: SDL `disk` 오디오 드라이버로 섞인 출력을 파일로 받아 분석 — 음악이 0에서 1.5초 동안 커짐, 타이틀 → 초원 교차 페이드 동안 끊김 없음, 최대 0.45(클리핑 0), 효과음 9개(예상과 같음), 음악 볼륨 0이면 메뉴 소리 하나만 남음, 장치가 없거나 `--no-audio`면 "Audio off" 경고 뒤 정상 진행. 실제 스피커 소리는 개발자가 들어 봐야 함. 알려진 한계: 끝 줄에서도 움직이기 소리가 남, 효과음 볼륨은 다음 소리부터 바뀜, 좌우 위치 소리 없음.
+
+> 17d 메모 (2026-12-17): 개발자와 정함: 범위는 **걷기·공격·피격 + 구르기·마술·몬스터 사라짐**, 공격 소리는 **공격·마술 파일의 `sfx`(휘두름/나감)·`hit_sfx`(맞힘) id**(무기마다 다름), 지역 음악은 **맵마다 한 곡**(초원·숲·동굴, 맵 `ambience.music`), 발소리는 **타일마다**(타일셋 `footstep`). 공용(`shared`, 테스트): `content/sound_id`(소리 id 모양 규칙 하나를 소리 목록·공격·마술·타일·맵이 같이 씀, 틀리면 칸 주소로 오류), `TileProperties::footstep`, `Ambience::music`, `AttackData`·`Spell`의 `sfx` 뜻을 "파일 위치"에서 "소리 id"로 바꾸고 `hit_sfx`를 더함(그전엔 쓰는 데이터가 없었음). 게임(SDL 없음, 테스트): 맞힘 소리 id가 `Swing`/`ProjectileShot` → `HitEvent::sound`로 실려 옴, `game/presentation/FieldSounds`(고정 박자마다 휘두름·시전·광선 시작·맞힘(+치명타 `hit_crit`)·주인공 피격 `hero_hurt`·몬스터 사라짐 `monster_vanish`을, 구르기 시작에 `dodge`를, 화면 한 장마다 발소리를 id 목록으로 모음, 64개까지), `StrideCounter`(36 px마다 한 걸음, 첫 걸음은 반 걸음 뒤), `footstep_at`(위 필름부터 `footstep`이 적힌 첫 카드). 앱: `FieldAudio`(한 장마다 소리 id를 내고, 맵 음악 id가 바뀌면 1.5초 교차 페이드, 없으면 서서히 끔). `SdlAudio::play`가 디버그 로그 `Sound: id (voice, pitch)`. 소리 18개 추가 합성(발소리 3·휘두름 3·맞힘 4·피격·구르기·몬스터 사라짐·마술 3, 숲·동굴 음악 약 23초·29초), 합성 C# 코드를 `tools/test_content/synth/*.cs`로 나눔(기존 5개 파일은 바이트까지 그대로). 테스트 `FieldSounds.RepositorySoundIdsExistInCatalog`가 저장소 데이터의 소리 id가 모두 목록에 있는지 봄. 확인(`disk` 드라이버 + `--log-level debug`): 초원 걷기 `step_grass`·흙길 `step_dirt`, 숲 길 밖 `step_leaves`, 장검 `swing`, 슬라임 맞힘 `hit` 두 번 뒤 `monster_vanish`, 별빛 조각 `spell_star`, 구르기 `dodge`, 맵을 옮길 때마다 `Music: meadow/cave/forest`, 섞인 출력 최대 0.37(클리핑 0), 목록에 없는 id 경고 0. 실제 스피커 소리는 개발자가 들어 봐야 함. 알려진 한계: 몬스터 공격은 휘두름 소리가 없고 맞으면 공통 `hero_hurt`, 동굴 바닥은 흙길 타일이라 `step_dirt`, 좌우 위치 소리 없음(멀리서 맞아도 같은 크기), `field_state.cpp`가 308줄(300줄 넘음, 나누기 후보).
 
 ---
 

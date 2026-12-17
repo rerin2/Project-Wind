@@ -10,6 +10,7 @@
 #include "app/cushion_menu_panel.hpp"
 #include "app/damage_number_drawing.hpp"
 #include "app/debug_overlay.hpp"
+#include "app/field_audio.hpp"
 #include "app/field_session.hpp"
 #include "app/field_ui.hpp"
 #include "app/frame_shots.hpp"
@@ -68,9 +69,6 @@ constexpr float kDefaultStartHour = 9.0f;
 constexpr float kSkipHours = 3.0f;
 // "타이틀로": 화면이 이만큼 어두워진 뒤 타이틀로 가요 (17a)
 constexpr float kLeaveSeconds = 0.5f;
-// 필드 음악 (소리 목록 id, 17c). 17d부터 맵마다 바뀌어요. 타이틀에서 오면 이만큼 교차 페이드
-constexpr std::string_view kFieldMusic = "meadow";
-constexpr float kMusicFadeSeconds = 1.5f;
 
 }  // namespace
 
@@ -123,7 +121,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     }
     if (start->vitals) session.field().restore_hero(*start->vitals);  // 불러온 HP·MP (스태미나는 가득)
     if (start->fresh) (void)session.save_new_game();  // 새 게임 첫 저장 (17a, 실패하면 배너)
-    app_.audio.play_music(kFieldMusic, kMusicFadeSeconds);  // 타이틀 음악에서 넘어가요 (17c)
+    FieldAudio field_audio(app_.audio);  // 필드 소리·맵 음악 (17d). 첫 장에 맵 음악으로 넘어가요
 
     engine::InputState input;                                // 지금 키보드 상태
     engine::FixedStepClock clock(kFixedStepSeconds, kMaxFrameSeconds, kMaxStepsPerFrame);  // 박자 시계
@@ -230,6 +228,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         // 출구·쉬기·부활(Enter 또는 2.5초) 요청을 보고 맵 옮기기를 진행해요. 다 가려지면 새 필드로 바뀌어요.
         session.update(static_cast<float>(frame_seconds), field_ui.fallen_ready(),
                        bindings.pressed(game::Action::Confirm, game_input));
+        field_audio.update(session.field());  // 모인 소리 내기, 맵이 바뀌었으면 음악 교차 페이드 (17d)
         if (!session.busy() && session.take_menu_request()) cushion_menu.open();  // 쉬기가 끝나면 쿠션 메뉴 (13c)
         cushion_menu.update(static_cast<float>(frame_seconds));
         if (session.field().take_rune_recovered()) field_ui.announce("룬을 되찾았다");  // 흔적을 되찾았으면 배너 (14e)

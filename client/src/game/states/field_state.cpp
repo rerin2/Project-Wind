@@ -14,6 +14,7 @@
 #include "game/progression/hero_tuning.hpp"
 #include "game/items/loot_store.hpp"
 #include "game/presentation/debug_boxes.hpp"
+#include "game/presentation/footstep_lookup.hpp"
 #include "game/presentation/hero_blink.hpp"
 #include "game/presentation/shadow_drawing.hpp"
 
@@ -171,6 +172,7 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
     if (player_.step(sim_dt, direction, run, map_.map)) {
         // 구르기 시작! 연출(먼지 팍)은 다음 frame_update에서 해요.
         dodge_burst_ = engine::normalized(player_.mover().velocity());
+        sounds_.add(kDodgeSound);  // 소리는 바로 모아 둬요 (17d)
     }
     combat_.step(sim_dt, player_, map_.map);  // 칼 판정, 빛 탄 만들기·날리기, 피해·넉백 주기
     runes_.step(combat_, player_);  // 쓰러뜨린 몬스터의 룬, 쓰러지면 절반 잃고 흔적, 흔적 되찾기 (13a, 14e)
@@ -180,6 +182,7 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
     // 멈춤·느림은 진짜 시간으로 줄고, 이번에 누가 맞았으면 멈칫, 주인공이 쓰러졌으면 슬로모션 (12b)
     time_scale_.update(static_cast<float>(dt_seconds), combat_.strongest_hitstop(), combat_.hero_fell());
     combat_fx_.collect(combat_);  // 맞은 일·사라진 빛 탄은 다음 frame_update에서 연출해요 (안 빠지게 모아 둬요)
+    sounds_.collect(combat_, player_);  // 휘두름·시전·맞힘·피격·사라짐 소리 (17d)
     rest_.step(static_cast<float>(sim_dt), player_, combat_);  // E: 쿠션에 앉기·일어나기, 쉬기 이동 요청 (13b)
     // 출구를 밟았나 (쓰러졌거나 쉬는 중이면 떠나지 않아요, 12c·13b)
     exits_.step(map_.map, player_.mover().feet(), !player_.dead() && !player_.rest().active());
@@ -198,9 +201,11 @@ void FieldState::frame_update(double dt_seconds, double alpha, float hour) {
         dodge_burst_.reset();
     }
     // 걷거나 달리면 먼지가 나요. 먼지는 간 거리마다 나서, 빨리 달리면 더 자주 나요.
-    if (player_.mover().state() == Mover::State::Walking || player_.mover().state() == Mover::State::Running) {
-        dust_emitter_.walk(feet, player_.mover().velocity(), dt, fx_random_, ground_fx_);
-    }
+    const bool walking =
+        player_.mover().state() == Mover::State::Walking || player_.mover().state() == Mover::State::Running;
+    if (walking) dust_emitter_.walk(feet, player_.mover().velocity(), dt, fx_random_, ground_fx_);
+    // 발소리 (17d): 걸은 거리마다 발밑 카드의 소리
+    sounds_.walk(player_.mover().speed() * dt, walking, footstep_at(map_.map, map_.tileset, feet));
     ground_fx_.update(dt);
     // 분위기 효과(꽃잎·반딧불)는 카메라가 보는 곳 근처에서 계속 생겨나요.
     ambient_.update(dt, camera_rig_.camera().view_rect(), fx_random_, air_fx_);

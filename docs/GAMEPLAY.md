@@ -533,6 +533,16 @@ Code: `game/ui/ui_sound_cue.*` (which cue), `app/ui_sounds.*` (play it); tested 
 - Settings take only Enter as 정하기; name entry plays only Enter/Esc cues (letters are the name).
 - Opening the pause menu plays 정하기. Known limit: 움직이기 also plays when the cursor is already at the end of a list.
 
+## Field sounds and area music (phase 17d)
+
+Code: `game/presentation/field_sounds.*`, `footstep_lookup.*`, `stride_counter.*`, app `field_audio.*`; tested in `field_sounds_tests`, `footstep_lookup_tests`, `stride_counter_tests`. Sounds only follow what the simulation did; they never change it.
+
+- **Footsteps:** one per 36 px walked (about 3 per second walking, more when running), the first half a step after starting. The sound comes from the tile under her feet: grass and flowers rustle, the dirt path and sand thud, the forest floor crunches like leaves. Standing still or pushing against a wall is silent.
+- **Weapons:** every swing (each combo step) plays its weapon's swing: dagger short and high, longsword medium, greatsword low and long. A hit plays the weapon's hit (greatsword heavier); a critical hit adds a bright ring on top.
+- **Magic:** star spells twinkle when they go off and chime on hit; 달빛 칼날 whooshes; 혜성 광선 hums up once when the beam starts (not per tick), and each beam hit chimes.
+- **Others:** dodge (soft whoosh), the heroine being hit (thump and a short falling tone), a monster vanishing (rising sparkle).
+- **Area music:** meadow, forest and cave each have their own looping track. Changing maps crossfades over 1.5 s; walking back into a map with the same track keeps it playing. The title has its own track.
+
 ## Bag screen (phase 14c, spec 10.2, 13.1)
 
 - Since 15e the bag is the pause menu's first tab: **I** opens the menu on it (and closes the menu from it). It cannot open while changing maps, fallen, resting or in the cushion menu, and it closes by itself if one of those starts.

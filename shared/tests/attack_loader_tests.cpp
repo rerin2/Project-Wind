@@ -138,6 +138,20 @@ TEST(AttackLoader, RejectsBadHitbox) {
     EXPECT_TRUE(has_error_at(parse_attack(missing, "a.json").errors, "hitbox"));
 }
 
+// 휘두름·맞힘 소리 id (17d)
+TEST(AttackLoader, ParsesSoundIds) {
+    auto doc = make_doc();
+    doc["sfx"] = "swing_light";
+    doc["hit_sfx"] = "hit";
+    const auto result = parse_attack(doc, "a.json");
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(result.value->sfx, std::optional<std::string>{"swing_light"});
+    EXPECT_EQ(result.value->hit_sfx, std::optional<std::string>{"hit"});
+
+    doc["hit_sfx"] = "HIT!";
+    EXPECT_TRUE(has_error_at(parse_attack(doc, "a.json").errors, "hit_sfx"));
+}
+
 // 콘텐츠 폴더 밖 효과 파일, 음수 MP, 모르는 양식 버전은 거절해요.
 TEST(AttackLoader, RejectsUnsafeOrUnknown) {
     auto escape = make_doc();

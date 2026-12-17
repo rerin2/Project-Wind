@@ -3,10 +3,33 @@
   "sounds": [
     { "id": "ui_move", "file": "audio/sfx/ui_move.wav", "volume": 0.45, "max_voices": 2, "pitch_jitter": 0.03 },
     { "id": "ui_confirm", "file": "audio/sfx/ui_confirm.wav", "volume": 0.6, "max_voices": 2 },
-    { "id": "ui_back", "file": "audio/sfx/ui_back.wav", "volume": 0.55, "max_voices": 2 }
+    { "id": "ui_back", "file": "audio/sfx/ui_back.wav", "volume": 0.55, "max_voices": 2 },
+
+    { "id": "step_grass", "file": "audio/sfx/step_grass.wav", "volume": 0.22, "max_voices": 2, "pitch_jitter": 0.12 },
+    { "id": "step_dirt", "file": "audio/sfx/step_dirt.wav", "volume": 0.25, "max_voices": 2, "pitch_jitter": 0.12 },
+    { "id": "step_leaves", "file": "audio/sfx/step_leaves.wav", "volume": 0.22, "max_voices": 2, "pitch_jitter": 0.12 },
+
+    { "id": "swing_light", "file": "audio/sfx/swing_light.wav", "volume": 0.45, "max_voices": 3, "pitch_jitter": 0.08 },
+    { "id": "swing", "file": "audio/sfx/swing.wav", "volume": 0.5, "max_voices": 3, "pitch_jitter": 0.06 },
+    { "id": "swing_heavy", "file": "audio/sfx/swing_heavy.wav", "volume": 0.55, "max_voices": 2, "pitch_jitter": 0.05 },
+
+    { "id": "hit", "file": "audio/sfx/hit.wav", "volume": 0.6, "max_voices": 4, "pitch_jitter": 0.1 },
+    { "id": "hit_heavy", "file": "audio/sfx/hit_heavy.wav", "volume": 0.7, "max_voices": 3, "pitch_jitter": 0.08 },
+    { "id": "hit_magic", "file": "audio/sfx/hit_magic.wav", "volume": 0.45, "max_voices": 4, "pitch_jitter": 0.1 },
+    { "id": "hit_crit", "file": "audio/sfx/hit_crit.wav", "volume": 0.5, "max_voices": 2, "pitch_jitter": 0.04 },
+
+    { "id": "hero_hurt", "file": "audio/sfx/hero_hurt.wav", "volume": 0.65, "max_voices": 2, "pitch_jitter": 0.06 },
+    { "id": "dodge", "file": "audio/sfx/dodge.wav", "volume": 0.4, "max_voices": 2, "pitch_jitter": 0.08 },
+    { "id": "monster_vanish", "file": "audio/sfx/monster_vanish.wav", "volume": 0.5, "max_voices": 3, "pitch_jitter": 0.06 },
+
+    { "id": "spell_star", "file": "audio/sfx/spell_star.wav", "volume": 0.45, "max_voices": 3, "pitch_jitter": 0.05 },
+    { "id": "spell_moon", "file": "audio/sfx/spell_moon.wav", "volume": 0.5, "max_voices": 2, "pitch_jitter": 0.05 },
+    { "id": "spell_beam", "file": "audio/sfx/spell_beam.wav", "volume": 0.5, "max_voices": 1 }
   ],
   "music": [
     { "id": "title", "file": "audio/music/title.wav", "volume": 0.7 },
-    { "id": "meadow", "file": "audio/music/meadow.wav", "volume": 0.6 }
+    { "id": "meadow", "file": "audio/music/meadow.wav", "volume": 0.6 },
+    { "id": "forest", "file": "audio/music/forest.wav", "volume": 0.6 },
+    { "id": "cave", "file": "audio/music/cave.wav", "volume": 0.65 }
   ]
 }

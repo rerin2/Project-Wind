@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "greatsword_2",
+  "sfx": "swing_heavy",
+  "hit_sfx": "hit_heavy",
   "windup": 0.28,
   "active": 0.16,
   "recovery": 0.44,

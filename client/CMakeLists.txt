@@ -104,6 +104,9 @@ add_library(wind_game_core STATIC
     src/game/monsters/monster_moves.cpp
     src/game/monsters/monster_senses.cpp
     src/game/presentation/dust_emitter.cpp
+    src/game/presentation/field_sounds.cpp
+    src/game/presentation/footstep_lookup.cpp
+    src/game/presentation/stride_counter.cpp
     src/game/presentation/afterimage_trail.cpp
     src/game/presentation/player_sprite.cpp
     src/game/presentation/combat_view.cpp
@@ -238,6 +241,7 @@ add_executable(wind_client
     src/engine/audio/sound_buffer.cpp
     src/engine/audio/sdl_audio.cpp
     src/app/ui_sounds.cpp
+    src/app/field_audio.cpp
     src/engine/render/renderer.cpp
     src/engine/render/frame_readback.cpp
     src/engine/render/surface_painter.cpp
@@ -336,6 +340,9 @@ if(WIND_BUILD_TESTS)
         tests/particle_pool_tests.cpp
         tests/look_ahead_tests.cpp
         tests/dust_emitter_tests.cpp
+        tests/field_sounds_tests.cpp
+        tests/footstep_lookup_tests.cpp
+        tests/stride_counter_tests.cpp
         tests/easing_tests.cpp
         tests/tween_tests.cpp
         tests/utf8_tests.cpp

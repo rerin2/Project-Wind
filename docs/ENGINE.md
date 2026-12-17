@@ -49,7 +49,7 @@ Since 17a `ClientApp::run` (`client/src/app/client_app.cpp`) only alternates sce
 4. Fixed-step simulation (`FieldState::fixed_update`): `FixedStepClock` at **60 Hz**; a frame counts at most **0.25 s** and runs at most **5** steps, extra time is dropped (no catch-up spiral)
 5. Per-frame presentation (`FieldState::frame_update(dt, alpha)`): animation, dust, afterimages, look-ahead, camera follow. Positions are drawn interpolated between the last two simulation steps using the clock's `alpha`, so movement is smooth at any frame rate.
 6. Render: scene pushes draw commands into a `RenderQueue` and builds a `LightingFrame`; the queue is sorted; layers `Ground`–`WorldFx` are drawn into the frame target, then `Renderer::apply_lighting`, then `Foreground`–`DebugOverlay`
-7. Audio (since 17c): menu sound cues from this frame's keys, `SdlAudio::update(dt)` (voice clock, music fade, refill, gains)
+7. Audio (since 17c): menu sound cues from this frame's keys, `SdlAudio::update(dt)` (voice clock, music fade, refill, gains). Since 17d, after the field's `frame_update` and map travel, `FieldAudio::update` plays the sound ids the field collected and crossfades when the map's music id changed
 8. Debug overlay, then the screenshot flash, drawn last; `end_frame` saves a requested screenshot, then scales the frame target to the window
 
 The render rate follows VSync (60 FPS measured on the dev machine; not guaranteed).
@@ -102,7 +102,8 @@ Tile id `N` is the N-th cell of the image, row by row (id 1 = top-left). Id 0 me
 
 - `animation` (optional, phase 7): 2–16 `frames` (tile ids that must exist in the same tileset) shown in turn for `frame_seconds` (0.05–10) each. Neighbouring cells start on different frames (a fixed stagger from the cell position), so water does not blink in unison. Walkability always comes from the tile id placed in the map, never from a frame.
 - `sway` (optional, phase 7): the tile is shifted sideways by up to `pixels` (0–4) on a sine wave with period `period_seconds` (0.5–30), rounded to whole pixels. The wave lags with the cell position, so wind seems to roll across the map. Only the drawn position moves; collision does not.
-- Both are presentation only. `engine/map/tile_animation` (`animated_tile`, `sway_offset`) computes them from the field's scene clock (seconds since entering the map).
+- `footstep` (optional, phase 17d): a sound id (see "Sound ids") played when the hero steps on this tile. The topmost layer whose tile has a `footstep` wins, so a flower on grass can sound different and a tree canopy (no `footstep`) lets the ground below decide. Current values: `step_grass` (grass, flowers, tall grass), `step_dirt` (dirt path, sand, cave entrance), `step_leaves` (forest floor, mushrooms).
+- Both `animation` and `sway` are presentation only. `engine/map/tile_animation` (`animated_tile`, `sway_offset`) computes them from the field's scene clock (seconds since entering the map).
 
 ### Map (`content/maps/*.json`)
 
@@ -127,6 +128,7 @@ Tile id `N` is the N-th cell of the image, row by row (id 1 = top-left). Id 0 me
 - **Walkability:** a cell is walkable if it has at least one tile and every tile on it is `walkable`. Spawn points must be walkable.
 - `exits` (optional, up to 32): `area` in tiles (`x`, `y`, `w`, `h`, inside the map), `to_map` (content path), `to_spawn` (spawn id in that map) and optional `transition` (`fade`, the default, or `iris`). At least one tile of the area must be walkable. The target map and spawn are checked when the hero actually travels; if either is missing, she stays on the current map, the error is logged and a short notice is shown on screen. The test `FieldAssets.EveryContentExitLeadsSomewhereValid` follows every exit in the shipped maps and fails if one points nowhere.
 - `ambience` is optional. `ambient_fx` lists up to 8 particle effect files (content paths) that float around the camera on this map. Paths are checked when the map loads; the effect files themselves are validated when the field starts, and a broken effect is logged and skipped.
+- `music` (optional, phase 17d): the map's music id (see "Sound ids"). Entering a map with another id crossfades over 1.5 s; the same id keeps playing; no `music` fades the music out. Current: meadow `meadow`, forest `forest`, cave `cave`. `tools/test_content/generate_test_content.ps1` writes the maps, so a new ambience field must be added there too.
 - `ambient_light` (`#rrggbb`) gives an indoor map a fixed ambient colour (caves). `day_cycle` (content path) makes an outdoor map follow the time of day instead; a map may not have both. `weather` (content path) names the weather table. `night_fx` lists effects that only appear at night (scaled by the night amount). A light with `"night_only": true` brightens with the night amount (street lamps).
 - `entities` (optional, up to 256, phase 9c, spec 7.1): `{ "type": "training_dummy", "id": "meadow_dummy_1", "x": 10, "y": 14, "data": "props/training_dummy.json" }`. `type` must be known (`training_dummy`, or `monster` since 11a), `id` 1–64 bytes and unique in the map, `x`/`y` inside the map, `data` a content path. Two entities may not share a tile, and an entity may not stand on a spawn point or inside an exit area. Every entity must stand on a walkable tile; blocking types (`world::blocks_movement`, the dummy) then make it **blocked**. A monster does not block: its tile is its home for wandering. Since 13b `{ "type": "save_point", "id": "meadow_cushion", "x": 5, "y": 10, "display_name": "초원 입구" }` places a cat-nip cushion: no `data` (its look is the shared `props/catnip_cushion.bmp`), optional `display_name` 1–64 bytes (empty = the map's `display_name`), walkable, and its `id` may not equal a spawn id of the same map (cushion ids are used as spawn names). Cushion ids must be unique across the whole game (checked over `content/maps` by `MapLoader.RepositoryCushionIdsAreUniqueAcrossMaps`). Parsed by `wind/content/entity_loader`; the after-load checks (walkability, spawn/entity/exit placement) live in `wind/content/map_checks`. The `data` file is loaded with the field (`field_assets`); a broken dummy file rejects the map, so a blocked tile never appears without its dummy; a broken monster file only drops that monster.
 - `ambient_light` (`#rrggbb`) turns lighting on for the map; without it the map is drawn fully lit. `player_light` (radius 4–512, colour, intensity 0–1) follows the hero. `lights` (up to 64) each need `x`, `y` (tile units, inside the map), `radius` (4–512 px), `color`, `intensity` (0–1); optional `flicker` (0–1), `pulse` (`frequency` 0–10 Hz, `depth` 0–1) and `fx` (an effect emitted continuously at the light). Parsed by `wind/content/ambience_loader`.
@@ -195,7 +197,8 @@ Each direction is a row, each animation frame a column. `origin` is the feet poi
 | `mp_cost` | no (0) | integer 0–999 |
 | `lunge` | no (0) | 0–256 px the attacker's body travels during `active`, evenly, sliding along walls (phase 11b, monster leaps). The hitbox moves with the body |
 | `projectile` | no | flying attack, same object as a spell's `projectile` (below). The `hitbox` is still required for now |
-| `fx`, `sfx` | no | content paths (checked for safety; the files are loaded by presentation later) |
+| `fx` | no | content path (checked for safety; the file is loaded by presentation later) |
+| `sfx`, `hit_sfx` | no | sound ids (since 17d): played when the swing starts / when it hits. Hero weapons only for now; monster attacks ignore them |
 | `next_combo` | no | id of the next attack; must match the weapon's list order (below) |
 
 **Hitbox frame.** The box is written for a hero facing **right**: its centre is `forward` px ahead of the feet and `lift` px lower on screen (negative = up, to reach body height); `length` runs along the facing, `width` across it. Facing left mirrors `forward`; facing up/down puts `forward` on the vertical axis and swaps `length`/`width`, while `lift` always stays a screen-vertical shift. `game/combat/place_hitbox` does this placement. Parsed by `wind/content/attack_loader`.
@@ -232,7 +235,8 @@ Each direction is a row, each animation frame a column. `origin` is the feet poi
 | `power` | yes | 0–10; damage = magic attack (spec 8.2) × power, then spec 9.3 |
 | `projectile` **or** `melee` **or** `beam` | exactly one | the spell's motion (below) |
 | `knockback`, `hitstop`, `shake` | no (0) | 0–1000 px/s, 0–0.5 s, 0–1; same meaning as on an attack (phase 10a) |
-| `fx`, `sfx` | no | content paths |
+| `fx` | no | content path |
+| `sfx`, `hit_sfx` | no | sound ids (since 17d): played when the spell goes off (the beam: when it starts) / on each hit |
 | `light` | no | `radius` 1–512 px, `color` `#rrggbb[aa]`, `intensity` 0–1 (presentation only). Carried by each shard and by the casting hand glow, so switching spells never recolours a shard already in flight (15b) |
 | `icon` | no (0) | integer 0–255: cell in `ui/spell_icons.bmp` for the HUD spell slot (15b) |
 | `cast_move_scale` | no (0.4) | 0–1: walk speed multiplier while casting; 0 roots the caster (great star shard, 15c) |
@@ -356,7 +360,9 @@ Loaded by `engine/audio/sound_catalog_loader`; tested in `sound_catalog_loader_t
 | `max_voices` (sounds) | 1–8 copies of this sound at once | 4 |
 | `pitch_jitter` (sounds) | 0–0.25; each play uses a pitch in 1 ± jitter | 0 |
 
-Current ids: sounds `ui_move`, `ui_confirm`, `ui_back`; music `title`, `meadow`. Test sounds are made by `tools/test_content/generate_test_audio.ps1` (16-bit mono; effects 44.1 kHz, music 22.05 kHz, loops seamless).
+Current ids: sounds `ui_move`, `ui_confirm`, `ui_back` (17c); `step_grass`, `step_dirt`, `step_leaves`, `swing_light`, `swing`, `swing_heavy`, `hit`, `hit_heavy`, `hit_magic`, `hit_crit`, `hero_hurt`, `dodge`, `monster_vanish`, `spell_star`, `spell_moon`, `spell_beam` (17d); music `title`, `meadow` (17c), `forest`, `cave` (17d). Test sounds are made by `tools/test_content/generate_test_audio.ps1`, whose C# synth code lives in `tools/test_content/synth/*.cs` (16-bit mono; effects 44.1 kHz with an 8 ms fade at the end, music 22.05 kHz, loops seamless).
+
+**Sound ids** (17d): other content refers to sounds by id, never by file: attack/spell `sfx` and `hit_sfx`, tileset `footstep`, map `ambience.music`. The shape rule (`a-z`, `0-9`, `_`, 1–32 chars) lives in `wind/content/sound_id` and is shared with this catalog; loaders reject a bad shape with the field path. Whether an id exists is checked by `SdlAudio` at play time (warned once, then silent) and, for the shipped content, by the test `FieldSounds.RepositorySoundIdsExistInCatalog`.
 
 ### Images
 
@@ -435,7 +441,8 @@ UI theme (`content/ui/theme.json`):
 - Music: `play_music(id, fade)` uses `MusicFader` (SDL-free): the new track starts on the idle deck at 0 and rises while the old deck falls over `fade` seconds, then stops. Gains use an equal-power curve (sin), so the middle of a crossfade is not quieter. Asking for the playing track does nothing; asking for the track that is fading out turns it back up without restarting; a third track takes over the fading deck. Tracks loop by appending the whole WAV again whenever less than 1 s is queued.
 - Volume: settings master/music/effects (0–100 %) are squared (`slider_gain`: 50 % → 0.25) and multiplied with the catalog volume (and the fade for music). Music gain changes at once; effect gain is set when a sound starts.
 - Failure never stops the game: no device, a bad catalog or a bad file logs a warning (`Audio off: …` / `not loaded`) and the game runs silent. Unknown ids are warned once. `--no-audio` skips the device. The client logs `Audio: played N sounds` at exit.
-- Hooks (17c): the title plays `title`, the field plays `meadow` (17d makes this per map), both with a 1.5 s crossfade. Menu cues come from `game/ui/ui_sound_cue` (see GAMEPLAY "Menu sounds").
+- Hooks (17c): the title plays `title` with a 1.5 s crossfade. Menu cues come from `game/ui/ui_sound_cue` (see GAMEPLAY "Menu sounds").
+- Field sounds (17d): `game/presentation/FieldSounds` (SDL-free, tested) turns field events into a list of sound ids: in each fixed step after combat it collects swing starts (`AttackData::sfx` of the combo step), spell releases and beam starts (`Spell::sfx`), hits (`HitEvent::sound`, copied from the attack's or spell's `hit_sfx` through `Swing` / `ProjectileShot`) plus `hit_crit` on critical hits, `hero_hurt` per hero hit, `monster_vanish` per vanished monster; `FieldState` adds `dodge` when a dodge starts. Footsteps are per frame: `StrideCounter` counts walked pixels (one step per 36 px, the first after half a step) and `footstep_at` picks the tile's id. At most 64 ids wait. `FieldState::take_sounds` hands them over; the app's `FieldAudio` plays them each frame and follows `FieldState::music()` (the map's `ambience.music`) with a 1.5 s crossfade, or fades out when it is empty. `--log-level debug` logs every `Sound: id (voice, pitch)`.
 - Checking output without listening: run with `SDL_AUDIO_DRIVER=disk` and `SDL_AUDIO_DISK_OUTPUT_FILE=<file>`; SDL writes the mixed output (S16LE stereo 44.1 kHz) to that file.
 
 ## Effects (phases 2 and 4)
@@ -516,7 +523,7 @@ F3 toggles: FPS and average frame time (0.5 s window), dropped-time frames, map 
 - The F3 panel still uses SDL's built-in 8×8 ASCII debug font; game UI text uses Galmuri11 through `TextRenderer`.
 - UI strings (UI test panel, travel notice) are still written in code; spec 6.9 wants them in a data file, which comes with the first real menus (phase 15).
 - Text is laid out by our code and drawn line by line; no right-to-left or complex shaping (HarfBuzz is off), which Korean Hangul and Latin do not need.
-- Audio is WAV only; no positional (left/right) sound yet; voices playing when the effects volume changes keep their old loudness.
+- Audio is WAV only; no positional (left/right) sound yet (a far hit sounds like a near one); voices playing when the effects volume changes keep their old loudness. Monster attacks have no swing sound and use the shared `hero_hurt` on hit; the cave floor reuses `step_dirt` because the cave is drawn with the dirt-path tile.
 - UI and world share the logical resolution; a separate UI scale comes with real UI work.
 - Fixed hint texts ("[E] 쉬기", "R 정렬 · I 닫기" …) do not follow rebound keys yet.
 - Sprites have 4 directions; 8-way movement picks the nearest of the four (`facing_from_vector`). There is no dedicated dodge animation yet (the walk clip plays at 2× speed).

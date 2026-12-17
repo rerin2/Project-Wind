@@ -972,6 +972,7 @@ $json = @"
     { "type": "monster", "id": "meadow_slime_2", "x": 15, "y": 21, "data": "monsters/slime_green.json" }
   ],
   "ambience": {
+    "music": "meadow",
     "ambient_fx": ["fx/petals.json"],
     "night_fx": ["fx/fireflies.json"],
     "day_cycle": "time/day_cycle.json",
@@ -1053,6 +1054,7 @@ $json = @"
     { "area": { "x": 0, "y": 10, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_cave", "transition": "iris" }
   ],
   "ambience": {
+    "music": "cave",
     "ambient_light": "#1c1a30",
     "player_light": { "radius": 80, "color": "#ffe2b8", "intensity": 0.55 },
     "lights": [
@@ -1156,6 +1158,7 @@ $json = @"
     { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_forest", "transition": "fade" }
   ],
   "ambience": {
+    "music": "forest",
     "ambient_fx": ["fx/leaves.json"],
     "night_fx": ["fx/fireflies.json"],
     "day_cycle": "time/day_cycle.json",

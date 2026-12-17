@@ -89,6 +89,7 @@ void HeroBeam::strike(const combat::Spell& spell, std::span<TrainingDummy> dummi
     swing.knockback = spell.knockback;
     swing.hitstop = spell.hitstop;
     swing.shake = spell.shake;
+    swing.sound = spell.hit_sfx.value_or(std::string{});  // 맞힘 소리 id (17d)
     std::set<TargetId> struck;  // 이번 맞히기에서 한 대상은 한 번만 (뚫고 지나가며 모두)
     swing.register_hit = [&struck](TargetId id) { return struck.insert(id).second; };
     for (const auto& hit : resolve_swing(swing, dummies, &random)) hits.push_back(hit);

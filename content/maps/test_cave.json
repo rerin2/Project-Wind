@@ -14,6 +14,7 @@
     { "area": { "x": 0, "y": 10, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_cave", "transition": "iris" }
   ],
   "ambience": {
+    "music": "cave",
     "ambient_light": "#1c1a30",
     "player_light": { "radius": 80, "color": "#ffe2b8", "intensity": 0.55 },
     "lights": [

@@ -122,6 +122,20 @@ TEST(SpellLoader, ReadsOptionalHitFeel) {
     EXPECT_TRUE(has_error_at(parse_spell(wild, "s.json").errors, "shake"));
 }
 
+// 나갈 때·맞힐 때 소리 id (17d): 없으면 빈손, 파일 위치처럼 틀린 모양은 잡혀요
+TEST(SpellLoader, ReadsSoundIds) {
+    EXPECT_FALSE(parse_spell(make_doc(), "s.json").value->sfx.has_value());
+    auto doc = make_doc();
+    doc["sfx"] = "spell_star";
+    doc["hit_sfx"] = "hit_magic";
+    const auto result = parse_spell(doc, "s.json");
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(result.value->sfx, std::optional<std::string>{"spell_star"});
+    EXPECT_EQ(result.value->hit_sfx, std::optional<std::string>{"hit_magic"});
+    doc["sfx"] = "audio/sfx/star.wav";
+    EXPECT_TRUE(has_error_at(parse_spell(doc, "s.json").errors, "sfx"));
+}
+
 // 별무리처럼 여러 개·유도·돌기 칸도 읽혀요 (움직임은 15단계)
 TEST(SpellLoader, ReadsOptionalProjectileFields) {
     auto doc = make_doc();

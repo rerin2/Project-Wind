@@ -112,12 +112,12 @@ TEST(SoundCatalogLoader, RejectsCatalogPathOutsideContent) {
     EXPECT_FALSE(wind::engine::load_sound_catalog_file(WIND_TEST_CONTENT_DIR, "../sounds.json").ok());
 }
 
-// 저장소의 진짜 목록: 통과하고, 메뉴 소리 3개와 타이틀·초원 음악이 있고, 파일이 정말 있어요
+// 저장소의 진짜 목록: 통과하고, 메뉴 소리 3개와 음악 4곡이 있고, 파일이 정말 있어요
 TEST(SoundCatalogLoader, RepositoryCatalogIsValid) {
     const auto result = wind::engine::load_sound_catalog_file(WIND_TEST_CONTENT_DIR, "audio/sounds.json");
     ASSERT_TRUE(result.ok()) << first_error(result);
     for (const char* id : {"ui_move", "ui_confirm", "ui_back"}) EXPECT_TRUE(result.value->find_sound(id)) << id;
-    for (const char* id : {"title", "meadow"}) EXPECT_TRUE(result.value->find_music(id)) << id;
+    for (const char* id : {"title", "meadow", "forest", "cave"}) EXPECT_TRUE(result.value->find_music(id)) << id;
     const std::filesystem::path root(WIND_TEST_CONTENT_DIR);
     for (const auto& s : result.value->sounds) EXPECT_TRUE(std::filesystem::exists(root / s.file)) << s.file;
     for (const auto& m : result.value->music) EXPECT_TRUE(std::filesystem::exists(root / m.file)) << m.file;

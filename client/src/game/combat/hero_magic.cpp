@@ -121,6 +121,7 @@ void HeroMagic::fire(const combat::Spell& spell, const PlayerMotion& player) {
         shot.hitstop = spell.hitstop;
         shot.shake = spell.shake;
         shot.light = spell.light;  // 빛은 탄이 들고 다녀요 (연출, 15b)
+        shot.hit_sound = spell.hit_sfx.value_or(std::string{});  // 맞힘 소리 id (17d)
         if (data.orbit_seconds > 0.0f) {
             shot.orbit_seconds = data.orbit_seconds + kLaunchGap * static_cast<float>(i);  // 하나씩 떠나요
             shot.orbit_angle = facing_angle(facing) + kTwoPi * static_cast<float>(i) / static_cast<float>(data.count);
@@ -142,6 +143,7 @@ void HeroMagic::slash(const combat::Spell& spell, const PlayerMotion& player, st
     swing.knockback = spell.knockback;
     swing.hitstop = spell.hitstop;
     swing.shake = spell.shake;
+    swing.sound = spell.hit_sfx.value_or(std::string{});  // 맞힘 소리 id (17d)
     std::set<TargetId> struck;  // 이번 베기에서 맞힌 대상 (한 번씩만)
     swing.register_hit = [&struck](TargetId id) { return struck.insert(id).second; };
     for (const auto& hit : resolve_swing(swing, dummies, &random)) hits_.push_back(hit);
@@ -161,6 +163,7 @@ bool HeroMagic::hit_first(const Projectile& shot, const engine::RectF& rect, std
     swing.knockback = shot.shot().knockback;
     swing.hitstop = shot.shot().hitstop;
     swing.shake = shot.shot().shake;
+    swing.sound = shot.shot().hit_sound;
     swing.register_hit = [&used](TargetId) { return !std::exchange(used, true); };  // 첫 대상만
     auto hits = resolve_swing(swing, dummies, &random);                  // 허수아비 먼저
     if (hits.empty()) hits = resolve_swing(swing, monsters, &random);    // 없으면 몬스터 (11d)

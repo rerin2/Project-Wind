@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "id": "longsword_3",
+  "sfx": "swing",
+  "hit_sfx": "hit",
   "windup": 0.14,
   "active": 0.12,
   "recovery": 0.28,

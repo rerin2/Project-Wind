@@ -21,6 +21,7 @@
 #include "wind/world/map.hpp"
 
 #include <functional>
+#include <string>
 
 namespace wind::game {
 
@@ -37,6 +38,7 @@ struct ProjectileShot {
     float hitstop = 0.0f;
     float shake = 0.0f;
     std::optional<combat::SpellLight> light;  // 마술 빛 (보여 주기 전용, 몬스터 침은 없음, 15b)
+    std::string hit_sound;       // 맞힐 때 소리 id (연출, 17d). 비면 소리 없음
     float orbit_seconds = 0.0f;  // 날아가기 전에 주인공 주위를 도는 시간 (별무리, 별마다 조금씩 달라요, 15c)
     float orbit_angle = 0.0f;    // 처음 도는 자리 (라디안, 0 = 오른쪽)
 };

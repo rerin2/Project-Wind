@@ -52,7 +52,8 @@ struct Spell {
     std::optional<HitboxShape> melee;          // motion이 Melee일 때만
     std::optional<BeamData> beam;              // motion이 Beam일 때만
     std::optional<std::string> fx;             // 빛 탄 꼬리 같은 효과 파일 (선택)
-    std::optional<std::string> sfx;            // 소리 파일 (선택)
+    std::optional<std::string> sfx;            // 마술이 나갈 때 소리 id (선택, 17d)
+    std::optional<std::string> hit_sfx;        // 맞혔을 때 소리 id (선택, 17d)
     std::optional<SpellLight> light;           // 마술이 내는 빛 (선택)
 };
 

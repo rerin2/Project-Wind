@@ -48,6 +48,7 @@ struct TileProperties {
     bool walkable = true;  // false면 이 카드가 놓인 칸으로는 걸어갈 수 없어요 (벽, 물 등)
     std::optional<TileAnimation> animation;  // 있으면 카드를 바꿔 가며 보여 줘요
     std::optional<TileSway> sway;            // 있으면 바람에 흔들려요
+    std::string footstep;  // 밟을 때 발소리 id (17d, 예: "step_grass"). 비면 이 카드는 발소리를 정하지 않아요
 };
 
 // 타일셋: 타일 그림 한 장과, 그 안에 있는 카드 하나하나의 성질 목록

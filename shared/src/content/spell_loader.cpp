@@ -8,6 +8,7 @@
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <utility>
 
@@ -129,7 +130,7 @@ void read_optional_number(JsonReader& reader, std::string_view key, double max, 
     }
 }
 
-// 없어도 되는 파일 위치 칸 (fx, sfx)
+// 없어도 되는 파일 위치 칸 (fx)
 void read_optional_path(JsonReader& reader, std::string_view key,
                         std::optional<std::string>& out) {
     if (reader.has(key)) {
@@ -166,7 +167,8 @@ LoadResult<combat::Spell> parse_spell(const nlohmann::json& document, const std:
         if (const auto icon = reader.integer("icon", 0, kMaxIcon)) spell.icon = static_cast<int>(*icon);
     }
     read_optional_path(reader, "fx", spell.fx);
-    read_optional_path(reader, "sfx", spell.sfx);
+    spell.sfx = read_optional_sound_id(reader, "sfx");          // 소리 id (17d)
+    spell.hit_sfx = read_optional_sound_id(reader, "hit_sfx");
     if (reader.has("light")) {
         spell.light = read_light(reader, file, errors);
     }

@@ -63,6 +63,7 @@
     { "type": "monster", "id": "meadow_frog_2", "x": 37, "y": 28, "data": "monsters/frog.json" }
   ],
   "ambience": {
+    "music": "meadow",
     "ambient_fx": ["fx/petals.json"],
     "night_fx": ["fx/fireflies.json"],
     "day_cycle": "time/day_cycle.json",
