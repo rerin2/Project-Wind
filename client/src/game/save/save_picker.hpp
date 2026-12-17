@@ -27,6 +27,9 @@ public:
     // 저장 내용이 콘텐츠와 맞는지 보는 함수 (check_save_content). 틀리면 problems에 적고 false
     using Validate = std::function<bool(const save::SaveData&, std::vector<std::string>& problems)>;
 
+    // 확인하기 전에 옛 저장을 지금 콘텐츠에 맞춰 고치는 함수 (repair_save). 고친 일을 notes에 적어요. 없어도 돼요
+    using Repair = std::function<void(save::SaveData&, std::vector<std::string>& notes)>;
+
     enum class Start : std::uint8_t { NewGame, Load, NeedsChoice, TooNew };
 
     struct Outcome {
@@ -35,9 +38,10 @@ public:
         save::SaveKind from = save::SaveKind::Main;  // Load일 때 어느 파일인지 (로그용)
         bool backup_offered = false;          // NeedsChoice일 때 "백업 불러오기"를 보일지
         std::vector<std::string> problems;    // 왜 손상·미래 버전인지 (로그용)
+        std::vector<std::string> notes;       // Load일 때, 콘텐츠에 맞춰 고친 일 (로그용)
     };
 
-    SavePicker(save::SaveSlots& slots, int slot, Validate validate);
+    SavePicker(save::SaveSlots& slots, int slot, Validate validate, Repair repair = {});
 
     // 두 파일을 읽어 보고 정해요 (파일은 바꾸지 않아요)
     [[nodiscard]] Outcome examine() const;
@@ -53,15 +57,17 @@ private:
         save::SaveStatus status = save::SaveStatus::Missing;
         std::optional<save::SaveData> data;
         std::vector<std::string> problems;
+        std::vector<std::string> notes;
         bool backup_usable = false;  // 손상일 때만: 백업이 모양·콘텐츠 모두 맞나
     };
     [[nodiscard]] Checked check(save::SaveKind kind) const;
-    // 이 내용이 쓸 만한가 (Ok + 콘텐츠 확인)
-    [[nodiscard]] bool usable(const save::SlotRead& read, std::vector<std::string>& problems) const;
+    // 이 내용이 쓸 만한가 (Ok + 고친 뒤 콘텐츠 확인)
+    [[nodiscard]] bool usable(save::SlotRead read, std::vector<std::string>& problems) const;
 
     save::SaveSlots& slots_;
     int slot_;
     Validate validate_;
+    Repair repair_;
 };
 
 }  // namespace wind::game

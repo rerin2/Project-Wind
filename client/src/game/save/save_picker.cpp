@@ -23,11 +23,14 @@ const char* kind_name(SaveKind kind) {
 
 }  // namespace
 
-SavePicker::SavePicker(save::SaveSlots& slots, int slot, Validate validate)
-    : slots_(slots), slot_(slot), validate_(std::move(validate)) {}
+SavePicker::SavePicker(save::SaveSlots& slots, int slot, Validate validate, Repair repair)
+    : slots_(slots), slot_(slot), validate_(std::move(validate)), repair_(std::move(repair)) {}
 
-bool SavePicker::usable(const save::SlotRead& read, std::vector<std::string>& problems) const {
-    return read.status == SaveStatus::Ok && read.data && validate_(*read.data, problems);
+bool SavePicker::usable(save::SlotRead read, std::vector<std::string>& problems) const {
+    if (read.status != SaveStatus::Ok || !read.data) return false;
+    std::vector<std::string> ignored;  // 백업을 고친 일은 실제로 불러올 때 적혀요
+    if (repair_) repair_(*read.data, ignored);
+    return validate_(*read.data, problems);
 }
 
 SavePicker::Checked SavePicker::check(SaveKind kind) const {
@@ -35,6 +38,7 @@ SavePicker::Checked SavePicker::check(SaveKind kind) const {
     auto read = slots_.read(slot_, kind);
     checked.status = read.status;
     for (const auto& e : read.errors) checked.problems.push_back(content::to_string(e));
+    if (read.status == SaveStatus::Ok && repair_) repair_(*read.data, checked.notes);  // 바뀐 콘텐츠에 먼저 맞춰요
     // 모양은 맞는데 콘텐츠와 안 맞으면 손상으로 봐요 (개발자와 정함)
     if (read.status == SaveStatus::Ok && !validate_(*read.data, checked.problems)) checked.status = SaveStatus::Corrupt;
     if (checked.status == SaveStatus::Ok) {
@@ -76,6 +80,7 @@ SavePicker::Outcome SavePicker::examine() const {
         outcome.start = Start::Load;
         outcome.from = kKinds[*best];
         outcome.data = std::move(files[*best].data);
+        outcome.notes = std::move(files[*best].notes);
     }
     return outcome;
 }

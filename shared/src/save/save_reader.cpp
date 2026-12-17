@@ -33,7 +33,6 @@ constexpr std::size_t kMaxLearned = 64;            // 배운 마술
 constexpr std::size_t kMaxBagSlots = 256;          // 가방 칸
 constexpr std::int64_t kMaxCount = 999;            // 한 묶음 개수 (도감 max_stack 상한과 같음)
 constexpr std::size_t kMaxGroundMaps = 256;        // 바닥 아이템이 있는 맵
-constexpr std::size_t kMaxGroundItems = 512;       // 맵 하나의 바닥 아이템
 constexpr std::size_t kMaxWorldFlags = 4096;       // 월드 깃발
 constexpr std::int64_t kMaxDay = 1'000'000;        // 게임 날짜
 constexpr double kHoursPerDay = 24.0;

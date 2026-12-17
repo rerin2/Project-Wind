@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Content safety (between 18a and 18b)
+- Old saves survive content changes: `content/save_aliases.json` (renamed or removed items, spells, cushions, maps)
+  and `repair_save` (blocked position, buried rune trace, lowered stack limit, unusable slots) run before the content
+  check. Unknown names that are not in the table still count as corrupt.
+- New tool `wind_content_validator` checks every content file and the references between them; also run as a test.
+- The content generators keep existing maps; `-OverwriteMaps` resets them.
+- 1024 CTest tests.
+
 ### Phase 18a — village, NPCs and dialogue
 - New map `maps/village.json` (start of a new game) joined to the meadow; new tileset, three NPCs with portraits,
   music `village`, sound `ui_talk`. All original, made by `generate_village_content.ps1` and `synth_village.cs`.

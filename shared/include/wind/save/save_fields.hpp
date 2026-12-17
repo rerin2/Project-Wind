@@ -18,6 +18,7 @@
 namespace wind::save {
 
 inline constexpr std::size_t kMaxIdLength = 64;  // 아이템·마술·쿠션·깃발 id (바이트)
+inline constexpr std::size_t kMaxGroundItems = 512;  // 맵 하나의 바닥 아이템 (저장을 맞출 때도 넘기면 안 돼요)
 inline constexpr double kMaxCoordinate = 1e6;    // 맵 위 픽셀 상한
 
 // value가 id 모양(1~64바이트 글자)이면 그 글자. field: 오류에 쓸 칸 주소

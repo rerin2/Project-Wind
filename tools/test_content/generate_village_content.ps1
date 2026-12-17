@@ -9,8 +9,10 @@
 #   content/npcs/talk_bubble.bmp         말풍선 표시 (16x16)
 #   content/maps/village.json            가로 32칸 x 세로 24칸 마을 (아래쪽 길이 초원으로 이어져요)
 # 타일 성질(village_tiles.json), NPC 설명(npcs/*.json), 대화(dialogue/*.json)는 사람이 직접 고치는 파일이라 만들지 않아요.
-# village.json을 손으로 고쳤다면, 이 스크립트의 맵 부분도 함께 고쳐야 다음에 돌릴 때 사라지지 않아요.
+# 이미 있는 village.json은 덮어쓰지 않아요(손으로 고친 배치 지키기). 처음 모양으로 되돌리려면 -OverwriteMaps를 붙여요.
 # 분홍색(255,0,255)은 "투명"이라는 약속이에요.
+
+param([switch]$OverwriteMaps)  # 붙이면 이미 있는 맵도 처음 모양으로 덮어써요
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -40,6 +42,19 @@ function Brush([int]$r, [int]$gr, [int]$b) {
 function Save-Bmp($bmp, [string]$path) {
     New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    Write-Host "wrote $path"
+}
+
+# 맵 파일 저장: 글자 방식은 UTF-8(BOM 없음), 줄바꿈은 LF로 통일해요 (어느 컴퓨터에서 봐도 똑같게).
+# 이미 있는 맵은 건드리지 않아요: 사람이 손으로 고친 배치(몬스터, 쿠션)가 사라지지 않게요.
+# 처음 모양으로 되돌리고 싶을 때만 -OverwriteMaps를 붙여요.
+function Save-Map([string]$path, [string]$text) {
+    if ((Test-Path $path) -and -not $OverwriteMaps) {
+        Write-Host "kept  $path (use -OverwriteMaps to replace it)"
+        return
+    }
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    [System.IO.File]::WriteAllText($path, ($text -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "wrote $path"
 }
 
@@ -565,5 +580,4 @@ $layers
 }
 "@
 $mapPath = Join-Path $content 'maps\village.json'
-[System.IO.File]::WriteAllText($mapPath, ($json -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "wrote $mapPath"
+Save-Map $mapPath $json

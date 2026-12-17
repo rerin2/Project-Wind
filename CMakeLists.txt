@@ -33,3 +33,7 @@ add_subdirectory(shared)
 if(WIND_BUILD_CLIENT)
     add_subdirectory(client)
 endif()
+# 도구: 게임 코드를 빌려 쓰지만, 게임은 도구를 몰라요
+if(WIND_BUILD_CLIENT)
+    add_subdirectory(tools/content_validator)
+endif()

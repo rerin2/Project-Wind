@@ -62,7 +62,7 @@ Requires Visual Studio 2022 Build Tools (C++ workload), CMake ≥ 3.25, Ninja, a
 shared/   SDL-free code (logging, CLI, map model, content validation)
 client/   the game: engine/ (custom engine), game/ (simulation and effects), app/ (loop, overlay)
 content/  game data: maps, tilesets, sprite sheets, particle effects (JSON + BMP)
-tools/    content generators and (later) validators
+tools/    content generators and the content validator
 cmake/    dependency pins and compiler settings
 scripts/  build/run/test PowerShell scripts
 docs/     specification, build guide, decisions

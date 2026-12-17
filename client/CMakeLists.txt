@@ -190,6 +190,7 @@ add_library(wind_game_core STATIC
     src/game/save/save_apply.cpp
     src/game/save/save_content_check.cpp
     src/game/save/save_picker.cpp
+    src/game/save/save_repair.cpp
     src/game/save/slot_summary.cpp
     src/game/settings/settings_file.cpp
     src/game/save/wake_place.cpp)
@@ -367,6 +368,7 @@ if(WIND_BUILD_TESTS)
         tests/save_apply_tests.cpp
         tests/save_content_check_tests.cpp
         tests/save_picker_tests.cpp
+        tests/save_repair_tests.cpp
         tests/slot_summary_tests.cpp
         tests/title_menu_tests.cpp
         tests/key_names_tests.cpp

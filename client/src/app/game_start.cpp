@@ -11,10 +11,14 @@
 #include "game/save/save_apply.hpp"
 #include "game/save/save_content_check.hpp"
 #include "game/save/save_picker.hpp"
+#include "game/save/save_repair.hpp"
 
+#include "wind/content/error_list.hpp"
 #include "wind/log.hpp"
+#include "wind/save/save_alias_loader.hpp"
 
 #include <limits>
+#include <utility>
 
 namespace wind::client {
 namespace {
@@ -55,6 +59,14 @@ void set_aside_corrupt_files(SaveKeeper& saver) {
     }
 }
 
+// 이름 바꿈 표를 읽어요. 표가 틀렸으면 이유를 기록하고 빈 표로 계속해요 (바뀐 이름은 손상으로 물어보게 돼요)
+save::SaveAliases load_aliases(const std::filesystem::path& content_root) {
+    auto loaded = save::load_save_aliases(content_root);
+    if (loaded.ok()) return std::move(*loaded.value);
+    content::log_content_errors("save aliases", loaded.errors);
+    return {};
+}
+
 }  // namespace
 
 std::filesystem::path save_folder(const ClientOptions& options) {
@@ -79,9 +91,15 @@ std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_ga
     }
     // 콘텐츠 확인: 아이템·마술·맵·쿠션 (배운 마술은 여기서 선반에 올라가요)
     const game::SaveContent content{options.content_dir, items.catalog, items.weapons, items.spells};
-    game::SavePicker picker(saver.slots(), saver.slot(), [&content](const save::SaveData& data, auto& problems) {
-        return game::check_save_content(data, content, problems);
-    });
+    const save::SaveAliases aliases = load_aliases(options.content_dir);
+    const std::string start_map = ClientOptions{}.map;  // 늘 진짜 시작 맵 (시험용 --map이 아니라)
+    game::SavePicker picker(
+        saver.slots(), saver.slot(),
+        [&content](const save::SaveData& data, auto& problems) {
+            return game::check_save_content(data, content, problems);
+        },
+        // 확인 전에: 바뀐 이름을 잇고, 벽 속 자리 같은 것을 고쳐요
+        [&](save::SaveData& data, auto& notes) { game::repair_save(data, content, aliases, start_map, notes); });
     for (int round = 0; round < kMaxRounds; ++round) {
         auto outcome = picker.examine();
         for (const auto& problem : outcome.problems) log::warn("Save slot {}: {}", saver.slot(), problem);
@@ -104,6 +122,7 @@ std::optional<StartPoint> choose_start(const ClientOptions& options, bool new_ga
         }
         case game::SavePicker::Start::Load: {
             if (has_test_start_options(options)) log::warn("Test start options are ignored because a save was loaded");
+            for (const auto& note : outcome.notes) log::info("Save slot {} adjusted: {}", saver.slot(), note);
             if (!game::apply_save(*outcome.data, saver.sources(), items.catalog)) return std::nullopt;
             saver.set_play_time(outcome.data->play_time_seconds);
             log::info("Loaded slot {} {} save: {} ({:.0f}, {:.0f})", saver.slot(),

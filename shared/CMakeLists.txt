@@ -64,6 +64,8 @@ add_library(wind_shared STATIC
     src/save/save_writer.cpp
     src/save/save_reader.cpp
     src/save/save_migration.cpp
+    src/save/save_aliases.cpp
+    src/save/save_alias_loader.cpp
     src/save/atomic_file.cpp
     src/save/save_slots.cpp)
 add_library(wind::shared ALIAS wind_shared)
@@ -122,6 +124,8 @@ if(WIND_BUILD_TESTS)
         tests/save_writer_tests.cpp
         tests/save_reader_tests.cpp
         tests/save_migration_tests.cpp
+        tests/save_aliases_tests.cpp
+        tests/save_alias_loader_tests.cpp
         tests/atomic_file_tests.cpp
         tests/save_slots_tests.cpp
         tests/hero_name_tests.cpp)

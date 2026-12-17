@@ -144,4 +144,21 @@ TEST(SavePicker, NewerVersionIsTooNewAndUntouched) {
     EXPECT_TRUE(fs::exists(*s.slots.file_of(1, SaveKind::Auto)));
 }
 
+// 콘텐츠가 바뀐 옛 저장: 먼저 고치고 나서 확인해요. 파일은 그대로 둬요
+TEST(SavePicker, RepairsBeforeValidating) {
+    Slots s("repair");
+    s.write(SaveKind::Main, save_with(kMismatch, 100));
+    const SavePicker picker(
+        s.slots, 1, [](const wind::save::SaveData& data, auto&) { return data.runes != kMismatch; },
+        [](wind::save::SaveData& data, auto& notes) {
+            data.runes = 7;
+            notes.push_back("fixed");
+        });
+    const auto outcome = picker.examine();
+    ASSERT_EQ(outcome.start, Start::Load);
+    EXPECT_EQ(outcome.data->runes, 7);
+    EXPECT_EQ(outcome.notes.size(), 1u);
+    EXPECT_EQ(s.slots.read(1, SaveKind::Main).data->runes, kMismatch);
+}
+
 }  // namespace

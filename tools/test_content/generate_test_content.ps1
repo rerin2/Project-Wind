@@ -24,6 +24,8 @@
 # 분홍색(마젠타, 255,0,255)은 "투명"이라는 약속이에요.
 # 가장자리를 부드럽게 섞는 기능(안티앨리어싱)을 끄고 그려요. 섞이면 분홍 테두리가 남거든요.
 
+param([switch]$OverwriteMaps)  # 붙이면 이미 있는 맵도 처음 모양으로 덮어써요
+
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -51,6 +53,19 @@ function Brush([int]$r, [int]$gr, [int]$b) {
 function Save-Bmp($bmp, [string]$path) {
     New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    Write-Host "wrote $path"
+}
+
+# 맵 파일 저장: 글자 방식은 UTF-8(BOM 없음), 줄바꿈은 LF로 통일해요 (어느 컴퓨터에서 봐도 똑같게).
+# 이미 있는 맵은 건드리지 않아요: 사람이 손으로 고친 배치(몬스터, 쿠션)가 사라지지 않게요.
+# 처음 모양으로 되돌리고 싶을 때만 -OverwriteMaps를 붙여요.
+function Save-Map([string]$path, [string]$text) {
+    if ((Test-Path $path) -and -not $OverwriteMaps) {
+        Write-Host "kept  $path (use -OverwriteMaps to replace it)"
+        return
+    }
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    [System.IO.File]::WriteAllText($path, ($text -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "wrote $path"
 }
 
@@ -992,11 +1007,7 @@ $layers
 "@
 
 $mapPath = Join-Path $content 'maps\test_meadow.json'
-New-Item -ItemType Directory -Force (Split-Path $mapPath) | Out-Null
-# 맵 파일 저장: 글자 방식은 UTF-8(BOM 없음), 줄바꿈은 LF로 통일해요.
-# (그래야 어느 컴퓨터에서 봐도 똑같고, 바뀐 곳 비교도 깔끔해요.)
-[System.IO.File]::WriteAllText($mapPath, ($json -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "wrote $mapPath"
+Save-Map $mapPath $json
 
 # --------------------------------------------------------------- 시험 동굴 ----
 # 조명을 시험하는 어두운 동굴 맵 (가로 30칸 x 세로 20칸). 바닥은 흙, 벽은 돌담.
@@ -1072,8 +1083,7 @@ $layers
 "@
 
 $mapPath = Join-Path $content 'maps\test_cave.json'
-[System.IO.File]::WriteAllText($mapPath, ($json -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "wrote $mapPath"
+Save-Map $mapPath $json
 
 # ---------------------------------------------------------------- 시험 숲 ----
 # 바람 흔들림을 시험하는 숲 맵 (가로 36칸 x 세로 24칸). 초원 오른쪽 끝 길로 들어와요.
@@ -1175,5 +1185,4 @@ $layers
 "@
 
 $mapPath = Join-Path $content 'maps\test_forest.json'
-[System.IO.File]::WriteAllText($mapPath, ($json -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "wrote $mapPath"
+Save-Map $mapPath $json

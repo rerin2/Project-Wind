@@ -995,7 +995,7 @@ final = max(minimum_damage, raw - defense)  (치명타면 × crit_multiplier)
 
 다음을 검출한다: 중복 ID, 필수 필드 누락, 잘못된 참조(없는 그림·소리·맵·아이템·스폰), 숫자 범위 위반, 비정상적으로 큰 파일·배열, 모르는 스키마 버전, 대화·퀘스트의 끊긴 연결.
 
-실패하면 그 콘텐츠를 불러오지 않고 파일명과 필드 경로(예: `layers[0].tiles[1]`)가 담긴 오류를 출력한다. 오류는 최대 20개까지 보여 준다. `tools/content_validator`로 전체 콘텐츠를 한 번에 검사할 수 있게 한다.
+실패하면 그 콘텐츠를 불러오지 않고 파일명과 필드 경로(예: `layers[0].tiles[1]`)가 담긴 오류를 출력한다. 오류는 최대 20개까지 보여 준다. `tools/content_validator`로 전체 콘텐츠를 한 번에 검사할 수 있게 한다. (18a 뒤에 구현, 자동 테스트로도 돈다. 검사 항목은 `docs/ENGINE.md` "Checking all content")
 
 ---
 
@@ -1593,12 +1593,14 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 | 18d | 퀘스트 화면, 18단계 전체 완료 기준 확인 | |
 
 > 18a 메모 (2026-12-17): 개발자와 정함: 마을은 **초원과 이어진 별도 맵**(`maps/village.json` "햇살 마을"), **새 게임은 마을에서 시작**, 첫 NPC는 **상인 모카·촌장 단우(18c 퀘스트 담당)·이야기만 하는 솔** 3명. 공용(`shared`, 테스트): `story/`(`Dialogue`, `NpcData`), `content/dialogue_loader`(중복·끊긴 연결·갈 수 없는 마디·끝낼 수 없는 대화 거절), `content/npc_loader`, 맵 물건 `npc`(칸을 막음). 게임(SDL 없음, 테스트): `world/npc`(읽기, 파일이 잘못된 사람만 빠짐), `FieldTalk`(52 px 안 가장 가까운 사람, 쿠션보다 먼저), `PlayerMotion::begin_talk/end_talk`(`in_dialogue`), `DialogueBox`(글자 진행·선택지·건너뛰기), `NpcView`(숨·깜빡임·말풍선). 앱: `DialoguePanel`(키·소리·열고 닫기), `DialogueView`(그리기), 대화 중 게임 시간 정지와 HUD 숨김. 그림·음악·소리는 새로 만든 원본(`generate_village_content.ps1`, `synth_village.cs`). 대화의 "조건·결과"(11.1)는 18b·18c에서 쓸 곳이 생길 때 더한다. 초원 맵은 북쪽 길을 마을과 잇고, 길을 막던 슬라임 2마리(`meadow_slime_12`, `_18`)를 옆으로 옮겼다. 화면 확인: 마을 낮·밤, 안내와 말풍선, 글자가 나오는 중, 선택지, 대화 뒤 걷기, 마을↔초원 왕복, 잘린 글 0. 실제 스피커 소리는 개발자가 들어 봐야 함. 알려진 한계: `field_state.cpp` 317줄·`field_play.cpp` 301줄(나누기 후보), 타이틀 배경은 아직 초원.
+>
+> 콘텐츠 보강 메모 (2026-12-17, 18a와 18b 사이): 19단계에서 콘텐츠를 늘리기 전에 세 가지를 막았다. (1) 콘텐츠의 이름이나 맵을 바꿔도 옛 저장이 이어지게 `content/save_aliases.json`과 `repair_save`(`docs/SAVE_FORMAT.md` 4.1). 표에 없는 모르는 이름은 16b에서 정한 대로 손상으로 물어본다. (2) `tools/content_validator`. (3) 생성 스크립트는 이미 있는 맵을 `-OverwriteMaps` 없이는 덮어쓰지 않는다.
 
 ## 단계 19 — 보스와 수직 슬라이스
 작업:
 - 동굴 맵과 보스 1종(전용 패턴, 등장 연출, 카메라 줌)
 - 진행 흐름 연결: 마을 → 초원 → 숲 → 동굴
-- `tools/content_validator`로 전체 콘텐츠 검사
+- `tools/content_validator`로 전체 콘텐츠 검사 (도구는 18a 뒤에 앞당겨 만듦. 여기서는 늘어난 콘텐츠로 돌린다)
 - 처음 하는 사람 시점의 플레이 테스트와 막히는 곳 수정
 
 완료:

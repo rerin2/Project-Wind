@@ -85,7 +85,17 @@ The placeholder art and test map are produced by a script (original shapes, no t
 powershell -NoProfile -File tools\test_content\generate_test_content.ps1
 ```
 
-It rewrites `content/tilesets/test_tiles.bmp`, `content/ui/ui_frames.bmp`, `content/sprites/test_hero.bmp` and `content/maps/test_meadow.json`, `test_cave.json`, `test_forest.json`. The tileset, sprite and UI theme JSON files are hand-edited and not touched. The village (18a) has its own script, `tools\test_content\generate_village_content.ps1`: it rewrites `content/tilesets/village_tiles.bmp`, the pictures in `content/npcs/` and `content/maps/village.json`; the tileset, NPC and dialogue JSON files are hand-edited. Re-run the tests afterwards — `MapLoader.RepositoryTestMapIsValid` validates the generated map.
+It rewrites the pictures (such as `content/tilesets/test_tiles.bmp`, `content/ui/ui_frames.bmp`, `content/sprites/test_hero.bmp`). **Maps that already exist are kept**, because monsters and cushions are placed by hand; add `-OverwriteMaps` only to reset them to the script's simple first version. The tileset, sprite and UI theme JSON files are hand-edited and not touched. The village (18a) has its own script, `tools\test_content\generate_village_content.ps1`: it rewrites `content/tilesets/village_tiles.bmp` and the pictures in `content/npcs/`, and keeps `content/maps/village.json` in the same way; the tileset, NPC and dialogue JSON files are hand-edited. Re-run the tests afterwards.
+
+## Checking content
+
+After adding or changing anything in `content/`:
+
+```powershell
+.\build\windows-debug\bin\wind_content_validator.exe
+```
+
+It lists every broken file and reference, or prints `0 problem(s)`. The same check runs as part of the tests. What it checks: [ENGINE.md](ENGINE.md) "Checking all content". If you rename or remove an item, spell, cushion or map, also add a line to `content/save_aliases.json` ([SAVE_FORMAT.md](SAVE_FORMAT.md) section 4.1).
 
 Smoke-test flags (used for verification, not gameplay):
 

@@ -23,4 +23,8 @@ class HeroProgress;
                                                   const HeroProgress& progress, std::string_view current_map,
                                                   int full_hp, float full_mp);
 
+// 맵 파일만 읽어, 등장 자리(또는 쿠션) 이름이 가리키는 발 위치를 구해요. 못 구하면 없음 (이유는 로그에)
+[[nodiscard]] std::optional<engine::Vec2> start_feet(const std::filesystem::path& content_root, std::string_view map_path,
+                                                     std::string_view spawn_id);
+
 }  // namespace wind::game
