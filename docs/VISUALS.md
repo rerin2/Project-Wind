@@ -372,15 +372,16 @@ Code: `client/src/game/presentation/loot_view.*`, `client/src/game/ui/loot_toast
 
 ## Pause menu (phase 15e)
 
-Code: `client/src/app/pause_menu_view.*` (window, tabs, system tab, hints), pages `menu_gear_page.*`, `menu_spell_page.*`, `menu_stats_page.*`, shared bits `menu_page.hpp` and `ui_text.*`.
+Code: `client/src/app/pause_menu_view.*` (window, tabs, system tab, hints), pages `menu_gear_page.*`, `menu_spell_page.*`, `menu_stats_page.*`, `menu_quest_page.*`, shared bits `menu_page.hpp` and `ui_text.*`.
 
 - Same place and entrance as the 14c bag screen (decided with the developer: a left window keeps the heroine and approaching monsters visible while time runs): 16 px from the left, centred vertically, sliding 12 px in from the left over 0.18 s (OutCubic) while fading in.
-- Size: 196 px of content + 10 px padding; the height always fits the bag page (the tallest), so the window does not jump when the tab changes.
-- Tab row: five equal cells; the chosen tab is bold `text_focused` gold with a 2 px gold underline over a 1 px grey rule (`#5a6070a0`); the others are `text_dim`. Switching tabs fades the page in over 0.12 s while it rises 4 px. The bag's small menu only appears once both the window and the page have fully appeared.
+- Size: 222 px of content + 10 px padding (196 px until 18d; six tabs then read as one word: "가방장비"); the height always fits the bag page (the tallest), so the window does not jump when the tab changes.
+- Tab row: six cells, each as wide as its bold text plus an equal share of the rest (18d; two- and three-letter names differ too much for equal cells); the chosen tab is bold `text_focused` gold with a 2 px gold underline over a 1 px grey rule (`#5a6070a0`); the others are `text_dim`. Switching tabs fades the page in over 0.12 s while it rises 4 px. The bag's small menu only appears once both the window and the page have fully appeared.
 - Hint line at the bottom, centred, dim: "R 정렬 · Tab 다음 탭 · Esc 닫기" on the bag tab (since 15f "R 정렬 · 1~4 단축 칸 · Esc 닫기"), "Tab 다음 탭 · Esc 닫기" elsewhere. A first version with "Enter 고르기 ·" was about 300 px wide and would not fit.
 - 장비: "장비 무게 6 / 8" on top (red `#ec6060` with "· 무거움" when heavy), four 24 px rows (20 px cell with rarity border and icon, slot name, item name in rarity colour or dim "비어 있음"); the chosen row gets the cushion menu's pale gold row fill. Below: attack (with the current strength), crit and combo count, stamina per swing, then two lines of item description.
 - 마술: "마술 칸 3/4" in bold gold and four 22 px slot cells on the right (locked slots at 40 %, the selected slot outlined in the HUD's strong gold `#ffcc5c`); a five-row list of learned spells (icon, name, "칸 N" when slotted); details at a fixed height (required intelligence in red when short, MP, cast time, power, motion); bottom note "마술 칸은 캣닢 쿠션에서 바꿔요". The title box was first 60 px and clipped the bold title, so it now takes the width left of the slot cells.
 - 능력치: name left in `text_dim`, value right, sections split by 1 px rules; carry weight turns red when heavy.
+- 퀘스트 (18d): four 17 px rows (name left, status right: green "보상 받기", dim count, dim "끝"); the chosen row gets the pale gold fill, finished names are dim, and a 2 px bar on the right shows the place in longer lists. Below a grey rule: up to three lines of task, one line per goal (green "완료" when done), the reward in gold. With no quest: two dim lines pointing at the "!" mark. Screen check: list, both details and the empty page, no clipped text.
 - 시스템: three 120 × 20 px buttons (dimmed ones at 40 % and never focused), then two dim centred lines about saving and the settings/title screens.
 - Leave confirm (after 17b): replaces the system page and fades/rises in like a tab change. Bold question ("게임을 끌까요?" / "타이틀로 갈까요?"), "저장하지 않은 진행은 사라져요" in pale red `#ff9682`, "저장은 캣닢 쿠션에서 해요" dim, then two 90 × 20 px buttons 8 px apart (leave on the left, 돌아가기 on the right, focused one gold). Hint line: "←→ 고르기 · Esc 돌아가기". Screen check: drawn with no clipped text in the log.
 - Screen check (noon, `--stat intelligence=20 --learn moon_blade --give dagger`): all five tabs drawn, no clipped text in the log after the title fix, "게임 끄기" quit the client.
@@ -503,6 +504,7 @@ Art by `tools/test_content/generate_test_content.ps1`: `monsters/bat.bmp` 48×24
 - `tilesets/village_tiles.bmp`: ids 1–21 are the meadow tiles, 25–60 the village (red and blue roofs, plaster walls, plaza stone, fence, well, stall, sign). Warm walls and lamps keep the village friendlier than the meadow; the lamps light up at night.
 - Villagers are 32×48, drawn in the Y-sorted layer with the hero's 22×8 shadow. One breath lasts 2.4 s, a 0.12 s blink comes every 3.7 s, and each person's clock is shifted 1.3 s so they never move together. They keep moving while game time is stopped by the dialogue.
 - The speech bubble pops over the nearest villager in about 0.17 s (OutBack) and bobs 1.5 px. It is in the glow layer, so it stays readable at night.
+- Quest marks (18d, `npcs/quest_marks.bmp`, two 16×16 cells): gold "!" for a new quest, mint "?" for a waiting reward; the shapes differ, so colour is not the only hint. They pop and bob like the bubble and shrink away while the bubble is over the same person. Glow layer, so readable at night.
 
 ## Dialogue window (phase 18a)
 

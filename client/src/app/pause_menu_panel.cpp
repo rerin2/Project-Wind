@@ -5,7 +5,9 @@
 
 #include "app/item_setup.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/quests/quest_keeper.hpp"
 #include "game/states/field_state.hpp"
+#include "game/ui/quest_list.hpp"
 
 #include "wind/items/equip_slot.hpp"
 #include "wind/log.hpp"
@@ -32,9 +34,9 @@ constexpr std::array<std::pair<game::Action, game::PauseInput>, 10> kKeys{{
 
 }  // namespace
 
-PauseMenuPanel::PauseMenuPanel(ItemSetup& items, const game::HeroProgress& progress, engine::TextureHandle icons,
-                               engine::TextureHandle spell_icons)
-    : items_(items), progress_(progress), view_(icons, spell_icons) {
+PauseMenuPanel::PauseMenuPanel(ItemSetup& items, const game::HeroProgress& progress, const game::QuestKeeper& quests,
+                               engine::TextureHandle icons, engine::TextureHandle spell_icons)
+    : items_(items), progress_(progress), quests_(quests), view_(icons, spell_icons) {
     menu_.set_use_available(true);  // 물약 마시기 (14d): "사용"을 고를 수 있어요
     view_.set_bag_info(&items_.weapons, &progress_, &items_.quick);  // 무기 무게 줄(15a), 단축 칸 번호(15f)
 }
@@ -62,10 +64,11 @@ PauseExit PauseMenuPanel::handle_open(const engine::InputState& input, const gam
         return PauseExit::None;
     }
     register_quick_slots(input, bindings);  // 가방 탭에서 1~4: 커서 아이템을 단축 칸에 (15f)
-    const std::size_t spell_rows = progress_.spells().learned().size();
+    const game::MenuRows rows{items::kEquipSlotCount, progress_.spells().learned().size(),
+                              game::quest_rows(quests_.catalog(), quests_.log()).size()};
     for (const auto& [action, menu_input] : kKeys) {
         if (!menu_.is_open() || !bindings.pressed(action, input)) continue;  // 한 장에 여러 키도 차례로
-        const auto command = menu_.handle(menu_input, items_.bag, items_.catalog, items::kEquipSlotCount, spell_rows);
+        const auto command = menu_.handle(menu_input, items_.bag, items_.catalog, rows);
         if (command.kind == game::PauseCommand::Kind::Quit) return PauseExit::Quit;  // 게임 끄기
         if (command.kind == game::PauseCommand::Kind::Settings) return PauseExit::Settings;  // 설정 (17b): 메뉴는 열린 채
         if (command.kind == game::PauseCommand::Kind::ToTitle) {  // 타이틀로 (17a): 메뉴를 닫고 알려요
@@ -110,7 +113,7 @@ void PauseMenuPanel::update(float dt_seconds, bool can_open) {
 }
 
 void PauseMenuPanel::draw(engine::UiPainter& painter, engine::Vec2 screen) const {
-    view_.draw(painter, screen, menu_, items_, progress_);
+    view_.draw(painter, screen, menu_, items_, progress_, quests_);
 }
 
 }  // namespace wind::client

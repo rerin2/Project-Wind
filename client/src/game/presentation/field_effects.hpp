@@ -41,6 +41,11 @@ struct FieldEffects {
     std::map<std::string, engine::ParticleEffect> monster_fx;  // 몬스터가 사라질 때 효과 (파일 위치 -> 효과, 11d)
 };
 
+// 읽은 효과가 있으면 그 주소, 없으면 nullptr (효과를 빌려 쓰는 담당들에게 넘겨요)
+[[nodiscard]] inline const engine::ParticleEffect* effect_ptr(const std::optional<engine::ParticleEffect>& effect) {
+    return effect ? &*effect : nullptr;
+}
+
 // weather: 맵의 날씨 표 (없으면 nullptr). 날씨마다 쓰는 효과 파일도 같이 읽어요.
 // stress_particles > 0 이면 성능 시험용으로 파티클이 약 그만큼 떠 있게 하는 효과를 더해요.
 [[nodiscard]] FieldEffects load_field_effects(const std::filesystem::path& content_root,

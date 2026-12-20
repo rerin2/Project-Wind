@@ -23,6 +23,7 @@ class UiPainter;
 namespace wind::game {
 class FieldState;
 class HeroProgress;
+class QuestKeeper;
 }  // namespace wind::game
 
 namespace wind::client {
@@ -35,9 +36,10 @@ enum class PauseExit : std::uint8_t { None, Quit, ToTitle, Settings };  // Setti
 class PauseMenuPanel {
 public:
     // items: 가방·도감·장비·무기·마술 선반, progress: 능력치·마술 공책
+    // quests: 퀘스트 탭이 보여 줄 공책 (18d)
     // icons: 아이템 아이콘 그림 판, spell_icons: 마술 아이콘 그림 판
-    PauseMenuPanel(ItemSetup& items, const game::HeroProgress& progress, engine::TextureHandle icons,
-                   engine::TextureHandle spell_icons);
+    PauseMenuPanel(ItemSetup& items, const game::HeroProgress& progress, const game::QuestKeeper& quests,
+                   engine::TextureHandle icons, engine::TextureHandle spell_icons);
 
     // 키 확인 (필드 입력보다 먼저). can_open: 지금 메뉴를 열 수 있나.
     // 시스템 탭에서 "게임 끄기"·"타이틀로"를 골랐으면 그것 (17a)
@@ -58,6 +60,7 @@ private:
 
     ItemSetup& items_;
     const game::HeroProgress& progress_;
+    const game::QuestKeeper& quests_;
     game::PauseMenu menu_;
     PauseMenuView view_;
 };

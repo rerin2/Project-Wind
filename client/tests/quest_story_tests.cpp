@@ -136,6 +136,28 @@ TEST(QuestStory, OneSlainSlimeCountsOnce) {
     EXPECT_EQ(v.quests.log().count(*v.quests.catalog().find("meadow_slimes"), 0), 1);
 }
 
+// 머리 위 표시 (18d): 줄 퀘스트가 있으면 "!", 하는 중이면 없음, 다 이루면 "?", 보상 뒤 다음 퀘스트가 있으면 다시 "!"
+TEST(QuestStory, MarksFollowTheQuestState) {
+    using wind::game::QuestMark;
+    Village v;
+    const auto mark = [&](const std::string& npc) {
+        return v.quests.mark_for(*wind::content::load_dialogue_file(WIND_TEST_CONTENT_DIR, "dialogue/" + npc + ".json").value);
+    };
+    EXPECT_EQ(mark("danu"), QuestMark::Offer);
+    EXPECT_EQ(mark("moka"), QuestMark::Offer);
+    EXPECT_EQ(mark("sol"), QuestMark::Offer);
+    v.quests.log().restore({{"village_greeting", {QuestState::Active, {0, 0}}}, {"sol_forest", {QuestState::RewardClaimed, {}}}});
+    EXPECT_EQ(mark("danu"), QuestMark::None);  // 다음 퀘스트는 아직 잠겨 있어요
+    EXPECT_EQ(mark("sol"), QuestMark::None);
+    v.quests.log().restore({{"village_greeting", {QuestState::Completed, {1, 1}}}});
+    EXPECT_EQ(mark("danu"), QuestMark::Reward);
+    v.quests.log().restore({{"village_greeting", {QuestState::RewardClaimed, {}}}});
+    EXPECT_EQ(mark("danu"), QuestMark::Offer);  // 슬라임 부탁
+    v.quests.log().restore({{"village_greeting", {QuestState::RewardClaimed, {}}}, {"meadow_slimes", {QuestState::RewardClaimed, {}}}});
+    EXPECT_EQ(mark("danu"), QuestMark::None);
+    EXPECT_EQ(v.quests.marks_for({}).size(), 0u);
+}
+
 // 대화를 건너뛰어도(Esc) 보상은 빠지지 않아요
 TEST(QuestStory, SkippingStillPaysTheReward) {
     Village v;

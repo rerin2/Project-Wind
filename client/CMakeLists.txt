@@ -160,6 +160,7 @@ add_library(wind_game_core STATIC
     src/game/ui/loot_toasts.cpp
     src/game/ui/bag_screen.cpp
     src/game/ui/pause_menu.cpp
+    src/game/ui/quest_list.cpp
     src/game/ui/spell_slot_sheet.cpp
     src/game/ui/rune_counter.cpp
     src/game/ui/startup_question.cpp
@@ -228,6 +229,7 @@ add_executable(wind_client
     src/app/menu_gear_page.cpp
     src/app/menu_spell_page.cpp
     src/app/menu_stats_page.cpp
+    src/app/menu_quest_page.cpp
     src/app/ui_text.cpp
     src/app/hud_info_source.cpp
     src/app/quick_slots_hud.cpp
@@ -243,6 +245,7 @@ add_executable(wind_client
     src/app/transition_view.cpp
     src/app/frame_shots.cpp
     src/app/field_play.cpp
+    src/app/world_drawing.cpp
     src/app/title_scene.cpp
     src/app/settings_keeper.cpp
     src/app/settings_panel.cpp
@@ -263,6 +266,7 @@ add_executable(wind_client
     src/engine/render/text_renderer.cpp
     src/engine/resources/resource_manager.cpp
     src/game/states/field_state.cpp
+    src/game/states/field_sprites.cpp
     src/game/states/field_textures.cpp)
 target_link_libraries(wind_client PRIVATE wind_client_options wind_game_core SDL3_ttf::SDL3_ttf SDL3::SDL3)
 wind_set_warnings(wind_client)
@@ -326,6 +330,7 @@ if(WIND_BUILD_TESTS)
         tests/shop_screen_tests.cpp
         tests/shop_counter_tests.cpp
         tests/quest_story_tests.cpp
+        tests/quest_list_tests.cpp
         tests/rune_counter_tests.cpp
         tests/rune_orbs_tests.cpp
         tests/drop_roll_tests.cpp

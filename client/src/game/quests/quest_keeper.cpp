@@ -1,16 +1,24 @@
 // 이 파일은 무엇을 하나요?
-// 퀘스트 담당: 게임에서 일어난 일 → 공책, 대화창의 질문 → 답.
+// 퀘스트 담당: 게임에서 일어난 일 → 공책, 대화창의 질문 → 답, 대화 → 머리 위 표시.
 
 #include "game/quests/quest_keeper.hpp"
 
 #include "game/progression/hero_progress.hpp"
 #include "game/states/field_combat.hpp"
 
+#include "wind/content/quest_loader.hpp"
 #include "wind/items/inventory.hpp"
 #include "wind/log.hpp"
 #include "wind/quest/quest_reward.hpp"
 
 namespace wind::game {
+
+std::optional<quest::QuestCatalog> QuestKeeper::load_catalog(const std::filesystem::path& content_root) {
+    auto loaded = content::load_quest_catalog(content_root);
+    if (loaded.ok()) return std::move(*loaded.value);
+    content::log_content_errors("quest catalog", loaded.errors);
+    return std::nullopt;
+}
 
 void QuestKeeper::step(const FieldCombat& combat, std::string_view map) {
     // 룬을 준 일 = 쓰러뜨린 일이라 한 마리에 꼭 한 번이에요
@@ -35,6 +43,27 @@ void QuestKeeper::talked_to(std::string_view npc_id) {
 bool QuestKeeper::holds(const story::QuestCondition& condition) const {
     const auto* quest = catalog_.find(condition.quest);
     return quest != nullptr && log_.state(*quest) == condition.state;  // 모르는 퀘스트는 검사 도구가 잡아요
+}
+
+QuestMark QuestKeeper::mark_for(const story::Dialogue& dialogue) const {
+    QuestMark mark = QuestMark::None;
+    for (const auto& node : dialogue.nodes) {
+        if (node.action == story::DialogueAction::None) continue;
+        if (node.action == story::DialogueAction::ClaimReward && holds({node.quest, quest::QuestState::Completed})) {
+            return QuestMark::Reward;
+        }
+        if (node.action == story::DialogueAction::AcceptQuest && holds({node.quest, quest::QuestState::Available})) {
+            mark = QuestMark::Offer;  // 뒤에 줄 보상이 있을 수도 있으니 끝까지 봐요
+        }
+    }
+    return mark;
+}
+
+std::vector<QuestMark> QuestKeeper::marks_for(const std::vector<Npc>& npcs) const {
+    std::vector<QuestMark> marks;
+    marks.reserve(npcs.size());
+    for (const auto& npc : npcs) marks.push_back(mark_for(npc.dialogue));
+    return marks;
 }
 
 bool QuestKeeper::run(const story::DialogueNode& node) {

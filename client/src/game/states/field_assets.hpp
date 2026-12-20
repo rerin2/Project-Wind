@@ -44,6 +44,9 @@ struct FieldAssets {
     std::optional<std::string> start_cushion;  // 쿠션 위에서 시작하면 그 쿠션 id (쉬기·부활, 13b)
     std::vector<Npc> npcs;                     // 맵의 마을 사람들 (18a, 파일이 잘못된 사람은 빠져요)
     std::optional<engine::Vec2> start_feet;    // 저장을 불러왔으면 그 발 위치 (등장 자리 대신, 16b)
+
+    // 주인공이 처음 설 발 위치: 저장된 자리가 있으면 그곳, 없으면 등장 자리 칸 (16b)
+    [[nodiscard]] engine::Vec2 start_point(std::int32_t tile_size) const;
 };
 
 // 맵에 들어갈 때 무엇을 읽었는지 기록해요 (맵 크기, 효과·빛 수, 허수아비·몬스터 수).

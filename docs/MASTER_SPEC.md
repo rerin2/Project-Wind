@@ -1590,13 +1590,15 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 | 18a | 마을 맵, NPC 배치, 말 걸기, 대화창(타자기·이름·초상화·선택지), 대화 데이터 검증 | ✅ 완료 (2026-12-17) |
 | 18b | 상점(룬으로 사고팔기, 전부 성공 또는 전부 실패) | ✅ 완료 (2026-12-17) |
 | 18c | 퀘스트 규칙 4종(처치·수집·대화·방문), 보상, 저장 | ✅ 완료 (2026-12-17) |
-| 18d | 퀘스트 화면, 18단계 전체 완료 기준 확인 | 다음 |
+| 18d | 퀘스트 화면, 마을 사람 머리 위 표시, 18단계 전체 완료 기준 확인 | ✅ 완료 (2026-12-18) |
 
 > 18a 메모 (2026-12-17): 개발자와 정함: 마을은 **초원과 이어진 별도 맵**(`maps/village.json` "햇살 마을"), **새 게임은 마을에서 시작**, 첫 NPC는 **상인 모카·촌장 단우(18c 퀘스트 담당)·이야기만 하는 솔** 3명. 공용(`shared`, 테스트): `story/`(`Dialogue`, `NpcData`), `content/dialogue_loader`(중복·끊긴 연결·갈 수 없는 마디·끝낼 수 없는 대화 거절), `content/npc_loader`, 맵 물건 `npc`(칸을 막음). 게임(SDL 없음, 테스트): `world/npc`(읽기, 파일이 잘못된 사람만 빠짐), `FieldTalk`(52 px 안 가장 가까운 사람, 쿠션보다 먼저), `PlayerMotion::begin_talk/end_talk`(`in_dialogue`), `DialogueBox`(글자 진행·선택지·건너뛰기), `NpcView`(숨·깜빡임·말풍선). 앱: `DialoguePanel`(키·소리·열고 닫기), `DialogueView`(그리기), 대화 중 게임 시간 정지와 HUD 숨김. 그림·음악·소리는 새로 만든 원본(`generate_village_content.ps1`, `synth_village.cs`). 대화의 "조건·결과"(11.1)는 18b·18c에서 쓸 곳이 생길 때 더한다. 초원 맵은 북쪽 길을 마을과 잇고, 길을 막던 슬라임 2마리(`meadow_slime_12`, `_18`)를 옆으로 옮겼다. 화면 확인: 마을 낮·밤, 안내와 말풍선, 글자가 나오는 중, 선택지, 대화 뒤 걷기, 마을↔초원 왕복, 잘린 글 0. 실제 스피커 소리는 개발자가 들어 봐야 함. 알려진 한계: `field_state.cpp` 317줄·`field_play.cpp` 301줄(나누기 후보), 타이틀 배경은 아직 초원.
 >
 > 18b 메모 (2026-12-17): 개발자와 정함: 물약 40, 단검 400, 대검 1,000룬, 되팔기는 값의 **75%**, 마술 3종(달빛 칼날 500, 큰 별빛 조각 600, 별무리 900)도 팔고 혜성 광선은 나중 보상으로 남긴다. 공용(`shared`, 테스트): `shop/trade`(사기·팔기·마술 사기, 전부 성공 또는 전부 실패), `content/shop_loader`, 아이템 `price`, NPC `shop`, 대화 마디 `opens`. 게임(SDL 없음, 테스트): `ShopCounter`(목록과 거래), `ShopScreen`(커서·탭·개수). 앱: `ShopPanel`·`ShopView`, 대화창과 상점을 묶는 `VillagerPanel`. 저장 형식은 그대로다. 규칙과 가격표는 `docs/GAMEPLAY.md` "Shop".
 >
 > 18c 메모 (2026-12-17): 개발자와 정함: 퀘스트 4개(단우: 인사하기 → 초록 슬라임 10마리, 모카: 박쥐 날개 3개, 솔: 숲에 다녀오기), 보상은 모두 합쳐 **500룬**과 물약, 보상은 맡긴 사람에게 돌아가서 받는다. 공용(`shared`, 테스트): `quest/`(`QuestCatalog`, `QuestLog`, `claim_reward`), `quest_loader`, 대화의 `starts`·`if`·`quest`(길 검사는 `dialogue_flow`로 분리), 저장 **버전 3**(`quests`). 게임: `QuestKeeper`가 처치·방문·대화·가방을 공책에 잇고 대화창의 질문(`DialogueRules`)에 답한다. 앱: `QuestAlerts`(배너와 개수 줄). 검사 도구가 받을 곳·보상받을 곳 없는 퀘스트를 찾는다. 퀘스트 목록 화면과 목표 안내는 18d.
+>
+> 18d 메모 (2026-12-18): 개발자와 정함: 퀘스트 안내는 **목록 + 머리 위 표시**까지만 (화면의 목표 한 줄과 방향 화살표는 넣지 않음, 11.2의 "목표 방향 표시"는 선택 항목). 일시정지 메뉴 여섯 번째 탭 "퀘스트"(`game/ui/quest_list`, 앱 `menu_quest_page`), 마을 사람 머리 위 "!"·"?"(`QuestKeeper::mark_for`가 대화의 `accept`·`claim` 마디를 보고 정함, `NpcView`가 그림). 300줄을 넘던 `field_state.cpp`에서 `field_sprites`를, `field_play.cpp`에서 `world_drawing`을 떼어 냈다. 완료 기준: ① 대화 → 받기 → 완료 → 보상은 `QuestStory.*`(진짜 대화 파일)와 18c·18d 화면, ② 보상 한 번은 `SaveApply.RewardIsPaidOnceAcrossTheSaveFile`(진짜 저장 파일), ③ 상점 거래 실패 시 그대로는 `Trade.Failed*`·`Trade.FullBagKeepsTheRunes`로 확인. 처음부터 끝까지 손으로 하는 긴 플레이와 실제 스피커 소리는 개발자 확인이 남아 있다.
 
 > 콘텐츠 보강 메모 (2026-12-17, 18a와 18b 사이): 19단계에서 콘텐츠를 늘리기 전에 세 가지를 막았다. (1) 콘텐츠의 이름이나 맵을 바꿔도 옛 저장이 이어지게 `content/save_aliases.json`과 `repair_save`(`docs/SAVE_FORMAT.md` 4.1). 표에 없는 모르는 이름은 16b에서 정한 대로 손상으로 물어본다. (2) `tools/content_validator`. (3) 생성 스크립트는 이미 있는 맵을 `-OverwriteMaps` 없이는 덮어쓰지 않는다.
 

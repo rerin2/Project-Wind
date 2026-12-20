@@ -7,6 +7,7 @@
 #include "app/item_setup.hpp"
 #include "app/menu_gear_page.hpp"
 #include "app/menu_page.hpp"
+#include "app/menu_quest_page.hpp"
 #include "app/menu_spell_page.hpp"
 #include "app/menu_stats_page.hpp"
 #include "app/ui_text.hpp"
@@ -28,19 +29,19 @@ constexpr float kTabRise = 4.0f;          // 탭을 바꿀 때 페이지가 올�
 constexpr float kSlidePixels = 12.0f;     // 왼쪽에서 미끄러져 들어오는 거리
 constexpr float kLeft = 16.0f;            // 화면 왼쪽에서 창까지
 constexpr float kPadding = 10.0f;         // 창 안쪽 여백
-constexpr float kContentWidth = 196.0f;   // 페이지 너비 (탭 다섯 개가 "능력치"·"시스템"을 자르지 않는 폭)
+constexpr float kContentWidth = 222.0f;   // 페이지 너비 (탭 여섯 개의 글자가 모두 들어가는 폭)
 constexpr float kTabGap = 6.0f;           // 탭 줄과 페이지 사이
 constexpr float kSystemButton = 20.0f;    // 시스템 탭 버튼 높이
 constexpr float kSystemButtonWidth = 120.0f;
-constexpr float kConfirmButtonWidth = 90.0f;  // 확인 창 버튼 두 개 (90 + 8 + 90 = 188, 페이지 196 안)
+constexpr float kConfirmButtonWidth = 90.0f;  // 확인 창 버튼 두 개 (90 + 8 + 90 = 188, 페이지 폭 안)
 constexpr float kConfirmButtonGap = 8.0f;
 constexpr engine::Color kTabLine{90, 96, 112, 160};  // 탭 줄 아래 가는 줄
 constexpr engine::Color kLossColor{255, 150, 130, 255};  // "사라져요" 경고 (설정 화면 경고와 같은 옅은 빨강)
 
-constexpr std::array<std::string_view, game::kMenuTabCount> kTabLabels{"가방", "장비", "마술", "능력치", "시스템"};
+constexpr std::array<std::string_view, game::kMenuTabCount> kTabLabels{"가방", "장비", "마술", "능력치", "퀘스트", "시스템"};
 constexpr std::array<std::string_view, game::kSystemItemCount> kSystemLabels{"설정", "타이틀로", "게임 끄기"};
 
-// 탭마다 맨 아래 키 안내 (창 폭 196픽셀 안에 들어가게 짧게)
+// 탭마다 맨 아래 키 안내 (페이지 폭 안에 들어가게 짧게)
 std::string_view hint_for(const game::PauseMenu& menu) {
     const game::MenuTab tab = menu.tab();
     if (menu.confirming()) return "←→ 고르기 · Esc 돌아가기";  // 나가기 확인 창
@@ -72,7 +73,8 @@ void PauseMenuView::update(float dt_seconds, const game::PauseMenu& menu) {
 }
 
 void PauseMenuView::draw(engine::UiPainter& painter, engine::Vec2 screen, const game::PauseMenu& menu,
-                         const ItemSetup& items, const game::HeroProgress& progress) const {
+                         const ItemSetup& items, const game::HeroProgress& progress,
+                         const game::QuestKeeper& quests) const {
     if (!menu.is_open()) return;
     const auto& theme = painter.theme();
     const float line_h = painter.line_height(engine::FontStyle::Regular);
@@ -105,6 +107,7 @@ void PauseMenuView::draw(engine::UiPainter& painter, engine::Vec2 screen, const 
         case game::MenuTab::Gear: draw_gear_page(page, menu.gear_row()); break;
         case game::MenuTab::Spells: draw_spell_page(page, menu.spell_row()); break;
         case game::MenuTab::Stats: draw_stats_page(page); break;
+        case game::MenuTab::Quests: draw_quest_page(page, quests, menu.quest_row()); break;
         case game::MenuTab::System: draw_system(page, menu); break;
     }
     y += page_h + 6.0f;
@@ -116,15 +119,24 @@ void PauseMenuView::draw(engine::UiPainter& painter, engine::Vec2 screen, const 
 void PauseMenuView::draw_tabs(engine::UiPainter& painter, engine::RectF row, game::MenuTab tab, float alpha) const {
     auto& renderer = painter.renderer();
     const auto& theme = painter.theme();
-    const float tab_w = row.w / static_cast<float>(game::kMenuTabCount);
+    // 칸 너비 = 굵은 글자 너비 + 똑같이 나눈 남는 자리. 두 글자와 세 글자 탭이 섞여서 똑같은 칸이면 긴 글이 잘려요 (18d)
+    std::array<float, game::kMenuTabCount> widths{};
+    float spare = row.w;
+    for (std::size_t i = 0; i < widths.size(); ++i) {
+        widths[i] = std::ceil(painter.measure(engine::FontStyle::Bold, kTabLabels[i])) + 1.0f;
+        spare -= widths[i];
+    }
+    const float extra = std::max(0.0f, std::floor(spare / static_cast<float>(widths.size())));
+    float x = row.x;
     renderer.fill_rect({row.x, row.y + row.h, row.w, 1.0f}, engine::with_alpha(kTabLine, alpha));  // 탭 줄 아래 가는 줄
     for (std::size_t i = 0; i < game::kMenuTabCount; ++i) {
         const bool chosen = static_cast<game::MenuTab>(i) == tab;
-        const engine::RectF cell{std::round(row.x + tab_w * static_cast<float>(i)), row.y, std::round(tab_w), row.h - 2.0f};
+        const engine::RectF cell{x, row.y, widths[i] + extra, row.h - 2.0f};
+        x += cell.w;
         ui_line(painter, cell, kTabLabels[i], chosen ? theme.text_focused : theme.text_dim, alpha, engine::TextAlign::Center,
                 chosen ? engine::FontStyle::Bold : engine::FontStyle::Regular);
         if (chosen) {  // 고른 탭 밑줄 (금빛 2픽셀, 가는 줄 위에 겹쳐요)
-            renderer.fill_rect({cell.x + 4.0f, row.y + row.h - 1.0f, cell.w - 8.0f, 2.0f},
+            renderer.fill_rect({cell.x + 2.0f, row.y + row.h - 1.0f, cell.w - 4.0f, 2.0f},
                                engine::with_alpha(theme.text_focused, alpha));
         }
     }

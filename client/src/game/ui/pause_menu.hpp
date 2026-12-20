@@ -2,9 +2,9 @@
 
 // 이 파일은 무엇을 하나요?
 // 일시정지 메뉴의 "생각하는 부분"이에요. (명세 13.1, 13.4, 15e) 그리기는 app 층(pause_menu_view)이 해요.
-// - 탭 다섯 개: 가방 · 장비 · 마술 · 능력치 · 시스템. Tab으로 다음 탭 (끝에서 처음으로).
+// - 탭 여섯 개: 가방 · 장비 · 마술 · 능력치 · 퀘스트(18d) · 시스템. Tab으로 다음 탭 (끝에서 처음으로).
 // - 가방 탭은 원래 인벤토리 화면(BagScreen)을 그대로 안에 품어요. 키도 그대로 넘겨요.
-// - 장비·마술 탭은 보기만 해요 (개발자와 정함): 위·아래로 칸·마술을 골라 설명을 봐요.
+// - 장비·마술·퀘스트 탭은 보기만 해요 (개발자와 정함): 위·아래로 줄을 골라 설명을 봐요.
 //   장착은 가방 탭에서(15a), 마술 칸 바꾸기는 쿠션에서(15f).
 // - 능력치 탭은 보기만 하고 고를 것이 없어요.
 // - 시스템 탭: 설정(17b, 설정 창 열기) · 타이틀로(17a, 저장하지 않고 타이틀로) · 게임 끄기 (개발자와 정함).
@@ -24,8 +24,8 @@
 namespace wind::game {
 
 // 메뉴 탭 (순서 = 화면 왼쪽부터)
-enum class MenuTab : std::uint8_t { Bag, Gear, Spells, Stats, System };
-inline constexpr std::size_t kMenuTabCount = 5;
+enum class MenuTab : std::uint8_t { Bag, Gear, Spells, Stats, Quests, System };
+inline constexpr std::size_t kMenuTabCount = 6;
 
 // 시스템 탭 항목
 enum class SystemItem : std::uint8_t { Settings, Title, Quit };
@@ -48,6 +48,13 @@ struct PauseCommand {
     BagCommand bag;  // kind가 Bag일 때
 };
 
+// 탭마다 위·아래로 고를 수 있는 줄 수
+struct MenuRows {
+    std::size_t gear = 0;    // 장비 칸
+    std::size_t spells = 0;  // 배운 마술
+    std::size_t quests = 0;  // 받은 퀘스트 (18d)
+};
+
 class PauseMenu {
 public:
     // 메뉴를 이 탭으로 열어요 (탭마다 커서는 지난번 자리 그대로)
@@ -60,17 +67,17 @@ public:
     [[nodiscard]] bool captures_input() const { return open_; }
 
     // 입력 하나를 처리해요. bag·catalog는 가방 탭이 칸을 보는 데만 써요.
-    // gear_rows: 장비 칸 수, spell_rows: 배운 마술 수 (위·아래로 고를 줄 수)
     PauseCommand handle(PauseInput input, const items::Inventory& bag, const items::ItemCatalog& catalog,
-                        std::size_t gear_rows, std::size_t spell_rows);
+                        const MenuRows& rows);
 
     [[nodiscard]] MenuTab tab() const { return tab_; }
     [[nodiscard]] const BagScreen& bag_screen() const { return bag_; }
     // 가방의 "사용"을 고를 수 있게 해요 (14d부터 늘 켜져 있어요)
     void set_use_available(bool available) { bag_.set_use_available(available); }
-    // 장비·마술 탭에서 고른 줄, 시스템 탭에서 고른 항목
+    // 장비·마술·퀘스트 탭에서 고른 줄, 시스템 탭에서 고른 항목
     [[nodiscard]] std::size_t gear_row() const { return gear_row_; }
     [[nodiscard]] std::size_t spell_row() const { return spell_row_; }
+    [[nodiscard]] std::size_t quest_row() const { return quest_row_; }
     [[nodiscard]] SystemItem system_item() const { return system_item_; }
     // 이 시스템 항목을 고를 수 있나요? (17b부터 모두 켜져서 지금은 늘 예)
     [[nodiscard]] static bool system_enabled(SystemItem) { return true; }
@@ -92,6 +99,7 @@ private:
     BagScreen bag_;
     std::size_t gear_row_ = 0;
     std::size_t spell_row_ = 0;
+    std::size_t quest_row_ = 0;
     SystemItem system_item_ = SystemItem::Settings;  // 시스템 탭 커서 (들어올 때마다 설정)
     bool confirming_ = false;     // 타이틀로·게임 끄기 확인 창
     bool leave_focused_ = false;  // 확인 창 커서: true = 나가기, false = 돌아가기

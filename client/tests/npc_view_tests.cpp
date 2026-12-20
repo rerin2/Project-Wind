@@ -2,6 +2,7 @@
 // 마을 사람 연출(NpcView, 18a)을 숙제 검사해요.
 // - 시간이 지나면 숨 쉬고 눈을 깜빡여요. 사람마다 박자가 달라요
 // - 가까운 사람 위에 말풍선이 나타나고, 멀어지면 사라져요
+// - 퀘스트 표시(18d)는 톡 나타나고, 말풍선이 뜨면 자리를 비켜요
 #include "game/presentation/npc_view.hpp"
 
 #include <gtest/gtest.h>
@@ -30,7 +31,7 @@ std::size_t queued(const NpcView& view) {
 
 TEST(NpcView, BreathesAndBlinks) {
     const auto people = two_people();
-    NpcView view(people, {}, {}, {});
+    NpcView view(people, {}, {}, {}, {});
     std::set<int> frames;
     bool different = false;
     for (int i = 0; i < 600; ++i) {  // 10초
@@ -44,7 +45,7 @@ TEST(NpcView, BreathesAndBlinks) {
 
 TEST(NpcView, BubbleShowsOnlyWhenNear) {
     const auto people = two_people();
-    NpcView view(people, {}, {}, {});
+    NpcView view(people, {}, {}, {}, {});
     view.update(kDt, std::nullopt);
     const std::size_t without = queued(view);
     for (int i = 0; i < 30; ++i) view.update(kDt, 0u);
@@ -54,4 +55,27 @@ TEST(NpcView, BubbleShowsOnlyWhenNear) {
     EXPECT_LT(view.bubble_amount(), 0.5f);  // 다른 사람에게 가면 처음부터 다시 톡
     for (int i = 0; i < 30; ++i) view.update(kDt, std::nullopt);
     EXPECT_EQ(queued(view), without);
+}
+
+TEST(NpcView, QuestMarkPopsInAndGivesWayToTheBubble) {
+    using wind::game::QuestMark;
+    const auto people = two_people();
+    NpcView view(people, {}, {}, {}, {});
+    view.update(kDt, std::nullopt);
+    const std::size_t without = queued(view);
+    view.set_marks({QuestMark::Offer});  // 두 번째 사람은 표시 없음
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 0.0f);
+    for (int i = 0; i < 30; ++i) view.update(kDt, std::nullopt);
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 1.0f);
+    EXPECT_FLOAT_EQ(view.mark_amount(1), 0.0f);
+    EXPECT_EQ(queued(view), without + 1);
+    view.set_marks({QuestMark::Offer});  // 같은 표시면 다시 시작하지 않아요
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 1.0f);
+    view.set_marks({QuestMark::Reward});  // 바뀌면 처음부터 톡
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 0.0f);
+    for (int i = 0; i < 30; ++i) view.update(kDt, 0u);
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 0.0f);  // 말풍선만 보여요
+    EXPECT_EQ(queued(view), without + 1);
+    for (int i = 0; i < 30; ++i) view.update(kDt, std::nullopt);
+    EXPECT_FLOAT_EQ(view.mark_amount(0), 1.0f);  // 멀어지면 다시 보여요
 }

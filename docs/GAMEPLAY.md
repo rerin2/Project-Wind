@@ -507,10 +507,11 @@ Code: `game/ui/pause_menu.*` (rules), `app/pause_menu_panel.*` (keys → menu �
 
 - **Esc** or **Tab** opens the menu on the tab you saw last; **I** opens it straight on the bag tab. It cannot open while changing maps, fallen, resting, in the cushion menu or with the F7 panel open, and it closes by itself if one of those starts. An Esc that another window used in the same frame does not open it.
 - **The game keeps running** (decided with the developer, like the bag in 14c): the game loop gives the field no input (`InputGate`), so the heroine stands still and monsters can still reach her.
-- Tabs: 가방 · 장비 · 마술 · 능력치 · 시스템. **Tab** goes to the next one (wrapping); switching closes the bag's small menu. **Esc** closes the bag's small menu first, otherwise the menu. **I** closes the menu on the bag tab and jumps to the bag tab elsewhere.
+- Tabs: 가방 · 장비 · 마술 · 능력치 · 퀘스트 (18d) · 시스템. **Tab** goes to the next one (wrapping); switching closes the bag's small menu. **Esc** closes the bag's small menu first, otherwise the menu. **I** closes the menu on the bag tab and jumps to the bag tab elsewhere.
 - **가방:** the 14c bag screen unchanged (see "Bag screen").
 - **장비, 마술 — view only** (decided with the developer): Up/Down pick an equipment slot or a learned spell to read about it. Equipping stays in the bag (15a); changing spell slots belongs to the cushion (15f).
 - **능력치:** level, runes, the five stats and the values derived from them (max HP/MP/stamina, physical attack with the worn weapon, magic attack, carry weight, spell slots); nothing to choose.
+- **퀘스트** (18d, view only): accepted quests only; an unaccepted one stays a secret. Order: reward ready → active → finished, each in catalog order. A row shows "보상 받기", the count ("3/10", or finished goals "1/2" when there are several) or "끝"; Up/Down pick a quest to read its task, goals and reward. Rules: `game/ui/quest_list.*`, tested in `quest_list_tests`.
 - **시스템:** **설정** (since 17b) opens the settings screen over the menu (see "Settings"). **타이틀로** (since 17a) fades out and returns to the title screen, and **게임 끄기** quits. Neither saves, so progress since the last save is lost. Since the system-tab cleanup after 17b (decided with the developer) both first ask in a confirm box ([타이틀로 / 게임 끄기] [돌아가기]) whose cursor starts on **돌아가기**, so pressing Enter twice never leaves by accident: Left picks leaving, Right picks staying, Esc closes only the box, and Tab / Up / Down are ignored while it is shown. The system-tab cursor starts on **설정** every time the tab is entered (opening on it or tabbing to it). There is no save here: the tab says saving happens at a catnip cushion.
 - **Esc no longer quits** (spec 13.4: "Esc = 메뉴" once the pause menu exists). Closing the window still quits.
 
@@ -593,7 +594,8 @@ Code: `game/presentation/field_sounds.*`, `footstep_lookup.*`, `stride_counter.*
 - Defeats, talks and visits count only after the quest was accepted, and stop at the goal. A slain monster counts once.
 - Collecting follows the bag: items owned before accepting count, and selling or using them can turn "completed" back into "active". The items are handed over with the reward.
 - Claiming is all-or-nothing: hand over items, then the reward must fit the bag and the wallet. If not, nothing changes, the person says so and the reward can be claimed later. Handing items over may make the room the reward needs.
-- Alerts: banners for accepted, completed and reward, one after another; small lines at the lower left for counts ("초록 슬라임 3/10"). They wait until a talk is over. The quest list screen comes in 18d.
+- Alerts: banners for accepted, completed and reward, one after another; small lines at the lower left for counts ("초록 슬라임 3/10"). They wait until a talk is over.
+- Marks over villagers (18d): "!" = a quest can be taken from this person now, "?" = a reward is waiting here ("?" wins if both). Nothing is shown while a quest is under way. `QuestKeeper::mark_for` reads the `accept` / `claim` nodes of the person's dialogue. There is no goal arrow or on-screen tracker (decided with the developer, 2026-12-18); the quest text says where to go.
 - Quest progress is saved with the rest of the game (cushion, area change, falling); accepting or claiming does not save by itself.
 
 Code: `wind/quest/*` (rules), `game/quests/quest_keeper.*` (events → log), `app/quest_alerts.*`; tested in `quest_log_tests`, `quest_reward_tests`, `quest_loader_tests`, `quest_story_tests` (all four quests with the shipped dialogues).

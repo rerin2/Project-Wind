@@ -40,19 +40,6 @@ constexpr std::uint32_t kFxSeed = 20261109;
 
 // F4: 발 상자 표시 색 (반투명 하늘색)
 constexpr engine::Color kBodyBoxColor{80, 200, 255, 140};
-// 휘두를 때 보이는 칼자국 그림 (흰 반달, 생성기 스크립트가 그려요)
-constexpr std::string_view kSlashTexture = "fx/slash_arc.bmp";
-
-// 주인공이 처음 설 발 위치: 저장된 자리가 있으면 그곳, 없으면 등장 자리 칸 (16b)
-engine::Vec2 start_point(const FieldAssets& assets, std::int32_t tile_size) {
-    return assets.start_feet ? *assets.start_feet : engine::tile_feet(assets.spawn_tile, tile_size);
-}
-
-// 읽은 효과가 있으면 그 주소, 없으면 nullptr (효과를 빌려 쓰는 담당들에게 넘겨요)
-const engine::ParticleEffect* effect_ptr(const std::optional<engine::ParticleEffect>& effect) {
-    return effect ? &*effect : nullptr;
-}
-
 }  // namespace
 
 // 필드 화면 만들기: 파일 준비물을 읽고, 그림을 만들어요. 꼭 필요한 게 잘못되면 nullptr(없음).
@@ -73,12 +60,8 @@ std::unique_ptr<FieldState> FieldState::create(engine::ResourceManager& resource
     // 2) 그림 파일(텍스처). 없어도 체크무늬로 계속해요 (무엇이 없는지는 리소스 관리자가 기록해요)
     const auto tileset_texture = resources.texture(assets->map.tileset.image);
     const auto player_texture = resources.texture(assets->sheet.image);
-    // 3) 싸움 그림: 칼자국, 허수아비·몬스터마다 그림 (같은 파일은 리소스 관리자가 한 번만 읽어요)
-    FieldSprites sprites{resources.texture(kSlashTexture), {}, {}, resources.texture(kCushionTexture),
-                         resources.texture(kItemIconsTexture), {}, resources.texture(kTalkBubbleTexture)};
-    for (const auto& dummy : assets->dummies) sprites.dummies.push_back(resources.texture(dummy.data().sprite.image));
-    for (const auto& monster : assets->monsters) sprites.monsters.push_back(resources.texture(monster.data().sprite.image));
-    for (const auto& npc : assets->npcs) sprites.npcs.push_back(resources.texture(npc.data.sprite.image));
+    // 3) 싸움·쿠션·아이템·마을 사람 그림
+    auto sprites = load_field_sprites(resources, *assets);
     if (stress.lights > 0) log::info("Light stress test: {} extra lights", stress.lights);
     log_field_entry(*assets);  // 맵 크기·효과·빛·허수아비 수 기록
     return std::unique_ptr<FieldState>(new FieldState(renderer, std::move(*assets), tileset_texture, player_texture,
@@ -102,9 +85,9 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
       camera_rig_(viewport,
                   engine::Vec2{static_cast<float>(map_.map.width), static_cast<float>(map_.map.height)} *
                       static_cast<float>(map_.map.tile_size),
-                  static_cast<float>(map_.map.tile_size), start_point(assets, map_.map.tile_size)),
+                  static_cast<float>(map_.map.tile_size), assets.start_point(map_.map.tile_size)),
       // 캐릭터가 처음 설 곳(등장 자리 또는 저장된 자리)과 능력치에서 나온 최대 HP·MP·스태미나 (13a)
-      player_(start_point(assets, map_.map.tile_size), world::Direction::Down, MovementTuning{},
+      player_(assets.start_point(map_.map.tile_size), world::Direction::Down, MovementTuning{},
               stamina_tuning(progress.derived()), kInputBufferSeconds, combat::Weapon{},  // 무기는 아래 arms_가 쥐여 줘요
               mana_tuning(progress.derived()), health_tuning(progress.derived())),
       // 허수아비들, 싸움 주사위 씨앗(치명타·몬스터, 켤 때마다 달라요), 기본 치명타 확률, 몬스터들 (11a)
@@ -122,7 +105,7 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
       // 쿠션 연출: 찾은 쿠션은 피어난 모습, 처음 찾으면 꽃잎 (13b)
       cushion_view_(rest_.cushions(), [&progress](std::string_view id) { return progress.discovered(id); },
                     sprites.cushion, effect_ptr(effects_.catnip_bloom), effect_ptr(effects_.level_up)),
-      npc_view_(talk_.npcs(), std::move(sprites.npcs), textures_.shadow(), sprites.talk_bubble),
+      npc_view_(talk_.npcs(), std::move(sprites.npcs), textures_.shadow(), sprites.talk_bubble, sprites.quest_marks),
       // 아이템: 이 맵의 바닥 목록, 아이콘·그림자·빛 그림, 주울 때 반짝, 물약 꿀꺽 가루(14d), 드롭 주사위 씨앗 (14b)
       runes_(progress, map_path, textures_.light(), effect_ptr(effects_.rune_trace)),  // 룬 받기·잃기·흔적 (13a, 14e)
       items_(items, loot, {sprites.item_icons, textures_.shadow(), textures_.light(), effect_ptr(effects_.item_pickup),

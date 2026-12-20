@@ -8,7 +8,6 @@
 #include "app/app_context.hpp"
 #include "app/client_options.hpp"
 #include "app/cushion_menu_panel.hpp"
-#include "app/damage_number_drawing.hpp"
 #include "app/debug_overlay.hpp"
 #include "app/field_audio.hpp"
 #include "app/field_session.hpp"
@@ -29,6 +28,7 @@
 #include "app/transition_view.hpp"
 #include "app/ui_sounds.hpp"
 #include "app/villager_panel.hpp"
+#include "app/world_drawing.hpp"
 #include "engine/audio/sdl_audio.hpp"
 #include "engine/platform/frame_pacer.hpp"
 #include "engine/core/frame_clock.hpp"
@@ -45,7 +45,6 @@
 #include "game/ui/save_icon.hpp"
 #include "game/world/game_clock.hpp"
 
-#include "wind/content/quest_loader.hpp"
 #include "wind/log.hpp"
 #include "wind/progression/hero_name.hpp"
 
@@ -99,12 +98,9 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     const game::ItemWorld items{item_setup->bag, item_setup->catalog, item_setup->loot, &item_setup->quick};
     const game::GearWorld gear{item_setup->worn, item_setup->weapons, item_setup->spells};
     // 퀘스트 목록과 공책 (18c). 목록이 틀리면 시작하지 않아요 (도감과 같아요)
-    auto quest_catalog = content::load_quest_catalog(options.content_dir);
-    if (!quest_catalog.ok()) {
-        content::log_content_errors("quest catalog", quest_catalog.errors);
-        return PlayEnd::Failed;
-    }
-    game::QuestKeeper quests(std::move(*quest_catalog.value), item_setup->bag, item_setup->catalog, *progress);
+    auto quest_catalog = game::QuestKeeper::load_catalog(options.content_dir);
+    if (!quest_catalog) return PlayEnd::Failed;
+    game::QuestKeeper quests(std::move(*quest_catalog), item_setup->bag, item_setup->catalog, *progress);
     // 게임 시계: 맵을 옮겨도 이어지도록 필드 밖에 둬요 (저장에서 되살릴 수 있게 저장 담당보다 먼저)
     game::GameClock game_clock(options.start_hour.value_or(kDefaultStartHour), kSecondsPerGameHour);
     // 주인공 이름 (17a): 새 게임이면 타이틀에서 지은 이름, 이어하기면 저장에서 되살려요
@@ -148,7 +144,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     QuestAlerts quest_alerts(quests, app_.audio);            // 퀘스트 배너와 알림 줄 (18c)
     ItemHud item_hud(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
                      resources.texture(kSpellIconsTexture));  // 무기·마술 칸, 알림 줄 (14b·15b)
-    PauseMenuPanel pause_menu(*item_setup, *progress, resources.texture(game::kItemIconsTexture),
+    PauseMenuPanel pause_menu(*item_setup, *progress, quests, resources.texture(game::kItemIconsTexture),
                               resources.texture(kSpellIconsTexture));  // 일시정지 메뉴 (15e)
     engine::ScreenFade leaving(kLeaveSeconds);               // "타이틀로" 어두워지기 (17a)
     SettingsPanel settings_panel(app_);                      // 일시정지 메뉴의 "설정" (17b)
@@ -242,6 +238,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
             quests.step(session.field().combat(), session.map());  // 쓰러뜨린 몬스터·맵·가방 → 퀘스트 공책 (18c)
             game_clock.advance(clock.step_seconds());
         }
+        session.field().set_quest_marks(quests.marks_for(session.field().npcs()));  // 머리 위 "!"·"?" (18d)
         // 5. 그림 넘기기, 먼지·잔상, 카메라는 화면 한 장마다 해요. alpha: 두 박자 사이 어디쯤인지
         session.field().frame_update(frame_seconds, clock.alpha(), game_clock.hour());
         // 출구·쉬기·부활(Enter 또는 2.5초) 요청을 보고 맵 옮기기를 진행해요. 다 가려지면 새 필드로 바뀌어요.
@@ -261,21 +258,11 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         if (settings_panel.is_open() && !pause_menu.is_open()) settings_panel.close();
         settings_panel.update(static_cast<float>(frame_seconds));
 
-        // 6. 그리기: 그릴 것을 목록에 모으고, 순서대로 줄 세운 다음, 한 번에 그려요.
-        queue.clear();
-        session.field().render(queue);
-        queue.sort();
-        renderer.begin_frame(kClearColor);  // 바탕색으로 화면 지우기
+        // 6. 그리기: 화면을 바탕색으로 지우고 월드부터 그려요 (조명·피해 숫자·흑백까지)
+        renderer.begin_frame(kClearColor);
         platform.text().begin_frame();
         painter.begin_frame();
-        // 월드(땅 ~ 공중 효과) → 조명 → 조명을 안 받는 것(스스로 빛나는 것, 전경, 충돌 표시)
-        renderer.submit(queue, engine::DrawLayer::Ground, engine::DrawLayer::WorldFx);
-        renderer.apply_lighting(session.field().lighting());
-        renderer.submit(queue, engine::DrawLayer::Glow, engine::DrawLayer::DebugOverlay);
-        // 피해 숫자: 조명 뒤라 밤에도 잘 보이고, HUD보다 아래예요 (10b)
-        draw_damage_numbers(painter, session.field().camera(), session.field().damage_numbers());
-        // 쓰러졌으면 지금까지 그린 월드를 흑백으로 (12b). HUD와 "쓰러졌다" 글자는 이 뒤라 색이 남아요.
-        renderer.apply_desaturation(session.field().desaturation());
+        draw_world(renderer, painter, queue, session.field());
         // 7. HUD와 메뉴. 화면 가리기보다 아래라서 맵과 함께 어두워져요.
         const engine::Vec2 screen = renderer.logical_size();
         if (!villager.visible()) {  // 이야기하거나 장을 보는 동안에는 HUD를 치워요 (18a·18b)

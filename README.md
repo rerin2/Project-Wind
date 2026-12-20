@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 18d — quest list.** Open the pause menu (Esc or Tab) and turn to 퀘스트 to see what you promised, how far along you are and what you will get. In the village, a gold "!" floats over anyone with something to ask, and a green "?" over anyone with a reward waiting for you.
+
 **Phase 18c — quests.** The villagers now need help. 단우 asks you to greet the others and then to clear the meadow of slimes, 모카 wants bat wings, and 솔 wants to hear about the forest. Come back when it is done for runes and potions; progress is saved, and each reward is paid once.
 
 **Phase 18b — shop.** Talk to 모카 in the village and pick "물건을 보고 싶어요" to trade: potions, a dagger, a greatsword and three spells for runes, and she buys your spare items back at 75 %. Choose how many before you confirm; a trade either happens completely or not at all.

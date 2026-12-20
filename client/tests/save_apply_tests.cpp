@@ -11,11 +11,13 @@
 #include "game/world/game_clock.hpp"
 
 #include "wind/content/item_catalog_loader.hpp"
+#include "wind/content/quest_loader.hpp"
 #include "wind/items/equipment.hpp"
 #include "wind/items/inventory.hpp"
 #include "wind/items/item_catalog.hpp"
 #include "wind/items/quick_slots.hpp"
 #include "wind/quest/quest_log.hpp"
+#include "wind/quest/quest_reward.hpp"
 #include "wind/save/save_slots.hpp"
 
 #include <gtest/gtest.h>
@@ -115,6 +117,36 @@ TEST(SaveApply, SurvivesTheSaveFileOnDisk) {
     auto again = wind::game::capture_save(after.sources(), kHere);
     again.game_version = "test";
     EXPECT_EQ(again, data);
+    std::filesystem::remove_all(folder);
+}
+
+// 18단계 완료 기준: 같은 보상은 저장·불러오기를 거쳐도 한 번만 받아요 (진짜 저장 파일로)
+TEST(SaveApply, RewardIsPaidOnceAcrossTheSaveFile) {
+    const auto folder = std::filesystem::temp_directory_path() / "wind_save_apply_reward";
+    std::filesystem::remove_all(folder);
+    const auto quests = *wind::content::load_quest_catalog(WIND_TEST_CONTENT_DIR).value;
+    const auto& greeting = *quests.find("village_greeting");
+    const auto claim = [&](World& w) {
+        return wind::quest::claim_reward(greeting, w.quests, w.progress.wallet(), w.bag, w.catalog);
+    };
+    World before;
+    before.quests.restore({{"village_greeting", {wind::quest::QuestState::Completed, {1, 1}}}});
+    ASSERT_EQ(claim(before), wind::quest::ClaimResult::Done);
+    auto data = wind::game::capture_save(before.sources(), kHere);
+    data.game_version = "test";
+    wind::save::SaveSlots slots(folder);
+    std::string error;
+    ASSERT_TRUE(slots.write(1, wind::save::SaveKind::Main, data, error)) << error;
+
+    const auto read = slots.read(1, wind::save::SaveKind::Main);
+    ASSERT_EQ(read.status, wind::save::SaveStatus::Ok);
+    World after;  // 게임을 껐다 켰어요
+    auto sources = after.sources();
+    ASSERT_TRUE(wind::game::apply_save(*read.data, sources, after.catalog));
+    EXPECT_FALSE(after.quests.accept(greeting));  // 다시 받을 수도 없고
+    EXPECT_EQ(claim(after), wind::quest::ClaimResult::NotCompleted);  // 보상도 다시 못 받아요
+    EXPECT_EQ(after.progress.runes(), greeting.reward.runes);
+    EXPECT_EQ(after.bag.count_of("hp_potion"), 2);
     std::filesystem::remove_all(folder);
 }
 

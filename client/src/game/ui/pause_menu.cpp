@@ -45,7 +45,7 @@ void PauseMenu::enter_system_tab() {
 }
 
 PauseCommand PauseMenu::handle(PauseInput input, const items::Inventory& bag, const items::ItemCatalog& catalog,
-                               std::size_t gear_rows, std::size_t spell_rows) {
+                               const MenuRows& rows) {
     if (!open_) return {};
     if (confirming_) return handle_confirm(input);  // 확인 창이 떠 있으면 그 창만 키를 받아요 (Tab도 무시)
     if (input == PauseInput::NextTab) {  // Tab: 다음 탭 (끝에서 처음으로). 가방의 작은 메뉴는 닫아요
@@ -69,8 +69,9 @@ PauseCommand PauseMenu::handle(PauseInput input, const items::Inventory& bag, co
         return {PauseCommand::Kind::Close, {}};
     }
     switch (tab_) {
-        case MenuTab::Gear: move_row(gear_row_, input, gear_rows); return {};
-        case MenuTab::Spells: move_row(spell_row_, input, spell_rows); return {};
+        case MenuTab::Gear: move_row(gear_row_, input, rows.gear); return {};
+        case MenuTab::Spells: move_row(spell_row_, input, rows.spells); return {};
+        case MenuTab::Quests: move_row(quest_row_, input, rows.quests); return {};
         case MenuTab::System: return handle_system(input);
         case MenuTab::Stats:
         case MenuTab::Bag: break;  // 능력치는 고를 것이 없어요
@@ -83,7 +84,7 @@ void PauseMenu::move_row(std::size_t& row, PauseInput input, std::size_t rows) {
         row = 0;
         return;
     }
-    row = std::min(row, rows - 1);  // 줄 수가 줄었으면 (마술을 잊는 일은 없지만) 안으로
+    row = std::min(row, rows - 1);  // 줄 수가 줄었으면 안으로
     if (input == PauseInput::Up && row > 0) --row;
     if (input == PauseInput::Down && row + 1 < rows) ++row;
 }

@@ -7,6 +7,7 @@
 #   content/npcs/{moka,danu,sol}.bmp     마을 사람 (96x48: 보통 / 숨 쉬기 / 눈 깜빡임, 칸 32x48)
 #   content/npcs/{moka,danu,sol}_face.bmp  대화창 얼굴 (64x64)
 #   content/npcs/talk_bubble.bmp         말풍선 표시 (16x16)
+#   content/npcs/quest_marks.bmp         퀘스트 표시 "!"와 "?" (32x16, 18d)
 #   content/maps/village.json            가로 32칸 x 세로 24칸 마을 (아래쪽 길이 초원으로 이어져요)
 # 타일 성질(village_tiles.json), NPC 설명(npcs/*.json), 대화(dialogue/*.json)는 사람이 직접 고치는 파일이라 만들지 않아요.
 # 이미 있는 village.json은 덮어쓰지 않아요(손으로 고친 배치 지키기). 처음 모양으로 되돌리려면 -OverwriteMaps를 붙여요.
@@ -447,6 +448,19 @@ Poly (Brush 255 250 236) @(6, 10, 10, 10, 8, 14)
 foreach ($x in 4, 7, 10) { Box (Brush 112 86 134) $x 5 2 2 }
 Add-Outline $bmp 16
 Save-Bmp $bmp (Join-Path $content 'npcs\talk_bubble.bmp')
+$g.Dispose(); $bmp.Dispose()
+
+# 퀘스트 표시 (18d, 16x16 두 칸): 금빛 "!" = 줄 퀘스트가 있어요, 연두 "?" = 줄 보상이 있어요. 왼쪽 위는 밝게
+$canvas = New-Canvas 32 16
+$bmp = $canvas[0]; $g = $canvas[1]; $ox = 0; $oy = 0
+$gold = Brush 255 204 92; $goldLight = Brush 255 240 180
+Box $gold 6 2 4 5; Box $gold 7 7 2 2; Box $gold 6 11 4 3
+Box $goldLight 6 2 2 3; Box $goldLight 6 11 2 1
+$mint = Brush 130 222 140; $mintLight = Brush 214 255 206
+Box $mint 21 2 6 2; Box $mint 20 3 3 3; Box $mint 25 3 3 4; Box $mint 23 6 4 2; Box $mint 23 7 2 2; Box $mint 22 11 4 3
+Box $mintLight 21 2 4 1; Box $mintLight 20 3 1 2; Box $mintLight 22 11 2 1
+Add-Outline $bmp 16
+Save-Bmp $bmp (Join-Path $content 'npcs\quest_marks.bmp')
 $g.Dispose(); $bmp.Dispose()
 
 # ---------------------------------------------------------------- 마을 맵 ----

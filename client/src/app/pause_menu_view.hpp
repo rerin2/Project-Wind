@@ -3,8 +3,8 @@
 // 이 파일은 무엇을 하나요?
 // 일시정지 메뉴를 그려요. (명세 6.9, 13.1, 15e) 생각은 game::PauseMenu가 하고 여기는 보여 주기만 해요.
 // - 화면 왼쪽 창 (주인공과 다가오는 몬스터를 가리지 않게, 게임은 계속 흘러요. 개발자와 정함)
-// - 맨 위: 탭 다섯 개 (가방 · 장비 · 마술 · 능력치 · 시스템). 고른 탭은 금빛 굵은 글자와 밑줄
-// - 가운데: 고른 탭의 페이지 (가방은 BagScreenView, 장비·마술·능력치는 menu_*_page, 시스템은 여기)
+// - 맨 위: 탭 여섯 개 (가방 · 장비 · 마술 · 능력치 · 퀘스트 · 시스템). 고른 탭은 금빛 굵은 글자와 밑줄
+// - 가운데: 고른 탭의 페이지 (가방은 BagScreenView, 장비·마술·능력치·퀘스트는 menu_*_page, 시스템은 여기)
 // - 맨 아래: 키 안내
 // - 열릴 때 0.18초 동안 왼쪽에서 미끄러지며 나타나고, 탭을 바꾸면 페이지가 0.12초 동안 살짝 올라오며 나타나요.
 
@@ -18,6 +18,7 @@ class UiPainter;
 }
 namespace wind::game {
 class HeroProgress;
+class QuestKeeper;
 class WeaponRack;
 }  // namespace wind::game
 namespace wind::items {
@@ -43,7 +44,7 @@ public:
     // 화면 한 장마다: 나타나기·탭 바꾸기 시계를 돌려요 (닫히면 0으로)
     void update(float dt_seconds, const game::PauseMenu& menu);
     void draw(engine::UiPainter& painter, engine::Vec2 screen, const game::PauseMenu& menu, const ItemSetup& items,
-              const game::HeroProgress& progress) const;
+              const game::HeroProgress& progress, const game::QuestKeeper& quests) const;
 
 private:
     // 탭 줄 (고른 탭 금빛 + 밑줄)

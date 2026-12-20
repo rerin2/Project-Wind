@@ -38,6 +38,7 @@
 #include "game/states/field_arms.hpp"
 #include "game/states/field_items.hpp"
 #include "game/states/field_spells.hpp"
+#include "game/states/field_sprites.hpp"
 #include "game/states/field_talk.hpp"
 #include "game/states/field_runes.hpp"
 #include "game/world/exit_watcher.hpp"
@@ -158,6 +159,9 @@ public:
     [[nodiscard]] bool talk_prompt() const { return talk_.nearest(player_).has_value(); }
     // 말을 걸었으면 그 사람을 한 번 돌려줘요 (18a, 없으면 nullptr). 앱이 대화창을 열어요
     [[nodiscard]] const Npc* take_talk_request() { return talk_.take_request(); }
+    // 이 맵의 마을 사람들과, 그 머리 위에 띄울 퀘스트 표시 (같은 순서, 18d. 앱이 화면마다 알려 줘요)
+    [[nodiscard]] const std::vector<Npc>& npcs() const { return talk_.npcs(); }
+    void set_quest_marks(const std::vector<QuestMark>& marks) { npc_view_.set_marks(marks); }
     // 대화창이 닫혔어요: 주인공이 다시 움직일 수 있어요 (18a)
     void end_talk() { player_.end_talk(); }
     // 소란스러워서 못 쉰 횟수 (UI가 바뀐 걸 보고 "주변이 너무 소란스럽다"를 띄워요, 13b)
@@ -224,17 +228,6 @@ public:
     [[nodiscard]] FieldDebugInfo debug_info() const;
 
 private:
-    // 싸움·쿠션 그림 (파일에서 읽어서 리소스 관리자가 정리해요)
-    struct FieldSprites {
-        engine::TextureHandle slash;                   // 칼자국 반달
-        std::vector<engine::TextureHandle> dummies;    // 허수아비마다 그림 (assets.dummies와 같은 순서)
-        std::vector<engine::TextureHandle> monsters;   // 몬스터마다 그림 (assets.monsters와 같은 순서, 11a)
-        engine::TextureHandle cushion;                 // 캣닢 쿠션 그림 판 (13b)
-        engine::TextureHandle item_icons;              // 아이템 아이콘 그림 판 (14b)
-        std::vector<engine::TextureHandle> npcs;       // 마을 사람마다 그림 (assets.npcs와 같은 순서, 18a)
-        engine::TextureHandle talk_bubble;             // 말풍선 (18a)
-    };
-
     // create()를 통해서만 만들어요. (준비물 검사를 빼먹지 않도록)
     FieldState(engine::Renderer& renderer, FieldAssets assets, engine::TextureHandle tileset_texture,
                engine::TextureHandle player_texture,

@@ -1,7 +1,7 @@
 // 이 파일은 무엇을 하나요?
 // 일시정지 메뉴의 생각 부분(15e)을 숙제 검사(테스트)해요:
 // 탭 넘기기(끝에서 처음으로), 가방 탭은 원래 인벤토리 규칙 그대로, Esc는 작은 메뉴 먼저 닫고 그다음 메뉴를 닫음,
-// 장비·마술 줄 고르기(끝에서 멈춤), 시스템 탭은 고를 수 있는 "게임 끄기"만, 열려 있으면 게임 입력을 막음.
+// 장비·마술·퀘스트 줄 고르기(끝에서 멈춤), 시스템 탭은 고를 수 있는 "게임 끄기"만, 열려 있으면 게임 입력을 막음.
 #include "game/ui/pause_menu.hpp"
 
 #include "wind/items/inventory.hpp"
@@ -20,6 +20,7 @@ using wind::game::SystemItem;
 
 constexpr std::size_t kGearRows = 4;
 constexpr std::size_t kSpellRows = 3;
+constexpr std::size_t kQuestRows = 2;
 
 struct Fixture {
     wind::items::ItemCatalog catalog;
@@ -35,7 +36,7 @@ struct Fixture {
         bag.try_add(catalog, "potion", 2);  // 0번 칸
         menu.set_use_available(true);
     }
-    PauseCommand press(PauseInput input) { return menu.handle(input, bag, catalog, kGearRows, kSpellRows); }
+    PauseCommand press(PauseInput input) { return menu.handle(input, bag, catalog, {kGearRows, kSpellRows, kQuestRows}); }
 };
 
 // 완료 기준: 메뉴가 열리면 게임 입력이 막혀요 (닫으면 풀려요)
@@ -49,10 +50,11 @@ TEST(PauseMenu, CapturesInputOnlyWhileOpen) {
     EXPECT_FALSE(f.menu.captures_input());
 }
 
-TEST(PauseMenu, TabCyclesThroughFiveTabsAndReopensOnTheLastOne) {
+TEST(PauseMenu, TabCyclesThroughSixTabsAndReopensOnTheLastOne) {
     Fixture f;
     f.menu.open(MenuTab::Bag);
-    const MenuTab order[] = {MenuTab::Gear, MenuTab::Spells, MenuTab::Stats, MenuTab::System, MenuTab::Bag};
+    const MenuTab order[] = {MenuTab::Gear, MenuTab::Spells, MenuTab::Stats,
+                             MenuTab::Quests, MenuTab::System, MenuTab::Bag};
     for (const MenuTab expected : order) {
         EXPECT_EQ(f.press(PauseInput::NextTab).kind, PauseCommand::Kind::None);
         EXPECT_EQ(f.menu.tab(), expected);
@@ -101,7 +103,7 @@ TEST(PauseMenu, SwitchingTabsClosesTheSmallBagMenu) {
     EXPECT_TRUE(f.menu.bag_screen().is_open());
 }
 
-TEST(PauseMenu, GearAndSpellRowsStopAtTheEnds) {
+TEST(PauseMenu, GearSpellAndQuestRowsStopAtTheEnds) {
     Fixture f;
     f.menu.open(MenuTab::Gear);
     f.press(PauseInput::Up);
@@ -112,6 +114,12 @@ TEST(PauseMenu, GearAndSpellRowsStopAtTheEnds) {
     for (int i = 0; i < 10; ++i) f.press(PauseInput::Down);
     EXPECT_EQ(f.menu.spell_row(), kSpellRows - 1);
     EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);  // 보기만 (아무 일도 없어요)
+    f.press(PauseInput::NextTab);  // 능력치
+    f.press(PauseInput::NextTab);  // 퀘스트 (18d)
+    EXPECT_EQ(f.menu.tab(), MenuTab::Quests);
+    for (int i = 0; i < 10; ++i) f.press(PauseInput::Down);
+    EXPECT_EQ(f.menu.quest_row(), kQuestRows - 1);
+    EXPECT_EQ(f.press(PauseInput::Confirm).kind, PauseCommand::Kind::None);
 }
 
 // 시스템 탭: "설정"은 Settings(17b), "타이틀로"는 ToTitle(17a), "게임 끄기"는 Quit 명령
@@ -129,7 +137,7 @@ TEST(PauseMenu, SystemTabStartsOnSettings) {
     f.press(PauseInput::Down);
     EXPECT_EQ(f.menu.system_item(), SystemItem::Quit);
     f.press(PauseInput::NextTab);  // 가방 탭으로 갔다가
-    for (int i = 0; i < 4; ++i) f.press(PauseInput::NextTab);  // 한 바퀴 돌아 다시 시스템 탭
+    for (int i = 0; i < 5; ++i) f.press(PauseInput::NextTab);  // 한 바퀴 돌아 다시 시스템 탭
     EXPECT_EQ(f.menu.tab(), MenuTab::System);
     EXPECT_EQ(f.menu.system_item(), SystemItem::Settings);  // 지난 자리(게임 끄기)가 아니라 설정
     f.press(PauseInput::Down);

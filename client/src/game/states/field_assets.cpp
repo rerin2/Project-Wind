@@ -75,6 +75,10 @@ std::vector<Monster> load_monsters(const std::filesystem::path& content_root, co
 
 }  // namespace
 
+engine::Vec2 FieldAssets::start_point(std::int32_t tile_size) const {
+    return start_feet ? *start_feet : engine::tile_feet(spawn_tile, tile_size);
+}
+
 std::optional<FieldAssets> load_field_assets(const std::filesystem::path& content_root,
                                              std::string_view map_path, std::string_view sheet_path,
                                              std::string_view spawn_id,

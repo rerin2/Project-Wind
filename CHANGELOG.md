@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 18d — quest list and villager marks
+- New 퀘스트 tab in the pause menu: accepted quests (ready to claim, then active, then finished) with goals and reward.
+- Villagers show "!" when they have a quest to give and "?" when they owe a reward, read from their dialogue, so new
+  quests need no extra data. New picture `npcs/quest_marks.bmp`.
+- The menu window is 26 px wider (222 px of content) and tab cells follow their text, so six tabs fit.
+- Split with no behavior change: `FieldSprites` out of `FieldState`, app `world_drawing` out of `FieldPlay`.
+- Phase 18 is complete; a new test claims a reward, saves, loads and is refused a second one. 1085 CTest tests.
+
 ### Phase 18c — quests
 - Four quests (talk, defeat, collect, visit) from 단우, 모카 and 솔. Rewards are paid once and all-or-nothing.
 - **Save format version 3**: new `quests` list; version 2 saves load with no quests accepted. `save_aliases.json` has a
