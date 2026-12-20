@@ -64,7 +64,7 @@ void play_a_while(World& w) {
     w.bag.try_add(w.catalog, "dagger", 1);
     w.worn.wear(wind::items::EquipSlot::Weapon, "longsword");
     w.quick.assign(1, "hp_potion", w.catalog);
-    w.loot.on("maps/test_cave.json").drop({"slime_jelly", 2}, {10.0f, 10.0f}, {64.0f, 96.0f});
+    w.loot.on("maps/cave.json").drop({"slime_jelly", 2}, {10.0f, 10.0f}, {64.0f, 96.0f});
     w.clock.skip_hours(30.0f);
     w.quests.restore({{"village_greeting", {wind::quest::QuestState::RewardClaimed, {}}},
                       {"meadow_slimes", {wind::quest::QuestState::Active, {4}}}});  // 퀘스트 (18c)
@@ -92,7 +92,7 @@ TEST(SaveApply, CaptureThenApplyRestoresEverything) {
     EXPECT_EQ(after.bag.at(0)->count, 3);
     EXPECT_EQ(after.clock.day(), 1);
     // 바닥 아이템은 다 떨어진 상태라 바로 주울 수 있어요
-    const auto& ground = after.loot.on("maps/test_cave.json").items();
+    const auto& ground = after.loot.on("maps/cave.json").items();
     ASSERT_EQ(ground.size(), 1u);
     EXPECT_GE(ground[0].age, wind::game::FieldLoot::kSettleSeconds);
 }

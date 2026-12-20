@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "crystal_beetle",
+  "name": "수정 갑옷벌레",
+  "max_hp": 50,
+  "attack_power": 28,
+  "defense": 6,
+  "rune_reward": 28,
+  "move_speed": 30,
+  "detect_range": 130,
+  "attack_range": 90,
+  "leash_range": 320,
+  "notice_seconds": 0.5,
+  "wander": { "radius": 30, "speed": 14, "pause": [1.5, 3.0] },
+  "body": [16, 8],
+  "hurtbox": { "offset": [-12, -20], "size": [24, 20] },
+  "sprite": { "image": "monsters/crystal_beetle.bmp", "frame": [32, 32], "origin": [16, 28] },
+  "attacks": ["attacks/beetle_charge.json"],
+  "stagger_seconds": 0.15,
+  "death_fx": "fx/crystal_burst.json",
+  "drops": [
+    { "item": "crystal_shard", "chance": 0.5 },
+    { "item": "hp_potion", "chance": 0.1 }
+  ]
+}

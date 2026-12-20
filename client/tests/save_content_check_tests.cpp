@@ -45,7 +45,7 @@ SaveData good_save() {
     d.bag[0] = wind::items::ItemStack{"hp_potion", 3};
     d.equipment = {"longsword", "", "", ""};
     d.quick_slots = {"hp_potion", "", "", ""};
-    d.ground = {{"maps/test_cave.json", {{{"slime_jelly", 1}, 64.0f, 64.0f}}}};
+    d.ground = {{"maps/cave.json", {{{"slime_jelly", 1}, 64.0f, 64.0f}}}};
     return d;
 }
 

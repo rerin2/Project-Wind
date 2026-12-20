@@ -2,7 +2,7 @@
 // 필드 화면 준비물 읽기(load_field_assets)를 저장소의 진짜 자료로 숙제 검사해요.
 // - 없는 맵 파일이나 없는 등장 자리로 가는 출구는 "못 열어요"(없음)가 나와야 해요.
 //   그래야 게임이 지금 맵에 그대로 머물 수 있어요. (명세 7단계 완료 조건)
-// - 진짜 맵들(초원, 동굴, 숲)의 출구는 모두 열 수 있는 맵과 등장 자리를 가리켜야 해요.
+// - 진짜 맵들(마을, 초원, 숲, 동굴)의 출구는 모두 열 수 있는 맵과 등장 자리를 가리켜야 해요.
 // - 초원 맵에는 슬라임 두 마리가 있어요 (11a). 맵에 다시 들어오면 쓰러뜨린 슬라임도 다시 나타나요 (11d).
 #include "game/states/field_assets.hpp"
 
@@ -49,10 +49,23 @@ TEST(FieldAssets, EveryContentExitLeadsSomewhereValid) {
             }
         }
     }
-    // 초원에서 동굴과 숲, 마을(18a)까지 갈 수 있어요.
+    // 초원에서 마을(18a), 숲, 숲 끝의 동굴(19a)까지 갈 수 있어요.
     EXPECT_TRUE(seen.contains("maps/village.json"));
-    EXPECT_TRUE(seen.contains("maps/test_cave.json"));
+    EXPECT_TRUE(seen.contains("maps/cave.json"));
     EXPECT_TRUE(seen.contains("maps/test_forest.json"));
+}
+
+// 수정 동굴(19a): 맵에 적은 몬스터 12마리가 모두 열려요. 몬스터 파일이 고장 나면 그 몬스터만 조용히 빠지니까
+// 마릿수로 확인해요. 동굴 전용 수정 갑옷벌레도 있어요.
+TEST(FieldAssets, CaveMonstersAllLoad) {
+    const auto assets = load("maps/cave.json", "from_forest");
+    ASSERT_TRUE(assets.has_value());
+    EXPECT_EQ(assets->monsters.size(), 12u);
+    int beetles = 0;
+    for (const auto& monster : assets->monsters) {
+        if (monster.data().id == "crystal_beetle") ++beetles;
+    }
+    EXPECT_GE(beetles, 1);
 }
 
 // 시작 마을: 사람 셋이 서 있고, 모두 할 말이 있고, 몬스터는 없어요 (18a).

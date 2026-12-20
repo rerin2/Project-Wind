@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "crystal_burst",
+  "shape": "pixel",
+  "blend": "add",
+  "lifetime": [0.4, 0.8],
+  "speed": [50, 120],
+  "direction": 270,
+  "spread": 360,
+  "gravity": 140,
+  "drag": 1.5,
+  "spawn_radius": 6,
+  "start_size": [2, 3],
+  "end_size": 1,
+  "start_color": "#a8dcefff",
+  "end_color": "#2f669000",
+  "fade_out": 0.4,
+  "burst": 18
+}

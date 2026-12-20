@@ -23,7 +23,7 @@ inline SaveData sample_save() {
     d.position = {"maps/test_meadow.json", 208.25f, 408.0f};
     d.last_cushion = SavedCushion{"maps/test_meadow.json", "meadow_cushion"};
     d.discovered_cushions = {"meadow_cushion", "cave_cushion"};
-    d.rune_trace = SavedTrace{"maps/test_cave.json", 300.0f, 410.5f, 250};
+    d.rune_trace = SavedTrace{"maps/cave.json", 300.0f, 410.5f, 250};
     d.learned_spells = {"star_shard", "moon_blade"};
     d.spell_slots = {"star_shard", "", "moon_blade", ""};
     d.selected_spell_slot = 2;

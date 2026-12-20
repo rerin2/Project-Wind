@@ -159,25 +159,45 @@ TEST(MapLoader, RepositoryTestMapIsValid) {
     EXPECT_EQ(ambience.weather, "weather/meadow.json");
     ASSERT_EQ(ambience.lights.size(), 4u);
     EXPECT_TRUE(ambience.lights[0].night_only);
-    // 흙길 왼쪽 끝 동굴 입구 (0, 12)
-    ASSERT_NE(result.value->map.exit_at({0, 12}), nullptr);
-    EXPECT_EQ(result.value->map.exit_at({0, 12})->to_map, "maps/test_cave.json");
-    EXPECT_NE(result.value->map.find_spawn("from_cave"), nullptr);
+    // 19a: 흙길 왼쪽 끝은 이제 벽이에요 (동굴은 숲 오른쪽 끝으로 옮겼어요)
+    EXPECT_EQ(result.value->map.exit_at({0, 12}), nullptr);
+    EXPECT_EQ(result.value->map.find_spawn("from_cave"), nullptr);
     EXPECT_EQ(ambience.ambient_fx, (std::vector<std::string>{"fx/petals.json"}));
 }
 
-// 시험 동굴은 조명 맵이에요: 주변광, 주인공 빛, 빛 9개 (횃불 8 + 연못 1)
-TEST(MapLoader, RepositoryTestCaveIsValid) {
-    const auto result = wind::content::load_map_file(WIND_TEST_CONTENT_DIR, "maps/test_cave.json");
+// 19a: 숲 오른쪽 끝 (35, 19)이 수정 동굴 입구예요 (마을 → 초원 → 숲 → 동굴)
+TEST(MapLoader, RepositoryForestLeadsToCave) {
+    const auto result = wind::content::load_map_file(WIND_TEST_CONTENT_DIR, "maps/test_forest.json");
     ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
-    const auto& ambience = result.value->map.ambience;
-    EXPECT_TRUE(ambience.ambient_light.has_value());
-    EXPECT_TRUE(ambience.player_light.has_value());
-    EXPECT_EQ(ambience.lights.size(), 9u);
-    // 왼쪽 벽 출구로 초원에 돌아가요.
-    ASSERT_EQ(result.value->map.exits.size(), 1u);
-    EXPECT_EQ(result.value->map.exits[0].to_map, "maps/test_meadow.json");
-    EXPECT_NE(result.value->map.find_spawn("entrance"), nullptr);
+    const auto* exit = result.value->map.exit_at({35, 19});
+    ASSERT_NE(exit, nullptr);
+    EXPECT_EQ(exit->to_map, "maps/cave.json");
+    EXPECT_EQ(exit->to_spawn, "from_forest");
+    EXPECT_NE(result.value->map.find_spawn("from_cave"), nullptr);  // 동굴에서 나오면 입구 앞에 서요
+}
+
+// 19a 수정 동굴: 어두운 조명 맵(횃불 12 + 수정 8 + 연못 1 = 빛 21개), 쿠션 하나, 몬스터 12마리
+TEST(MapLoader, RepositoryCaveIsValid) {
+    const auto result = wind::content::load_map_file(WIND_TEST_CONTENT_DIR, "maps/cave.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    const auto& map = result.value->map;
+    EXPECT_TRUE(map.ambience.ambient_light.has_value());
+    EXPECT_TRUE(map.ambience.player_light.has_value());
+    EXPECT_TRUE(map.ambience.day_cycle.empty());  // 동굴은 시간대 영향을 받지 않아요
+    EXPECT_EQ(map.ambience.lights.size(), 21u);
+    // 왼쪽 벽 출구 (0, 14)로 숲에 돌아가요
+    ASSERT_EQ(map.exits.size(), 1u);
+    EXPECT_EQ(map.exits[0].to_map, "maps/test_forest.json");
+    EXPECT_EQ(map.exits[0].to_spawn, "from_cave");
+    EXPECT_NE(map.find_spawn("from_forest"), nullptr);
+    int cushions = 0;
+    int beetles = 0;
+    for (const auto& entity : map.entities) {
+        if (entity.type == wind::world::EntityType::SavePoint) ++cushions;
+        if (entity.data == "monsters/crystal_beetle.json") ++beetles;
+    }
+    EXPECT_EQ(cushions, 1);  // 보스 방 앞 쉼터
+    EXPECT_GE(beetles, 1);   // 동굴 전용 몬스터
 }
 
 // 출구 칸이 전부 벽이면 절대 못 쓰는 출구라서 거절해요. 걸어 들어갈 수 있는 칸이면 통과해요.
@@ -240,4 +260,5 @@ TEST(MapLoader, RepositoryCushionIdsAreUniqueAcrossMaps) {
     EXPECT_GE(per_map["maps/test_meadow.json"], 1);
     EXPECT_GE(per_map["maps/test_forest.json"], 1);
     EXPECT_GE(per_map["maps/village.json"], 1);  // 시작 마을 (18a)
+    EXPECT_GE(per_map["maps/cave.json"], 1);     // 수정 동굴 보스 방 앞 (19a)
 }

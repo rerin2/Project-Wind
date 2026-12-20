@@ -185,7 +185,7 @@ TEST(HeroProgress, RestoreReplacesStateOrNothing) {
     auto progress = make_progress(100);
     Stats stats;
     stats[StatId::Strength] = 25;
-    const wind::game::RuneTrace trace{"maps/test_cave.json", {40.0f, 50.0f}, 30};
+    const wind::game::RuneTrace trace{"maps/cave.json", {40.0f, 50.0f}, 30};
     const wind::game::CushionRef cushion{"maps/test_meadow.json", "meadow_cushion"};
     // 부활 쿠션이 찾은 목록에 없으면 거절
     EXPECT_FALSE(progress.restore(stats, 500, trace, cushion, {"other"}));

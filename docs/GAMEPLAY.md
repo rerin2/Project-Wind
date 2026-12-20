@@ -447,6 +447,16 @@ Data: `content/monsters/bat.json`, `mushroom.json`, `frog.json` and their attack
 | 가시 버섯 `mushroom` (forest ×2) | 70 | 30 × 1.2 | 4 | 22 | 20 | Barely moves (wander 16 px). Within 34 px: 0.9 s warning, then spikes in a 52×52 box around it (hits from any side), long 1.0 s recovery to punish |
 | 침 뱉는 개구리 `frog` (forest ×2, meadow ×2) | 26 | 20 | 0 | 45 | 14 | Keeps distance: closer than 70 px it hops back; within 130 px a 0.7 s warning (puffed cheeks, red line 200 px long) then one spit (170 px/s, 200 px). Rolling through the spit avoids it |
 
+## Crystal cave (phase 19a)
+
+The cave `maps/cave.json` (수정 동굴) opens at the right end of the forest path, so the way runs village → meadow → forest → cave. Inside: entrance hall → big hall (bats, beetles, a pond) → crystal gallery → rest hall with the cushion 동굴 쉼터 → boss door → boss room (empty until 19b). A dead-end grotto with a pond hangs below the big hall. Lit by torches and crystals; time of day and weather do not reach it.
+
+Data: `content/monsters/crystal_beetle.json`, `attacks/beetle_charge.json`, `fx/crystal_burst.json`, item `crystal_shard`. Tested in `monster_loader_tests.cpp`, `map_loader_tests.cpp`, `field_assets_tests.cpp`. No new AI code: it uses the 11b lunge rules with a long lunge.
+
+| Monster | HP | Attack | Def | Speed | Runes | Behaviour |
+|---|---|---|---|---|---|---|
+| 수정 갑옷벌레 `crystal_beetle` (cave ×6) | 50 | 28 × 1.1 | 6 | 30 | 28 | Slow and armoured: the starting longsword does 14 − 6 = 8 a hit (about 6 hits), so heavy weapons and spells pay off. Within 90 px: 0.6 s warning (body lowers, back crystals glow white, eyes turn red), then a 96 px charge in 0.35 s and a long 0.9 s recovery to punish. Drops 수정 조각 (50 %, sells for 9 runes) or a healing potion (10 %) |
+
 ## Bodies pushing apart (phase 11c, spec 7.3)
 
 Code: `client/src/game/physics/body_separation.*`, `FieldCombat::separate`. Tested in `body_separation_tests.cpp`, `field_combat_tests.cpp`.

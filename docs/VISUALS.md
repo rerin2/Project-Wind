@@ -118,13 +118,14 @@ Lesson from tuning: fading the colour over the whole lifetime made petals half-t
 
 ## Lighting
 
-How it works: [ENGINE.md](ENGINE.md#lighting-spec-63-phase-5). Values used in the test cave (`content/maps/test_cave.json`):
+How it works: [ENGINE.md](ENGINE.md#lighting-spec-63-phase-5). Values used in the crystal cave (`content/maps/cave.json`, 19a; torch, pool and hero light are the phase 5 test cave values):
 
 | Light | Colour | Radius | Intensity | Animation |
 |---|---|---|---|---|
 | Ambient (cave darkness) | `#1c1a30` (palette `night`-ish) | — | — | — |
 | Torch | `#ffb060` (warm `gold`) | 110 px | 1.0 | flicker 0.35 + `torch_embers` sparks |
 | Pool magic light | `#5878ff` (blue) | 140 px | 0.9 | pulse 0.4 Hz, depth 0.5 |
+| Crystal (19a) | `#5fa3d0` (palette `sky`) | 96 px | 0.8 | pulse 0.3 Hz, depth 0.4 |
 | Hero light | `#ffe2b8` (warm white) | 80 px | 0.55 | follows the hero, 14 px above the feet |
 
 | Effect | File | Look |
@@ -133,7 +134,17 @@ How it works: [ENGINE.md](ENGINE.md#lighting-spec-63-phase-5). Values used in th
 
 Tile 11 `torch`: wooden pole, iron cup, three-tone flame (`ember`, `gold`, `sun`). Blocks movement.
 
-Tile 12 `cave_entrance`: dark arch in a stone wall, walkable; used as the exit tile on both sides (meadow left wall at (0, 12), cave left wall at (0, 10)).
+Tile 12 `cave_entrance`: dark arch in a stone wall, walkable; used as the exit tile on both sides (forest right edge at (35, 19) between two stone walls, cave left wall at (0, 14)).
+
+Cave tiles (19a, spec 6.1 "cave = cool blue"), drawn by `generate_test_content.ps1`:
+
+| Tile | Look |
+|---|---|
+| 22 `cave_floor` | blue-grey stone `#3e425c` with darker specks, a few light pebbles and two hairline cracks; walkable, `step_dirt` |
+| 23 `cave_wall` | lumpy rock chunks (`#3a345c` body, lighter top faces up to `#686294`) over dark gaps; not bricks, so it reads as natural rock |
+| 24 `crystal` | low object: three hexagonal crystals (`sky` body, `ice` left face, `snow` core) on a dark base; blocks movement; each one gets a pulsing `sky` light in the map |
+
+수정 갑옷벌레 `crystal_beetle` (`generate_cave_content.ps1`, 32 × 32 frames, feet at (16, 28)): front view of a dark violet dome shell with three blue crystals on its back, gold eyes. Windup frame: body 2 px lower, legs spread, crystal cores glow white, eyes red, jaws open. It vanishes in `fx/crystal_burst.json` (18 ice-blue pixels, additive, falling).
 
 Map travel fade: black, 0.35 s out (`in_quad`) and 0.35 s in (`out_quad`).
 
@@ -196,7 +207,7 @@ Code: `client/src/engine/fx/screen_fade.cpp`, `iris_mask.cpp`, drawn in `client/
 | Style | Used by | Look |
 |---|---|---|
 | fade (default) | meadow ↔ forest | full-screen black, alpha follows `in_quad` closing / `out_quad` opening, 0.35 s each |
-| iris | meadow ↔ cave | opaque black outside a circle centred on the hero's body; radius from the farthest screen corner to 0 with the same easing and timing; opens on the hero in the new map |
+| iris | forest ↔ cave | opaque black outside a circle centred on the hero's body; radius from the farthest screen corner to 0 with the same easing and timing; opens on the hero in the new map |
 
 The iris edge is built per pixel row and rounded to whole pixels, so it stays crisp at any integer window scale. Walking into a cave mouth reads as "going in"; open-air paths use the softer fade. A failed exit shows a red one-line notice on a dark band near the bottom for 4 s ("갈 수 없는 곳이에요: …", Galmuri11 since phase 8).
 

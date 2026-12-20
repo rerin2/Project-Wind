@@ -31,6 +31,9 @@
     { "id": 19, "name": "forest_floor", "walkable": true, "footstep": "step_leaves" },
     { "id": 20, "name": "mushrooms", "walkable": true, "footstep": "step_leaves" },
     { "id": 21, "name": "tree_canopy_dark", "walkable": true,
-      "sway": { "pixels": 1, "period_seconds": 4.2 } }
+      "sway": { "pixels": 1, "period_seconds": 4.2 } },
+    { "id": 22, "name": "cave_floor", "walkable": true, "footstep": "step_dirt" },
+    { "id": 23, "name": "cave_wall", "walkable": false },
+    { "id": 24, "name": "crystal", "walkable": false }
   ]
 }

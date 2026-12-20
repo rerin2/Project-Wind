@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 19a — crystal cave
+- New map `maps/cave.json` (수정 동굴, 44×30) at the right end of the forest path (iris): five halls, a dead-end grotto, cushion `cave_cushion` before an empty boss room, 21 lights, 12 monsters. Village → meadow → forest → cave is one road.
+- The phase 5 test cave and its meadow entrance are removed; `save_aliases.json` maps `maps/test_cave.json` to `maps/cave.json`.
+- New monster 수정 갑옷벌레 `crystal_beetle` (armoured, long charge; data only) with `attacks/beetle_charge.json`, `fx/crystal_burst.json` and a new material `crystal_shard` (icon 9).
+- Cave tiles 22 `cave_floor`, 23 `cave_wall`, 24 `crystal`. New generator `tools/test_content/generate_cave_content.ps1` draws the beetle and the cave and refuses a layout where the exit cannot reach every monster, the cushion and the boss room.
+- 1088 CTest tests; `wind_content_validator` reports 0 problems.
+
 ### Phase 18d — quest list and villager marks
 - New 퀘스트 tab in the pause menu: accepted quests (ready to claim, then active, then finished) with goals and reward.
 - Villagers show "!" when they have a quest to give and "?" when they owe a reward, read from their dialogue, so new

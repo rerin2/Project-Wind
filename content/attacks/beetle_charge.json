@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "beetle_charge",
+  "windup": 0.6,
+  "active": 0.35,
+  "recovery": 0.9,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [8, -10], "size": [22, 16] },
+  "power": 1.1,
+  "knockback": 180,
+  "hitstop": 0.07,
+  "shake": 0.3,
+  "lunge": 96
+}

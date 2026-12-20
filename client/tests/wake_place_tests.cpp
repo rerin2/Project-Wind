@@ -35,7 +35,7 @@ using wind::game::wake_place;
 using wind::save::SaveKind;
 
 constexpr const char* kMeadow = "maps/test_meadow.json";
-constexpr const char* kCave = "maps/test_cave.json";
+constexpr const char* kCave = "maps/cave.json";
 constexpr std::int32_t kTile = 32;  // test_meadow의 칸 크기
 
 HeroProgress fresh_progress() { return *HeroProgress::load(WIND_TEST_CONTENT_DIR); }

@@ -5,7 +5,7 @@
 #
 # 사용법 (저장소 맨 위 폴더에서):  powershell -NoProfile -File tools\test_content\generate_test_content.ps1
 # 만들어지는 파일:
-#   content/tilesets/test_tiles.bmp   타일 스티커 판: 32x32 칸, 가로 8개 x 세로 3줄 (1번 = 왼쪽 위)
+#   content/tilesets/test_tiles.bmp   타일 스티커 판: 32x32 칸, 가로 8개 x 세로 3줄 (1번 = 왼쪽 위, 22~24는 동굴 타일 19a)
 #   content/ui/ui_frames.bmp          UI 창·버튼 9조각 테두리 (72x24)
 #   content/props/training_dummy.bmp  훈련용 허수아비 (96x48: 서 있음 / 쓰러짐, 칸 48x48)
 #   content/monsters/slime_green.bmp  초록 슬라임 (48x24: 보통 / 공격 예고, 칸 24x24)
@@ -17,9 +17,9 @@
 #   content/monsters/frog.bmp         침 뱉는 개구리 (48x24: 보통 / 공격 예고 볼 부풀림, 13c)
 #   content/items/item_icons.bmp      아이템 아이콘 (160x16, 칸 16x16, 도감 icon 번호 순서, 14b)
 #   content/ui/spell_icons.bmp        마술 아이콘 (128x16, 칸 16x16, 마술 icon 번호 순서, 15b)
-#   content/maps/test_meadow.json     가로 40칸 x 세로 30칸 시험 맵 (왼쪽 끝 동굴 입구, 오른쪽 끝 숲길)
-#   content/maps/test_cave.json       가로 30칸 x 세로 20칸 조명 시험 동굴
-#   content/maps/test_forest.json     가로 36칸 x 세로 24칸 시험 숲 (키 큰 풀·나뭇잎이 바람에 흔들려요)
+#   content/maps/test_meadow.json     가로 40칸 x 세로 30칸 시험 맵 (오른쪽 끝 숲길, 위쪽 마을길)
+#   content/maps/test_forest.json     가로 36칸 x 세로 24칸 시험 숲 (키 큰 풀·나뭇잎이 바람에 흔들려요, 오른쪽 끝 동굴 입구)
+# 동굴 맵과 수정 갑옷벌레는 generate_cave_content.ps1이 만들어요 (19a).
 # 타일 성질(test_tiles.json)과 애니메이션 설명(test_hero.json)은 사람이 직접 고치는 파일이라 만들지 않아요.
 # 분홍색(마젠타, 255,0,255)은 "투명"이라는 약속이에요.
 # 가장자리를 부드럽게 섞는 기능(안티앨리어싱)을 끄고 그려요. 섞이면 분홍 테두리가 남거든요.
@@ -231,6 +231,51 @@ $o = TileOrigin 21
 $g.FillEllipse((Brush 24 72 40), $o[0], $o[1], 32, 32)
 $g.FillEllipse((Brush 36 96 48), $o[0] + 3, $o[1] + 2, 24, 22)
 $g.FillEllipse((Brush 56 124 60), $o[0] + 8, $o[1] + 5, 10, 9)
+
+# ---- 동굴 타일 (22~24, 19a) ----
+# 명세 6.1: 동굴은 "차가운 청색". 팔레트의 dusk·violet·sky·ice 쪽 색으로 그려요.
+# 22 동굴 바닥 (지나갈 수 있음): 푸르스름한 돌바닥에 어두운 점과 밝은 자갈
+Fill-Ground 22 (Brush 62 66 92) (Brush 48 52 74) 24
+$o = TileOrigin 22
+foreach ($i in 1..4) {
+    $g.FillRectangle((Brush 96 102 134), $o[0] + $rng.Next(1, 29), $o[1] + $rng.Next(1, 29), 2, 1)  # 밝은 자갈
+}
+$g.FillRectangle((Brush 44 46 66), $o[0] + 5, $o[1] + 20, 7, 1)    # 가는 금 두 줄
+$g.FillRectangle((Brush 44 46 66), $o[0] + 19, $o[1] + 7, 1, 6)
+# 23 동굴 벽 (못 지나감): 벽돌이 아닌 울퉁불퉁한 바위 덩어리. 덩어리 위쪽은 밝게(빛 받는 면).
+$o = TileOrigin 23
+$g.FillRectangle((Brush 36 32 58), $o[0], $o[1], $tile, $tile)                       # 틈 (가장 어두운 바탕)
+foreach ($chunk in @(@(0, 0, 15, 13), @(14, 1, 18, 12), @(1, 13, 12, 12), @(12, 12, 13, 13),
+                     @(24, 14, 8, 11), @(0, 24, 18, 8), @(17, 24, 15, 8))) {
+    $cx = $o[0] + $chunk[0]; $cy = $o[1] + $chunk[1]
+    $g.FillEllipse((Brush 58 52 92), $cx, $cy, $chunk[2], $chunk[3])                 # 바위 몸
+    $g.FillEllipse((Brush 78 72 118), $cx + 2, $cy + 1, $chunk[2] - 5, [int]($chunk[3] / 2))  # 위쪽 밝은 면
+    $g.FillRectangle((Brush 104 98 148), $cx + 3, $cy + 2, 3, 1)                      # 가장 밝은 모서리
+}
+# 24 빛나는 수정 (낮은 물건, 못 지나감): 투명 바탕에 푸른 수정 세 개. 빛은 맵의 "lights"가 비춰요.
+$o = TileOrigin 24
+$crInk = Brush 30 38 78; $crBody = Brush 95 163 208; $crLight = Brush 168 220 239; $crCore = Brush 242 246 247
+# 점 목록 (x1, y1, x2, y2, ...)을 이어 다각형을 칠해요. (아래쪽 Poly 함수는 이 줄보다 늦게 만들어져서 따로 둬요)
+function Tile-Poly($brush, [int[]]$xy) {
+    $points = New-Object 'System.Drawing.Point[]' ($xy.Count / 2)
+    for ($i = 0; $i -lt $points.Count; $i++) { $points[$i] = New-Object System.Drawing.Point($xy[2 * $i], $xy[2 * $i + 1]) }
+    $g.FillPolygon($brush, $points)
+}
+# 수정 하나: 아래가 넓고 위가 뾰족한 육각 기둥 (x: 가운데, top: 꼭대기 높이, w: 반 너비)
+function Draw-Crystal([int]$x, [int]$top, [int]$w) {
+    $bx = $o[0] + $x; $by = $o[1]
+    Tile-Poly $crInk @(($bx - $w - 1), ($by + 30), ($bx - $w - 1), ($by + $top + $w + 1), $bx, ($by + $top - 1),
+                  ($bx + $w + 1), ($by + $top + $w + 1), ($bx + $w + 1), ($by + 30))     # 테두리
+    Tile-Poly $crBody @(($bx - $w), ($by + 29), ($bx - $w), ($by + $top + $w + 1), $bx, ($by + $top),
+                   ($bx + $w), ($by + $top + $w + 1), ($bx + $w), ($by + 29))           # 몸
+    Tile-Poly $crLight @(($bx - $w + 1), ($by + 28), ($bx - $w + 1), ($by + $top + $w + 1), $bx, ($by + $top + 2),
+                    $bx, ($by + 28))                                                     # 왼쪽 밝은 면
+    $g.FillRectangle($crCore, $bx - 1, $by + $top + $w + 2, 1, 4)                        # 반짝이는 심
+}
+Draw-Crystal 16 3 5      # 가운데 큰 수정
+Draw-Crystal 7 13 3      # 왼쪽 작은 수정
+Draw-Crystal 25 11 3     # 오른쪽 작은 수정
+$g.FillRectangle($crInk, $o[0] + 3, $o[1] + 29, 26, 2)                                   # 바닥 돌받침
 
 Save-Bmp $bmp (Join-Path $content 'tilesets\test_tiles.bmp')
 $g.Dispose(); $bmp.Dispose()
@@ -775,7 +820,7 @@ $g.Dispose(); $bmp.Dispose()
 
 # ------------------------------------------------------- 아이템 아이콘 (14b) ----
 # 아이템 아이콘 그림 판 (160x16, 칸 16x16). 칸 번호는 items/catalog.json의 "icon"과 같아요.
-#   0 회복 물약(빨강)  1 별빛 물약(파랑)  2 슬라임 젤리  3 박쥐 날개  4 버섯 가시  5 개구리 침샘  6 롱소드  7 단검  8 대검  9 (빈칸)
+#   0 회복 물약(빨강)  1 별빛 물약(파랑)  2 슬라임 젤리  3 박쥐 날개  4 버섯 가시  5 개구리 침샘  6 롱소드  7 단검  8 대검  9 수정 조각(19a)
 # 바닥에 떨어진 아이템·알림 줄·인벤토리 화면(14c)이 함께 써요. 테두리는 진한 잉크색으로 둘러서 풀밭 위에서도 잘 보여요.
 $canvas = New-Canvas 160 16
 $bmp = $canvas[0]; $g = $canvas[1]
@@ -838,6 +883,11 @@ $g.FillRectangle($icInk, 128 + 1, 8, 7, 3); $g.FillRectangle($icInk, 128 + 3, 7,
 $g.FillRectangle((Brush 140 70 60), 128 + 2, 9, 5, 1)           # 붉은 쇠 가드
 $g.FillRectangle($icInk, 128 + 0, 12, 4, 4)
 $g.FillRectangle((Brush 96 64 44), 128 + 1, 13, 2, 2)           # 손잡이
+# 9 수정 조각 (19a): 수정 갑옷벌레 등에서 떨어진 푸른 수정 한 조각 (비스듬히 선 육각 조각)
+Poly $icInk @((144 + 7), 0, (144 + 12), 4, (144 + 11), 14, (144 + 5), 15, (144 + 3), 6)
+Poly (Brush 95 163 208) @((144 + 7), 1, (144 + 11), 5, (144 + 10), 13, (144 + 6), 14, (144 + 4), 6)
+Poly (Brush 168 220 239) @((144 + 7), 1, (144 + 7), 13, (144 + 6), 14, (144 + 4), 6)   # 왼쪽 밝은 면
+$g.FillRectangle($icShine, 144 + 6, 4, 1, 3)                    # 반짝임
 Save-Bmp $bmp (Join-Path $content 'items\item_icons.bmp')
 $g.Dispose(); $bmp.Dispose()
 
@@ -915,9 +965,8 @@ for ($y = 18; $y -le 24; $y++) { for ($x = 26; $x -le 33; $x++) { $ground[(Idx $
 # 맵 가장자리를 돌담으로 둘러서 캐릭터가 맵 밖으로 못 나가게 해요.
 for ($x = 0; $x -lt $W; $x++) { $ground[(Idx $x 0)] = 5; $ground[(Idx $x ($H - 1))] = 5 }
 for ($y = 0; $y -lt $H; $y++) { $ground[(Idx 0 $y)] = 5; $ground[(Idx ($W - 1) $y)] = 5 }
-# 흙길 왼쪽 끝 벽에 동굴 입구를 뚫어요. 입구 칸(0, 12)을 밟으면 시험 동굴로 가요.
+# 흙길 왼쪽 끝은 벽이에요. (19a 전에는 시험 동굴 입구가 있었어요. 지금 동굴은 숲 오른쪽 끝에 있어요)
 $ground[(Idx 1 12)] = 3
-$ground[(Idx 0 12)] = 12
 # 흙길 오른쪽 끝 벽을 터서 숲으로 가는 길을 내요. 끝 칸(39, 12)을 밟으면 시험 숲으로 가요.
 $ground[(Idx 38 12)] = 3
 $ground[(Idx 39 12)] = 3
@@ -975,12 +1024,10 @@ $json = @"
   "height": $H,
   "spawn_points": [
     { "id": "default", "x": 6, "y": 12 },
-    { "id": "from_cave", "x": 2, "y": 12 },
     { "id": "from_forest", "x": 37, "y": 12 },
     { "id": "from_village", "x": 20, "y": 2 }
   ],
   "exits": [
-    { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_cave.json", "to_spawn": "entrance", "transition": "iris" },
     { "area": { "x": 39, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_forest.json", "to_spawn": "from_meadow", "transition": "fade" },
     { "area": { "x": 20, "y": 0, "w": 1, "h": 1 }, "to_map": "maps/village.json", "to_spawn": "from_meadow", "transition": "fade" }
   ],
@@ -1009,82 +1056,6 @@ $layers
 $mapPath = Join-Path $content 'maps\test_meadow.json'
 Save-Map $mapPath $json
 
-# --------------------------------------------------------------- 시험 동굴 ----
-# 조명을 시험하는 어두운 동굴 맵 (가로 30칸 x 세로 20칸). 바닥은 흙, 벽은 돌담.
-# 횃불 타일을 놓고, 같은 자리에 "lights"로 빛을 둬요. 연못 옆에는 푸른 마법 빛이 숨 쉬듯 깜빡여요.
-$W = 30; $H = 20
-$ground = New-Object 'int[]' ($W * $H)
-$objects = New-Object 'int[]' ($W * $H)
-$rng = New-Object System.Random 99
-
-for ($y = 0; $y -lt $H; $y++) {
-    for ($x = 0; $x -lt $W; $x++) {
-        $ground[(Idx $x $y)] = if ($rng.NextDouble() -lt 0.12) { 10 } else { 3 }
-    }
-}
-# 가장자리 벽과 안쪽 벽 덩어리 (굴 모양을 만들어요)
-for ($x = 0; $x -lt $W; $x++) { $ground[(Idx $x 0)] = 5; $ground[(Idx $x ($H - 1))] = 5 }
-for ($y = 0; $y -lt $H; $y++) { $ground[(Idx 0 $y)] = 5; $ground[(Idx ($W - 1) $y)] = 5 }
-foreach ($block in @(@(8, 1, 3, 6), @(8, 12, 3, 7), @(17, 5, 2, 9), @(23, 1, 6, 4))) {
-    for ($y = $block[1]; $y -lt $block[1] + $block[3]; $y++) {
-        for ($x = $block[0]; $x -lt $block[0] + $block[2]; $x++) { $ground[(Idx $x $y)] = 5 }
-    }
-}
-# 왼쪽 벽의 출구 (0, 10): 밟으면 초원의 동굴 입구 앞으로 돌아가요.
-$ground[(Idx 0 10)] = 12
-$ground[(Idx 1 10)] = 3
-# 지하 연못
-for ($y = 13; $y -le 16; $y++) { for ($x = 22; $x -le 26; $x++) { $ground[(Idx $x $y)] = 4 } }
-# 바위
-foreach ($r in @(@(4,4), @(13,15), @(20,2), @(26,9), @(5,16))) { $objects[(Idx $r[0] $r[1])] = 8 }
-# 횃불 자리 (빛도 같은 자리에 둬요)
-$torches = @(@(3,2), @(6,9), @(12,3), @(14,11), @(21,7), @(27,11), @(19,17), @(3,17))
-foreach ($t in $torches) { $objects[(Idx $t[0] $t[1])] = 11 }
-
-# 빛 목록: 횃불 불꽃은 칸의 위쪽(y + 0.2)에 있어요.
-$lightLines = foreach ($t in $torches) {
-    '      { "x": ' + $t[0] + '.5, "y": ' + $t[1] + '.2, "radius": 110, "color": "#ffb060", "intensity": 1, "flicker": 0.35, "fx": "fx/torch_embers.json" }'
-}
-$lightLines += '      { "x": 24.5, "y": 14.5, "radius": 140, "color": "#5878ff", "intensity": 0.9, "pulse": { "frequency": 0.4, "depth": 0.5 } }'
-
-$layers = @(
-    (Format-Layer 'ground' 'ground' $ground),
-    (Format-Layer 'objects' 'low_objects' $objects)
-) -join ",`n"
-
-$json = @"
-{
-  "schema_version": 1,
-  "map_id": "test_cave",
-  "display_name": "시험 동굴",
-  "tileset": "tilesets/test_tiles.json",
-  "tile_size": 32,
-  "width": $W,
-  "height": $H,
-  "spawn_points": [
-    { "id": "default", "x": 4, "y": 10 },
-    { "id": "entrance", "x": 2, "y": 10 }
-  ],
-  "exits": [
-    { "area": { "x": 0, "y": 10, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_cave", "transition": "iris" }
-  ],
-  "ambience": {
-    "music": "cave",
-    "ambient_light": "#1c1a30",
-    "player_light": { "radius": 80, "color": "#ffe2b8", "intensity": 0.55 },
-    "lights": [
-$($lightLines -join ",`n")
-    ]
-  },
-  "layers": [
-$layers
-  ]
-}
-"@
-
-$mapPath = Join-Path $content 'maps\test_cave.json'
-Save-Map $mapPath $json
-
 # ---------------------------------------------------------------- 시험 숲 ----
 # 바람 흔들림을 시험하는 숲 맵 (가로 36칸 x 세로 24칸). 초원 오른쪽 끝 길로 들어와요.
 # 숲 바닥에 키 큰 풀(흔들림)과 버섯, 짙은 나뭇잎 나무(흔들림)가 빽빽하고,
@@ -1105,7 +1076,7 @@ for ($y = 0; $y -lt $H; $y++) {
 # 흙길: 왼쪽 입구에서 오른쪽으로, 가운데쯤에서 아래로 굽어요.
 for ($x = 0; $x -le 26; $x++) { $ground[(Idx $x 12)] = 3 }
 for ($y = 12; $y -le 19; $y++) { $ground[(Idx 26 $y)] = 3 }
-for ($x = 26; $x -le 32; $x++) { $ground[(Idx $x 19)] = 3 }
+for ($x = 26; $x -le 34; $x++) { $ground[(Idx $x 19)] = 3 }   # 19a: 오른쪽 끝 동굴 입구까지
 # 시냇물: x = 17~18, 위에서 아래로. 흙길이 지나는 줄(12)은 징검다리(흙)로 남겨요.
 for ($y = 1; $y -lt $H - 1; $y++) {
     if ($y -ne 12) { $ground[(Idx 17 $y)] = 4; $ground[(Idx 18 $y)] = 4 }
@@ -1114,6 +1085,10 @@ for ($y = 1; $y -lt $H - 1; $y++) {
 for ($x = 0; $x -lt $W; $x++) { $objects[(Idx $x 0)] = 18; $objects[(Idx $x ($H - 1))] = 18 }
 for ($y = 0; $y -lt $H; $y++) { $objects[(Idx 0 $y)] = 18; $objects[(Idx ($W - 1) $y)] = 18 }
 $objects[(Idx 0 12)] = 0
+# 오른쪽 끝 동굴 입구 (19a): 덤불 대신 돌담 사이 아치. 입구 칸(35, 19)을 밟으면 동굴로 가요.
+foreach ($y in 18, 20) { $objects[(Idx 35 $y)] = 0; $ground[(Idx 35 $y)] = 5 }
+$objects[(Idx 35 19)] = 0
+$ground[(Idx 35 19)] = 12
 
 # 이 칸에 나무를 심어도 되나요? 길·물·가장자리·다른 나무와 붙지 않아야 해요.
 function Can-Plant([int]$x, [int]$y) {
@@ -1166,10 +1141,12 @@ $json = @"
   "height": $H,
   "spawn_points": [
     { "id": "default", "x": 3, "y": 12 },
-    { "id": "from_meadow", "x": 2, "y": 12 }
+    { "id": "from_meadow", "x": 2, "y": 12 },
+    { "id": "from_cave", "x": 33, "y": 19 }
   ],
   "exits": [
-    { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_forest", "transition": "fade" }
+    { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_meadow.json", "to_spawn": "from_forest", "transition": "fade" },
+    { "area": { "x": 35, "y": 19, "w": 1, "h": 1 }, "to_map": "maps/cave.json", "to_spawn": "from_forest", "transition": "iris" }
   ],
   "ambience": {
     "music": "forest",

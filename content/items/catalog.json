@@ -64,6 +64,16 @@
       "price": 7
     },
     {
+      "id": "crystal_shard",
+      "name": "수정 조각",
+      "description": "수정 갑옷벌레의 등에서 떨어진 푸른 조각. 어둠 속에서 희미하게 빛난다.",
+      "kind": "material",
+      "max_stack": 99,
+      "icon": 9,
+      "rarity": "uncommon",
+      "price": 12
+    },
+    {
       "id": "longsword",
       "name": "롱소드",
       "description": "균형 잡힌 곧은 검. 세 번 이어 벤다.",

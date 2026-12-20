@@ -115,9 +115,9 @@ Tile id `N` is the N-th cell of the image, row by row (id 1 = top-left). Id 0 me
 ```json
 { "schema_version": 1, "map_id": "test_meadow", "display_name": "Test Meadow",
   "tileset": "tilesets/test_tiles.json", "tile_size": 32, "width": 40, "height": 30,
-  "spawn_points": [ { "id": "default", "x": 6, "y": 12 }, { "id": "from_cave", "x": 2, "y": 12 } ],
-  "exits": [ { "area": { "x": 0, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_cave.json", "to_spawn": "entrance",
-               "transition": "iris" } ],
+  "spawn_points": [ { "id": "default", "x": 6, "y": 12 }, { "id": "from_forest", "x": 37, "y": 12 } ],
+  "exits": [ { "area": { "x": 39, "y": 12, "w": 1, "h": 1 }, "to_map": "maps/test_forest.json", "to_spawn": "from_meadow",
+               "transition": "fade" } ],
   "ambience": {
     "ambient_fx": ["fx/petals.json"],
     "ambient_light": "#1c1a30",
@@ -282,7 +282,7 @@ Each direction is a row, each animation frame a column. `origin` is the feet poi
 - `rune_reward` 0–9,999,999 (required, 13a): runes the hero gets when the monster falls (once per monster, on the step its HP reaches 0).
 - `drops` (optional, 14b): up to 8 lines `{ "item": "slime_jelly", "chance": 0.5, "count": [1, 2] }`. `item` is a catalog id (checked against `items/catalog.json` when a field opens, and by the `MonsterDrops` test); `chance` above 0 and at most 1; `count` a whole number or `[min, max]` from 1 to 99 (default 1). Read by `wind/content/drop_table_reader`.
 - `keep_away` 0–2,000 px (optional, 13c): if the hero is closer, the monster steps away (`Monster::step_back`) instead of attacking; must be smaller than `attack_range`. A blocked retreat attacks anyway. Used by the frog.
-- An attack with `projectile` (13c) is a ranged monster attack: the windup warning runs the length of `projectile.range`, there is no contact hitbox, and when the attack starts the monster fires one shot (`Monster::take_shot` → `game::EnemyShots`). Shots fly like the star shard (`Projectile`), hit the hero's hurtbox unless she is invulnerable (dodge, hit, resting) and use the same damage path as lunges (`game::strike_hero`). Monster files: `slime_green`, `bat`, `mushroom`, `frog` (13c).
+- An attack with `projectile` (13c) is a ranged monster attack: the windup warning runs the length of `projectile.range`, there is no contact hitbox, and when the attack starts the monster fires one shot (`Monster::take_shot` → `game::EnemyShots`). Shots fly like the star shard (`Projectile`), hit the hero's hurtbox unless she is invulnerable (dodge, hit, resting) and use the same damage path as lunges (`game::strike_hero`). Monster files: `slime_green`, `bat`, `mushroom`, `frog` (13c), `crystal_beetle` (19a, cave only: a long `lunge` charge, no new code).
 - `notice_seconds` 0–2 (the "!" pause before chasing).
 - `wander.radius` 0–512 px and **`wander.radius + detect_range ≤ leash_range`** (a hero noticed from the edge of the wander area is still inside the leash); `wander.speed` 1–400 px/s; `wander.pause` `[min, max]` seconds, 0–30, min ≤ max.
 - `body` `[w, h]` 1–64 px: the feet box for wall collision. `hurtbox` and `sprite` as for the training dummy. Sprite frame 0 = normal, frame 1 = attack windup (crouch, used from 11b).
@@ -538,8 +538,8 @@ Effects read simulation state and events only; they never move the character.
 - Resting (13b) uses the same path too: `FieldState::take_rest_request` (0.6 s after sitting) → `TravelKind::Rest`, 0.5 s fade, the **same** map is read again with the cushion id as spawn (`load_field_assets` looks up spawn points first, then cushions, then falls back to the first spawn for `default`), so monsters are back and the hero starts sitting on the cushion (`FieldAssets::start_cushion` → `FieldRest::sit_on`). Then `HeroProgress::rest_at` sets the respawn cushion; on a first discovery the cushion blooms and the banner shows "캣닢 쿠션을 찾았다 — 이름". The autosave step only logs until phase 16.
 - The travel plumbing (field, `MapTravel`, `RespawnTrigger`, current map, enter callback) lives in `client::FieldSession` (`app/field_session`), split out of `ClientApp` in 13b.
 - After a rest trip (13c) `FieldSession::take_menu_request` asks the app to open the cushion menu once the fade is over (`CushionMenuPanel`: keys → `game::CushionMenu` → field). While it is open the app still advances the fixed-step clock but runs no steps, so the simulation and game clock pause while frame updates (wind, particles) go on.
-- Maps: meadow ↔ cave (iris, left end of the meadow path) and meadow ↔ forest (fade, right end of the meadow path).
-- Test-only `--auto-move <dir>` holds a direction for the whole run; with `--auto-move left` the hero walks from the meadow start into the cave, with `--auto-move right` into the forest.
+- Maps: village ↔ meadow (fade, top of the meadow's north path, 18a), meadow ↔ forest (fade, right end of the meadow path) and forest ↔ cave (iris, right end of the forest path at (35, 19), 19a). The phase 5 test cave at the meadow's left end was removed in 19a (`maps/test_cave.json` → `maps/cave.json` in `save_aliases.json`).
+- Test-only `--auto-move <dir>` holds a direction for the whole run; with `--auto-move right` the hero walks from the meadow start into the forest (the meadow's left end is a wall since 19a).
 
 ## Time of day (spec 6.4, phase 6)
 
@@ -592,7 +592,7 @@ F3 toggles: FPS and average frame time (0.5 s window), dropped-time frames, map 
 - The F3 panel still uses SDL's built-in 8×8 ASCII debug font; game UI text uses Galmuri11 through `TextRenderer`.
 - UI strings (UI test panel, travel notice) are still written in code; spec 6.9 wants them in a data file, which comes with the first real menus (phase 15).
 - Text is laid out by our code and drawn line by line; no right-to-left or complex shaping (HarfBuzz is off), which Korean Hangul and Latin do not need.
-- Audio is WAV only; no positional (left/right) sound yet (a far hit sounds like a near one); voices playing when the effects volume changes keep their old loudness. Monster attacks have no swing sound and use the shared `hero_hurt` on hit; the cave floor reuses `step_dirt` because the cave is drawn with the dirt-path tile.
+- Audio is WAV only; no positional (left/right) sound yet (a far hit sounds like a near one); voices playing when the effects volume changes keep their old loudness. Monster attacks have no swing sound and use the shared `hero_hurt` on hit; the cave floor tile (22, 19a) reuses `step_dirt`.
 - UI and world share the logical resolution; a separate UI scale comes with real UI work.
 - Fixed hint texts ("[E] 쉬기", "R 정렬 · I 닫기" …) do not follow rebound keys yet.
 - Sprites have 4 directions; 8-way movement picks the nearest of the four (`facing_from_vector`). There is no dedicated dodge animation yet (the walk clip plays at 2× speed).

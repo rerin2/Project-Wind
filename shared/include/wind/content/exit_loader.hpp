@@ -3,7 +3,7 @@
 // 이 파일은 무엇을 하나요?
 // 맵 파일의 "exits"(다른 맵으로 가는 출구) 목록을 읽고 숙제 검사를 하는 도우미예요. (명세 7.4)
 //   "exits": [ { "area": { "x": 0, "y": 12, "w": 1, "h": 1 },
-//                "to_map": "maps/test_cave.json", "to_spawn": "entrance" } ]
+//                "to_map": "maps/cave.json", "to_spawn": "from_forest" } ]
 // 영역은 맵 안이어야 하고, 갈 맵 위치는 콘텐츠 폴더 안이어야 해요.
 // 갈 맵과 등장 자리가 진짜 있는지는 실제로 옮겨 갈 때 확인해요.
 

@@ -191,13 +191,25 @@ TEST(MonsterLoader, ShippedSlimeIsValid) {
 // 13c: 저장소의 새 몬스터 세 종류가 열리고, keep_away는 공격 거리보다 짧아야 해요
 TEST(MonsterLoader, RepositoryMonstersLoad) {
     for (const char* path : {"monsters/slime_green.json", "monsters/bat.json", "monsters/mushroom.json",
-                             "monsters/frog.json"}) {
+                             "monsters/frog.json", "monsters/crystal_beetle.json"}) {
         const auto result = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, path);
         ASSERT_TRUE(result.ok()) << path << ": " << wind::content::to_string(result.errors.front());
     }
     const auto frog = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/frog.json");
     EXPECT_FLOAT_EQ(frog.value->keep_away, 70.0f);
     EXPECT_TRUE(frog.value->attacks.front().projectile.has_value());  // 침
+}
+
+// 19a 수정 갑옷벌레: 단단하고(방어 6) 멀리서 길게 돌진해요. 돌진(lunge)이 공격 거리보다 길어서
+// 예고를 본 뒤 옆으로 비키거나 구르지 않으면 닿아요. 침이 아니라 몸으로 부딪혀요.
+TEST(MonsterLoader, CrystalBeetleChargesFromFarAndIsArmored) {
+    const auto beetle = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/crystal_beetle.json");
+    ASSERT_TRUE(beetle.ok()) << wind::content::to_string(beetle.errors.front());
+    const auto& data = *beetle.value;
+    EXPECT_GT(data.defense, 0.0f);
+    const auto& charge = data.attacks.front();
+    EXPECT_FALSE(charge.projectile.has_value());
+    EXPECT_GE(charge.lunge, data.attack_range);  // 공격 거리 끝에서 시작해도 주인공 자리까지 닿아요
 }
 
 TEST(MonsterLoader, KeepAwayMustBeShorterThanAttackRange) {

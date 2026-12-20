@@ -1460,7 +1460,7 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 
 완료 기준 점검 (단계 14): "몬스터가 아이템을 떨어뜨리고, 가까이 가면 빨려 들어옴"은 `FieldLoot.SlainMonsterDropsAndHeroPicksUpExactlyOnce`와 14b 실행 로그(Dropped → Picked up), "같은 드롭은 한 번만 주워짐"은 같은 테스트와 `MapLoot.DropGivesNewIdsAndRemoveWorksOnce`, "가득 차면 바닥에 남고 알림이 뜸"은 `FieldLoot.FullBagLeavesItemAndWarnsOnceUntilHeroWalksAway`와 14b 화면, "쓰러진 자리에 금빛 룬 흔적이 생기고 걸어가면 잃은 룬을 전부 되찾음(한 번만)"은 `FieldRunes.*`·`HeroProgress.RecoveringGivesAllBackOnlyOnce`와 14e 화면, "되찾기 전에 다시 쓰러지면 이전 흔적은 사라지고 새 자리에 새 흔적"은 `HeroProgress.FallingAgainBeforeRecoveringLosesTheOldTrace`로 확인했다. 인벤토리 규칙(10.2)은 `Inventory.*`, 물약은 `FieldItems.*`·`PlayerMotion.Drinking*`.
 
-## 단계 15 — 무기·마술·메뉴
+## 단계 15 — 무기·마술·메뉴 ✅ 완료 (15a~15f, 2026-11-24)
 작업:
 - 장비 슬롯과 장착 규칙(10.3), 장비 능력치 반영(한 계산 함수)
 - 무기 3종(8.4): 단검, 롱소드, 대검. 무게와 무거움 상태
@@ -1539,7 +1539,7 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 
 > 16a 메모 (2026-11-24): 모두 `shared/…/save/`(SDL·게임 객체 없음). `SaveData`는 숫자·글자 묶음(빈 칸은 빈 글자, 파일에는 `null`)이고 게임 상태 ⇄ `SaveData` 바꾸기는 16b에서 한다. `save_to_json`/`save_from_json`(칸 이름·상한은 `SAVE_FORMAT.md` 5절, 하나라도 틀리면 통째로 거절, 모르는 칸은 무시, 칸 읽기 도우미는 `save_fields`로 뺌), `migrate_save`(단계 i = 버전 i → i+1, 지금 버전 = 1 + 단계 수를 `static_assert`로 맞춤, 버전 1이라 진짜 단계는 없고 틀은 가짜 단계 두 개로 테스트), `write_file_atomically`(`.tmp`에 다 쓰고 닫아 확인한 뒤 이름 바꿔 덮어쓰기)·`copy_file_atomically`, `SaveSlots`(슬롯 1~3 본/자동, 이름은 번호로만 만듦, `.bak`은 **올바르게 읽히는 파일만**, **미래 버전 파일은 덮어쓰지 않음**, **다시 읽을 수 없는 내용은 쓰지 않음**, `restore_backup`은 손상본을 `.corrupt`로 치우고 백업을 복사, `set_aside`). `read_json_file`에 크기 상한 인자를 더했다(기본은 그대로 8MB, 저장은 4MB). `saved_at`은 유닉스 초 정수로 정했다(본/자동 중 새것 고르기를 숫자 비교로). 완료 기준 "저장 도중 강제 종료해도 이전 저장이 남음"은 `SaveSlots.CrashMidSaveKeepsThePreviousSave`·`FailedWriteKeepsThePreviousSave`·`AtomicFile.*`, "손상된 파일에서 크래시하지 않고 백업 복구를 제안함"은 `SaveSlots.CorruptFileOffersBackupAndRestoresIt`·`ManyKindsOfDamageAreCorruptNotCrashes`·`SaveReader.SurvivesWrongTypesEverywhere`로 확인(확인 창 화면은 16b). 알려진 한계: 전원이 꺼지는 경우를 위한 `FlushFileBuffers`는 하지 않는다(프로그램 종료에는 안전).
 
-## 단계 17 — 타이틀·설정·오디오
+## 단계 17 — 타이틀·설정·오디오 ✅ 완료 (17a~17d, 2026-12-17)
 작업:
 - 타이틀 화면(살아 있는 배경, 로고 트윈)
 - 새 게임 이름 입력, 슬롯 선택
@@ -1571,7 +1571,7 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 
 ---
 
-## 단계 18 — 마을·NPC·퀘스트·상점
+## 단계 18 — 마을·NPC·퀘스트·상점 ✅ 완료 (18a~18d, 2026-12-18)
 작업:
 - 마을 맵과 NPC 배치
 - 대화창(타자기 효과, 이름·초상화, 선택지)과 대화 데이터 검증
@@ -1613,6 +1613,17 @@ FPS, 프레임 시간, 시뮬레이션 시간, 놓친 박자, 그리기 호출 �
 - 처음부터 보스까지 끊김 없이 플레이할 수 있음
 - 콘텐츠 검증 도구가 오류 0개를 보고함
 - 24장 체크리스트를 모두 충족
+
+### 19단계 진행 (작은 작업 4개로 나눔, 2026-12-20 개발자와 정함)
+
+| 작업 | 내용 | 상태 |
+|---|---|---|
+| 19a | 수정 동굴(44×30, 동굴 타일 3종), 숲 → 동굴 연결, 시험 동굴 정리, 동굴 전용 몬스터 수정 갑옷벌레와 재료 수정 조각 | ✅ 완료 (2026-12-20) |
+| 19b | 보스 규칙(`shared`): 전용 공격 방식, 체력 단계, 처치 보상, 테스트 | |
+| 19c | 보스 연출: 등장 장면, 카메라 줌, 보스 체력바, 보스 음악 | |
+| 19d | 전체 콘텐츠 검사, 처음부터 보스까지 플레이 테스트와 막히는 곳 수정, 24장 체크리스트 | |
+
+> 19a 메모 (2026-12-20): 개발자와 정함: 초원 왼쪽의 시험 동굴을 없애고, **숲 오른쪽 끝 (35, 19)에 새 동굴 `maps/cave.json` "수정 동굴"**(iris 전환)을 둔다. 크기 **44×30**: 입구 굴 → 큰 굴(박쥐·벌레·연못) → 수정 회랑 → 쉼터(쿠션 `cave_cushion` "동굴 쉼터") → 보스 문(양옆 횃불) → 보스 방(12×14, 19a에서는 비어 있음). 큰 굴 아래로 막다른 연못 굴이 있다. 몬스터 12마리(박쥐 4, 버섯 2, 벌레 6). 동굴 전용 몬스터는 **수정 갑옷벌레** `crystal_beetle`(HP 50, 방어 6, 0.6초 예고 뒤 96px 돌진, 새 AI 코드 없이 데이터만), 드롭은 새 재료 `crystal_shard`(값 12룬). 새 타일 22 동굴 바닥·23 동굴 벽·24 빛나는 수정(차가운 청색, 6.1). 옛 저장은 `save_aliases.json`의 `maps/test_cave.json → maps/cave.json`으로 이어지고, 벽 속 자리는 `repair_save`가 옮긴다(4.1). 생성기 `tools/test_content/generate_cave_content.ps1`는 벌레 그림과 동굴 맵을 만들고, 입구에서 모든 몬스터·쿠션·보스 방까지 걸어갈 수 있는지 스스로 검사한다. 18b에서 남겨 둔 혜성 광선(상점에서 안 팖)을 보스 보상으로 할지는 19b에서 정한다.
 
 ## 단계 20 — 다듬기와 배포
 작업:

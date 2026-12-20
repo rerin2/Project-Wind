@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 19a — crystal cave.** The forest path now ends at a stone arch: step in and an iris closes on 수정 동굴, a dark blue cave lit by torches and softly pulsing crystals. Fight through bats and the new 수정 갑옷벌레 (armoured beetles that lower their heads, glow and charge — roll aside and hit their backs) to a cushion by the boss door. The boss room is still empty; the boss arrives in 19b. The old test cave left of the meadow is gone, and saves made there move to the new cave.
+
 **Phase 18d — quest list.** Open the pause menu (Esc or Tab) and turn to 퀘스트 to see what you promised, how far along you are and what you will get. In the village, a gold "!" floats over anyone with something to ask, and a green "?" over anyone with a reward waiting for you.
 
 **Phase 18c — quests.** The villagers now need help. 단우 asks you to greet the others and then to clear the meadow of slimes, 모카 wants bat wings, and 솔 wants to hear about the forest. Come back when it is done for runes and potions; progress is saved, and each reward is paid once.
@@ -48,7 +50,7 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 **Phase 5 — lighting.** A dark test cave with flickering torches, ember sparks, a pulsing blue light and a small light that follows the heroine. From phase 4: petals and fireflies drift over the meadow, and walking and dodging kick up dust; every effect is a JSON file in `content/fx/`. From phase 3: the game draws into a 640×360 frame target, with blend modes, tweens and F12 screenshots. From phase 2: the client shows a test map where the hero walks in 8 directions with acceleration, slides along walls, and dodge-rolls with afterimages and dust. The camera looks slightly ahead. Engine design: [docs/ENGINE.md](docs/ENGINE.md). Movement rules: [docs/GAMEPLAY.md](docs/GAMEPLAY.md). Effect values: [docs/VISUALS.md](docs/VISUALS.md).
 
-To reach the cave, walk left along the dirt path from the start into the dark arch in the wall; the arch inside the cave leads back. Walk right to the end of the path to reach the forest.
+To reach the cave (since 19a), go from the village down to the meadow, walk right to the end of the path into the forest, and follow the forest path right and down to the stone arch at its end; the arch inside the cave leads back.
 
 Controls: arrow keys / WASD move, **Shift** run, **J** / **Z** attack, **Space** (or K / X) dodge, **F3** debug overlay, **F4** collision overlay, **F5** time, **F6** weather, **F7** UI test panel, **F12** screenshot, **Esc** / **Tab** menu (quit from its 시스템 tab, or close the window), **1–4** quick items.
 

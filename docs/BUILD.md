@@ -102,11 +102,11 @@ Smoke-test flags (used for verification, not gameplay):
 - `wind_client --max-frames N` closes the window after N frames.
 - `wind_client --screenshot-at N` saves a screenshot after frame N (repeatable); `--screenshot-dir DIR` picks the folder.
 - `wind_client --fx-stress N` keeps about N extra particles on screen (0–4000) to check particle performance on the F3 panel.
-- `wind_client --light-stress N` adds N lights (0–64) around the start of a lit map, e.g. `--map maps/test_cave.json --light-stress 32`.
+- `wind_client --light-stress N` adds N lights (0–64) around the start of a lit map, e.g. `--map maps/cave.json --light-stress 32`.
 - `wind_client --press f6@60` taps a key at a frame (repeatable; keys f3 f4 f5 f6 f7 f12 space shift enter esc up down left right), e.g. to check F5/F6 without pressing keys.
 - `wind_client --hold shift@20-290` holds a key from frame 20 to 290 (repeatable, same key names), e.g. `--auto-move right --hold shift@20-290` runs until exhausted.
 - `wind_client --time H --weather ID` starts at hour H (0 to below 24) with weather ID from the map table, e.g. `--time 18.5 --weather rain`.
-- `wind_client --auto-move left` holds Left for the whole run; with `--map maps/test_meadow.json` (a new game starts in the village since 18a) the hero walks into the cave mouth and back (map travel check without pressing keys).
+- `wind_client --auto-move right` holds Right for the whole run; with `--map maps/test_meadow.json` (a new game starts in the village since 18a) the hero walks along the meadow path into the forest (map travel check without pressing keys). The cave is at the forest path's right end since 19a; there is no spawn option, so to start next to it copy `content/` to a scratch folder, move the forest's `default` spawn to (32, 19) and pass `--content-dir`.
 
 ## Troubleshooting
 

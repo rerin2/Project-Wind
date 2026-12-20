@@ -66,11 +66,11 @@ TEST(SlotSummary, EmptyFolderIsAllEmpty) {
 TEST(SlotSummary, ShowsTheNewerOfMainAndAuto) {
     TempSlots t("newer");
     t.write(2, SaveKind::Main, save_with("나비", 100, "maps/test_meadow.json"));
-    t.write(2, SaveKind::Auto, save_with("나비", 200, "maps/test_cave.json"));  // 지역 전환이 더 나중
+    t.write(2, SaveKind::Auto, save_with("나비", 200, "maps/cave.json"));  // 지역 전환이 더 나중
     const auto s = wind::game::summarize_slot(t.slots, 2);
     EXPECT_EQ(s.state, State::Ready);
     EXPECT_EQ(s.hero_name, "나비");
-    EXPECT_EQ(s.map, "maps/test_cave.json");
+    EXPECT_EQ(s.map, "maps/cave.json");
     EXPECT_EQ(s.saved_at, 200);
     EXPECT_EQ(s.level, wind::progression::level_of(save_with("나비", 0, "").stats));  // 능력치에서 계산한 레벨
     EXPECT_DOUBLE_EQ(s.play_time_seconds, 3725.0);

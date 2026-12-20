@@ -23,7 +23,7 @@ std::array<SlotSummary, 3> mixed_slots() {
 
 TEST(SlotPicker, ContinueStartsOnTheLatestSaveAndRefusesEmptySlots) {
     auto slots = mixed_slots();
-    slots[1] = {2, State::Ready, "호랑", 5, "maps/test_cave.json", 90.0, 300};  // 더 최근
+    slots[1] = {2, State::Ready, "호랑", 5, "maps/cave.json", 90.0, 300};  // 더 최근
     SlotPicker picker(SlotPicker::Purpose::Continue, slots);
     EXPECT_EQ(picker.cursor(), 1u);
     EXPECT_EQ(picker.handle(MenuInput::Confirm).slot, 2);
