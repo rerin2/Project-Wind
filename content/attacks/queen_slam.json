@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "queen_slam",
+  "windup": 0.8,
+  "active": 0.15,
+  "recovery": 1.0,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [0, -6], "size": [96, 72] },
+  "power": 1.3,
+  "knockback": 260,
+  "hitstop": 0.1,
+  "shake": 0.5,
+  "lunge": 0
+}

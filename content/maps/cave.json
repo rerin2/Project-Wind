@@ -26,7 +26,11 @@
     { "type": "monster", "id": "cave_beetle_5", "x": 15, "y": 25, "data": "monsters/crystal_beetle.json" },
     { "type": "monster", "id": "cave_bat_4", "x": 19, "y": 26, "data": "monsters/bat.json" },
     { "type": "monster", "id": "cave_mushroom_2", "x": 27, "y": 24, "data": "monsters/mushroom.json" },
-    { "type": "monster", "id": "cave_beetle_6", "x": 27, "y": 26, "data": "monsters/crystal_beetle.json" }
+    { "type": "monster", "id": "cave_beetle_6", "x": 27, "y": 26, "data": "monsters/crystal_beetle.json" },
+    { "type": "monster", "id": "cave_queen", "x": 37, "y": 14, "data": "monsters/crystal_queen.json" },
+    { "type": "boss_gate", "id": "cave_gate_1", "x": 30, "y": 13, "guards": "cave_queen" },
+    { "type": "boss_gate", "id": "cave_gate_2", "x": 30, "y": 14, "guards": "cave_queen" },
+    { "type": "boss_gate", "id": "cave_gate_3", "x": 30, "y": 15, "guards": "cave_queen" }
   ],
   "ambience": {
     "music": "cave",

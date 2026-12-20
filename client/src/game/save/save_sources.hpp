@@ -25,6 +25,7 @@ namespace wind::game {
 class HeroProgress;
 class LootStore;
 class GameClock;
+class WorldFlags;
 
 struct SaveSources {
     HeroProgress& progress;   // 능력치·룬·흔적·쿠션·마술 공책
@@ -35,6 +36,7 @@ struct SaveSources {
     GameClock& clock;         // 게임 시계
     std::string& hero_name;  // 주인공 이름 (17a)
     quest::QuestLog& quests;  // 퀘스트 공책 (18c)
+    WorldFlags& flags;        // 월드 깃발: 쓰러뜨린 보스 (19b)
 };
 
 // 지금 필드의 주인공 (어느 맵 어디, HP·MP)

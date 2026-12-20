@@ -13,6 +13,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 using wind::engine::Vec2;
 using wind::game::FieldCombat;
 using wind::game::PlayerMotion;
@@ -92,4 +94,29 @@ TEST(EnemyShots, BatDivesLikeSlime) {
     auto player = make_player();
     FieldCombat combat({}, 1, 0.0f, {load("monsters/bat.json", kHero + Vec2{50.0f, 0.0f})});
     EXPECT_GE(first_hero_hit(player, combat, 300), 0);
+}
+
+// 19b 수정 여왕: 수정 조각 3발이 부채꼴(36도)로 날아가요. 가운데 한 발은 예고 방향 그대로예요.
+TEST(EnemyShots, QueenShardsFanOut) {
+    auto data = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/crystal_queen.json");
+    ASSERT_TRUE(data.ok());
+    auto shards_only = *data.value;
+    shards_only.attacks = {data.value->attacks[2]};  // 수정 조각만 (지금 공격 = 0번)
+    shards_only.attack_choices.clear();
+    const wind::game::Monster queen("q", shards_only, {640.0f, 320.0f});
+    wind::game::EnemyShots shots;
+    shots.fire(queen);
+    auto player = make_player();
+    shots.step(0.0f, open_map(), player);  // 시간 0: 날리지 않고 목록만
+    ASSERT_EQ(shots.shots().size(), 3u);
+    const float half = 18.0f * 3.14159265f / 180.0f;  // 36도의 절반
+    const Vec2 aim = queen.attack_direction();          // 기본 아래쪽 (0, 1)
+    EXPECT_NEAR(shots.shots()[1].shot().direction.x, aim.x, 1e-4f);
+    EXPECT_NEAR(shots.shots()[1].shot().direction.y, aim.y, 1e-4f);
+    // 양 끝은 ±18도: 가운데 방향과의 내적이 cos(18도)
+    for (std::size_t i : {0u, 2u}) {
+        const Vec2 d = shots.shots()[i].shot().direction;
+        EXPECT_NEAR(d.x * aim.x + d.y * aim.y, std::cos(half), 1e-4f);
+    }
+    EXPECT_LT(shots.shots()[0].shot().direction.x * shots.shots()[2].shot().direction.x, 0.0f);  // 서로 반대쪽
 }

@@ -177,6 +177,11 @@ float FieldCombat::strongest_hitstop() const {
     return longest;
 }
 
+Monster* FieldCombat::monster_named(std::string_view name) {
+    const auto it = std::ranges::find_if(monsters_, [name](const Monster& m) { return m.name() == name; });
+    return it == monsters_.end() ? nullptr : &*it;
+}
+
 bool FieldCombat::monster_engaged() const {
     return std::ranges::any_of(monsters_, [](const Monster& m) {
         return m.state() >= MonsterState::Notice && m.state() <= MonsterState::Hurt;  // 알아채기 ~ 움찔

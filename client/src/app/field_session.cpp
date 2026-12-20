@@ -72,6 +72,10 @@ bool FieldSession::save_at_cushion() {
     return save_or_warn(save::SaveKind::Main, hero_place());  // 앉아 있는 쿠션 자리 그대로
 }
 
+bool FieldSession::save_after_boss() {
+    return save_or_warn(save::SaveKind::Auto, hero_place());  // 지역 전환처럼 자동 슬롯에만
+}
+
 bool FieldSession::save_new_game() {
     return save_or_warn(save::SaveKind::Main, hero_place());  // 처음 선 자리, 가득 찬 HP·MP
 }

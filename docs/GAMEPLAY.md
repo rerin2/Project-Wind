@@ -449,13 +449,36 @@ Data: `content/monsters/bat.json`, `mushroom.json`, `frog.json` and their attack
 
 ## Crystal cave (phase 19a)
 
-The cave `maps/cave.json` (수정 동굴) opens at the right end of the forest path, so the way runs village → meadow → forest → cave. Inside: entrance hall → big hall (bats, beetles, a pond) → crystal gallery → rest hall with the cushion 동굴 쉼터 → boss door → boss room (empty until 19b). A dead-end grotto with a pond hangs below the big hall. Lit by torches and crystals; time of day and weather do not reach it.
+The cave `maps/cave.json` (수정 동굴) opens at the right end of the forest path, so the way runs village → meadow → forest → cave. Inside: entrance hall → big hall (bats, beetles, a pond) → crystal gallery → rest hall with the cushion 동굴 쉼터 → boss door (fog gate, 19b) → boss room with the queen (see "Boss" below). A dead-end grotto with a pond hangs below the big hall. Lit by torches and crystals; time of day and weather do not reach it.
 
 Data: `content/monsters/crystal_beetle.json`, `attacks/beetle_charge.json`, `fx/crystal_burst.json`, item `crystal_shard`. Tested in `monster_loader_tests.cpp`, `map_loader_tests.cpp`, `field_assets_tests.cpp`. No new AI code: it uses the 11b lunge rules with a long lunge.
 
 | Monster | HP | Attack | Def | Speed | Runes | Behaviour |
 |---|---|---|---|---|---|---|
 | 수정 갑옷벌레 `crystal_beetle` (cave ×6) | 50 | 28 × 1.1 | 6 | 30 | 28 | Slow and armoured: the starting longsword does 14 − 6 = 8 a hit (about 6 hits), so heavy weapons and spells pay off. Within 90 px: 0.6 s warning (body lowers, back crystals glow white, eyes turn red), then a 96 px charge in 0.35 s and a long 0.9 s recovery to punish. Drops 수정 조각 (50 %, sells for 9 runes) or a healing potion (10 %) |
+
+## Boss: 수정 여왕 갑옷벌레 (phase 19b, spec 9.5, 9.6)
+
+Decided with the developer (2026-12-20): a giant queen of the crystal beetles in the cave boss room. Close up she slams the ground around her. From afar she charges. At half HP she grows faster and adds a fan of three crystal shards. The boss door is sealed by a fog wall during the fight. Reward: 1,500 runes plus the spell 혜성 광선 (comet beam), which the shop does not sell.
+
+Code: `client/src/game/monsters/monster_tactics.*` (attack choice, enrage), `Monster::wake`/`boss()`, `monster_senses` (boss rules), `game/world/boss_gate.*`, `game/world/boss_record.*`, `game/world/world_flags.*`, `game/presentation/boss_gate_view.*`. Data: `monsters/crystal_queen.json`, `attacks/queen_slam.json`, `queen_charge.json`, `queen_shards.json`, `fx/queen_burst.json`. Tests: `monster_tactics_tests`, `monster_tests` (MonsterBoss), `boss_gate_tests`, `boss_record_tests`, `world_flags_tests`, `enemy_shots_tests` (fan), `save_apply_tests`, `monster_loader_tests`, `entity_loader_tests`, `map_loader_tests`, `content_audit_tests`.
+
+| | HP | Attack | Def | Speed | Runes |
+|---|---|---|---|---|---|
+| 수정 여왕 갑옷벌레 `crystal_queen` | 480 | 34 | 5 | 46 (×1.35 enraged) | 1,500 |
+
+| Pattern | When | Warning | Effect |
+|---|---|---|---|
+| Slam `queen_slam` | hero 0–60 px | 0.8 s crouch | 96×72 box around her, × 1.3, knockback 260, 1.0 s recovery |
+| Charge `queen_charge` | hero 60–220 px | 0.7 s, red line 200 px | 200 px charge in 0.5 s, × 1.2, 1.1 s recovery |
+| Crystal shards `queen_shards` | hero 60–220 px, enraged only | 0.6 s | 3 shards, 36° fan, 160 px/s, 300 px, × 0.8 each |
+
+- **Enrage** at HP ≤ 50 %: chase speed × 1.35; windup and recovery ÷ 1.35. Between 60 and 220 px she now picks charge or shards with the seeded dice.
+- **Boss rules:** she sleeps until the gate wakes her (1.0 s "!"), then never gives up while the hero stands. If the hero falls she walks home. Hits do not stagger or push her, so her patterns stay readable; hitstop, flash and damage numbers still play.
+- **Fog gate:** three `boss_gate` tiles at (30, 13–15) between the boss-door torches. It closes when the hero is at least one tile closer to the queen's home than the nearest gate tile and is not standing on a gate tile. Closing blocks those tiles and wakes the queen. It opens when the queen falls or the hero falls (respawn reloads the map, so she is back at full HP). A defeated boss's gate never closes again.
+- **Reward:** on her fall `BossRecord` raises the world flag `boss:cave/cave_queen`, teaches 혜성 광선 and slots it if a slot is free and intelligence ≥ 36 (otherwise it waits in the cushion's spell page). Runes come through the usual `rune_reward` path. The app shows one banner (“수정 여왕 갑옷벌레 처치 — 새 마술: 혜성 광선”) and saves to the auto slot at once, so the flag and rewards survive a crash. She drops a crystal shard and a healing potion.
+- **Never again:** the flag is saved in `world_flags` (no schema change, SAVE_FORMAT.md). Resting, respawning or reloading leaves her out of the map.
+- Balance note: the starting longsword does 14 − 5 = 9 a hit (about 53 hits). The fight is meant for a levelled hero or spells, which comes up again in 19d's play test.
 
 ## Bodies pushing apart (phase 11c, spec 7.3)
 

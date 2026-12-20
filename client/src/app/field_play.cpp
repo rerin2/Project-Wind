@@ -41,6 +41,8 @@
 #include "game/input/input_bindings.hpp"
 #include "game/progression/hero_progress.hpp"
 #include "game/quests/quest_keeper.hpp"
+#include "game/world/boss_record.hpp"
+#include "game/world/world_flags.hpp"
 #include "game/states/field_state.hpp"
 #include "game/ui/save_icon.hpp"
 #include "game/world/game_clock.hpp"
@@ -53,6 +55,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace wind::client {
 namespace {
@@ -105,10 +108,12 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     game::GameClock game_clock(options.start_hour.value_or(kDefaultStartHour), kSecondsPerGameHour);
     // 주인공 이름 (17a): 새 게임이면 타이틀에서 지은 이름, 이어하기면 저장에서 되살려요
     std::string hero_name = progression::finish_hero_name(request.hero_name);
+    // 월드 깃발 (19b): 쓰러뜨린 보스. 저장에서 되살릴 수 있게 저장 담당보다 먼저
+    game::WorldFlags world_flags;
     // 저장 담당 (16b): 이 판의 슬롯, 저장할 상태가 있는 곳. 시작할 곳을 정하며 저장을 불러와요 (손상이면 질문 창)
     SaveKeeper saver(save_folder(options), request.slot,
                      {*progress, item_setup->bag, item_setup->worn, item_setup->quick, item_setup->loot, game_clock,
-                      hero_name, quests.log()});
+                      hero_name, quests.log(), world_flags});
     const auto start = choose_start(options, request.new_game, saver, *item_setup, quests.catalog(), platform,
                                     painter, bindings, frames);
     if (!start) return PlayEnd::Quit;  // 미래 버전 저장·창 닫기 등 (이유는 로그에)
@@ -118,7 +123,8 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     const game::FieldStress stress{options.fx_stress, options.light_stress};
     auto make_field = [&](std::string_view map_path, std::string_view spawn_id, std::optional<engine::Vec2> feet) {
         auto made = game::FieldState::create(resources, renderer, map_path, kPlayerSheet, renderer.logical_size(),
-                                             *progress, items, gear, spawn_id, stress, options.start_weather, feet);
+                                             *progress, items, gear, world_flags, spawn_id, stress,
+                                             options.start_weather, feet);
         if (made) made->set_feel(app_.settings.feel());  // 흔들림·번쩍임 세기 (접근성, 새 맵마다, 17b부터 설정)
         return made;
     };
@@ -131,6 +137,8 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
     if (start->vitals) session.field().restore_hero(*start->vitals);  // 불러온 HP·MP (스태미나는 가득)
     if (start->fresh) (void)session.save_new_game();  // 새 게임 첫 저장 (17a, 실패하면 배너)
     FieldAudio field_audio(app_.audio);  // 필드 소리·맵 음악 (17d). 첫 장에 맵 음악으로 넘어가요
+    // 보스 처치 기록 (19b): 깃발을 세우고 보상 마술을 가르쳐요
+    game::BossRecord bosses(world_flags, *progress, item_setup->spells, options.content_dir);
 
     engine::InputState input;                                // 지금 키보드 상태
     engine::FixedStepClock clock(kFixedStepSeconds, kMaxFrameSeconds, kMaxStepsPerFrame);  // 박자 시계
@@ -233,11 +241,22 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         //    쿠션 메뉴나 대화창·상점(18a·18b)이 열려 있으면 게임 시간이 멈춰요: 시계는 흘려보내고 박자는 돌리지 않아요 (명세 8.7)
         const int ticks = clock.advance(frame_seconds);
         const int steps = cushion_menu.is_open() || villager.is_open() ? 0 : ticks;
+        std::vector<game::BossDefeat> boss_defeats;  // 이번 장에 쓰러뜨린 보스 (19b)
         for (int i = 0; i < steps; ++i) {
             session.field().fixed_update(clock.step_seconds(), game_input, bindings);
             quests.step(session.field().combat(), session.map());  // 쓰러뜨린 몬스터·맵·가방 → 퀘스트 공책 (18c)
+            for (auto& defeat : bosses.step(session.field().combat(), session.field().map_id())) {
+                boss_defeats.push_back(std::move(defeat));  // 깃발·마술은 이미 됐어요. 배너와 저장은 아래에서 한 번
+            }
             game_clock.advance(clock.step_seconds());
         }
+        for (const auto& defeat : boss_defeats) {
+            // 배너 하나에 처치와 새 마술을 함께 (배너는 마지막 글만 보여 줘요)
+            std::string text = defeat.boss_name + " 처치";
+            if (!defeat.spell_name.empty()) text += " — 새 마술: " + defeat.spell_name;
+            field_ui.announce(text);
+        }
+        if (!boss_defeats.empty()) (void)session.save_after_boss();  // 깃발·룬·마술을 잃지 않게 자동 저장 (19b)
         session.field().set_quest_marks(quests.marks_for(session.field().npcs()));  // 머리 위 "!"·"?" (18d)
         // 5. 그림 넘기기, 먼지·잔상, 카메라는 화면 한 장마다 해요. alpha: 두 박자 사이 어디쯤인지
         session.field().frame_update(frame_seconds, clock.alpha(), game_clock.hour());

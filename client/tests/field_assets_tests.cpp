@@ -60,12 +60,15 @@ TEST(FieldAssets, EveryContentExitLeadsSomewhereValid) {
 TEST(FieldAssets, CaveMonstersAllLoad) {
     const auto assets = load("maps/cave.json", "from_forest");
     ASSERT_TRUE(assets.has_value());
-    EXPECT_EQ(assets->monsters.size(), 12u);
+    EXPECT_EQ(assets->monsters.size(), 13u);  // 12마리 + 보스 수정 여왕 (19b)
     int beetles = 0;
+    int bosses = 0;
     for (const auto& monster : assets->monsters) {
         if (monster.data().id == "crystal_beetle") ++beetles;
+        if (monster.boss()) ++bosses;
     }
     EXPECT_GE(beetles, 1);
+    EXPECT_EQ(bosses, 1);
 }
 
 // 시작 마을: 사람 셋이 서 있고, 모두 할 말이 있고, 몬스터는 없어요 (18a).

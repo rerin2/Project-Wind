@@ -7,6 +7,7 @@
 #include "game/items/field_loot.hpp"
 #include "game/items/loot_store.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/world/world_flags.hpp"
 #include "game/world/game_clock.hpp"
 
 #include "wind/items/equipment.hpp"
@@ -98,6 +99,7 @@ bool apply_save(const save::SaveData& data, SaveSources& sources, const items::I
     sources.clock.set(data.clock.day, data.clock.hour);
     sources.hero_name = data.hero_name;  // 이름 (17a)
     sources.quests.restore(data.quests);  // 퀘스트 공책 (18c)
+    sources.flags.restore(data.world_flags);  // 월드 깃발 (19b)
     return true;
 }
 

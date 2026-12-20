@@ -103,6 +103,7 @@ add_library(wind_game_core STATIC
     src/game/monsters/monster.cpp
     src/game/monsters/monster_moves.cpp
     src/game/monsters/monster_senses.cpp
+    src/game/monsters/monster_tactics.cpp
     src/game/presentation/dust_emitter.cpp
     src/game/presentation/field_sounds.cpp
     src/game/presentation/footstep_lookup.cpp
@@ -131,6 +132,7 @@ add_library(wind_game_core STATIC
     src/game/presentation/field_combat_fx.cpp
     src/game/presentation/cushion_view.cpp
     src/game/presentation/npc_view.cpp
+    src/game/presentation/boss_gate_view.cpp
     src/game/presentation/debug_boxes.cpp
     src/game/presentation/rune_orbs.cpp
     src/game/presentation/loot_view.cpp
@@ -147,6 +149,9 @@ add_library(wind_game_core STATIC
     src/game/world/rest_rules.cpp
     src/game/world/exit_watcher.cpp
     src/game/world/npc.cpp
+    src/game/world/boss_gate.cpp
+    src/game/world/world_flags.cpp
+    src/game/world/boss_record.cpp
     src/game/shop/shop_counter.cpp
     src/game/quests/quest_keeper.cpp
     src/game/ui/area_banner.cpp
@@ -354,6 +359,10 @@ if(WIND_BUILD_TESTS)
         tests/enemy_shots_tests.cpp
         tests/monster_senses_tests.cpp
         tests/monster_tests.cpp
+        tests/monster_tactics_tests.cpp
+        tests/boss_gate_tests.cpp
+        tests/boss_record_tests.cpp
+        tests/world_flags_tests.cpp
         tests/monster_pose_tests.cpp
         tests/monster_view_tests.cpp
         tests/hurt_vignette_tests.cpp

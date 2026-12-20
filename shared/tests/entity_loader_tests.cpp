@@ -2,6 +2,7 @@
 // 맵 물건(entities) 읽기를 숙제 검사(테스트)해요.
 // - 올바른 허수아비 한 개를 읽어요
 // - 모르는 종류, 맵 밖, id 중복, 같은 칸, 폴더 밖 파일, 등장 자리·출구 위는 거절해요
+// - 19b: 안개 문은 같은 맵의 몬스터를 지켜야 해요
 #include "wind/content/entity_loader.hpp"
 
 #include <gtest/gtest.h>
@@ -162,3 +163,40 @@ TEST(EntityLoader, NpcNeedsDataAndBlocksMovement) {
     parse_entities(json::array({broken}), "village.json", other, missing);
     EXPECT_FALSE(missing.empty());
 }
+
+// ---- 안개 문 (19b) ----
+
+namespace {
+
+// 안개 문 한 칸: 설명 파일 대신 지키는 몬스터 id를 적어요
+json gate(std::string id, int x, int y, std::string guards) {
+    return json{{"type", "boss_gate"}, {"id", id}, {"x", x}, {"y", y}, {"guards", guards}};
+}
+
+TEST(EntityLoader, ParsesBossGateGuardingAMonster) {
+    auto map = make_map();
+    auto boss = dummy("queen", 6, 3);
+    boss["type"] = "monster";
+    boss["data"] = "monsters/crystal_queen.json";
+    ErrorList errors;
+    parse_entities(json::array({boss, gate("g1", 4, 3, "queen"), gate("g2", 4, 2, "queen")}), "m.json", map, errors);
+    ASSERT_TRUE(errors.empty()) << wind::content::to_string(errors.items().front());
+    ASSERT_EQ(map.entities.size(), 3u);
+    EXPECT_EQ(map.entities[1].type, wind::world::EntityType::BossGate);
+    EXPECT_EQ(map.entities[1].guards, "queen");
+    EXPECT_TRUE(map.entities[1].data.empty());                          // 설명 파일이 없어요
+    EXPECT_FALSE(wind::world::blocks_movement(map.entities[1].type));  // 평소엔 지나갈 수 있어요
+}
+
+TEST(EntityLoader, RejectsBossGateWithoutItsMonster) {
+    auto map = make_map();
+    ErrorList errors;
+    auto missing = gate("g1", 4, 3, "nobody");      // 맵에 없는 몬스터
+    auto no_guard = gate("g2", 4, 2, "x");
+    no_guard.erase("guards");                        // 지키는 몬스터를 안 적었어요
+    parse_entities(json::array({missing, no_guard, dummy("nobody", 6, 6)}), "m.json", map, errors);
+    EXPECT_TRUE(has_error_at(errors, "entities.g1.guards"));  // 허수아비는 몬스터가 아니에요
+    EXPECT_TRUE(has_error_at(errors, "entities[1].guards"));
+}
+
+}  // namespace

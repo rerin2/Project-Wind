@@ -20,6 +20,7 @@ constexpr double kMinProjectileSize = 1.0;       // 픽셀
 constexpr double kMaxProjectileSize = 64.0;
 constexpr std::int64_t kMaxProjectileCount = 16;
 constexpr double kMaxOrbitSeconds = 10.0;
+constexpr double kMaxSpreadDegrees = 180.0;  // 부채꼴 최대 각도 (반원, 19b)
 
 }  // namespace
 
@@ -89,6 +90,11 @@ std::optional<combat::ProjectileData> read_projectile(JsonReader& parent, const 
         const auto orbit = reader.number("orbit_seconds", 0.0, kMaxOrbitSeconds);
         optional_ok = optional_ok && orbit.has_value();
         if (orbit) data.orbit_seconds = static_cast<float>(*orbit);
+    }
+    if (reader.has("spread_degrees")) {  // 부채꼴 (19b)
+        const auto spread = reader.number("spread_degrees", 0.0, kMaxSpreadDegrees);
+        optional_ok = optional_ok && spread.has_value();
+        if (spread) data.spread_degrees = static_cast<float>(*spread);
     }
     if (!speed || !range || !size || !optional_ok) {
         return std::nullopt;

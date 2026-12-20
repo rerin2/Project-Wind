@@ -5,6 +5,7 @@
 
 #include "game/items/loot_store.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/world/world_flags.hpp"
 #include "game/world/game_clock.hpp"
 
 #include "wind/items/equipment.hpp"
@@ -51,6 +52,7 @@ save::SaveData capture_save(const SaveSources& sources, const HeroPlace& hero) {
     data.clock = {sources.clock.day(), sources.clock.hour()};
     data.hero_name = sources.hero_name;  // 이름 (17a)
     data.quests = sources.quests.entries();  // 퀘스트 공책 (18c)
+    data.world_flags = sources.flags.ids();  // 월드 깃발: 쓰러뜨린 보스 (19b)
     return data;
 }
 

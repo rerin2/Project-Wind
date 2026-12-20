@@ -9,6 +9,7 @@
 #include "engine/map/coordinates.hpp"
 #include "game/items/loot_store.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/world/world_flags.hpp"
 #include "game/save/save_apply.hpp"
 #include "game/save/save_capture.hpp"
 #include "game/save/save_picker.hpp"
@@ -51,8 +52,9 @@ struct World {
     wind::game::GameClock clock{9.0f, 60.0f};
     std::string hero_name{"나비"};
     wind::quest::QuestLog quests;
+    wind::game::WorldFlags flags;
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests, flags}; }
 };
 
 }  // namespace

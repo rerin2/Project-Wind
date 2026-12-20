@@ -31,6 +31,7 @@
 #include "game/presentation/field_combat_fx.hpp"
 #include "game/presentation/field_effects.hpp"
 #include "game/presentation/field_sounds.hpp"
+#include "game/presentation/boss_gate_view.hpp"
 #include "game/presentation/npc_view.hpp"
 #include "game/states/field_assets.hpp"
 #include "game/states/field_combat.hpp"
@@ -41,6 +42,7 @@
 #include "game/states/field_sprites.hpp"
 #include "game/states/field_talk.hpp"
 #include "game/states/field_runes.hpp"
+#include "game/world/boss_gate.hpp"
 #include "game/world/exit_watcher.hpp"
 #include "game/states/field_textures.hpp"
 #include "game/presentation/field_lighting.hpp"
@@ -64,6 +66,7 @@ class Renderer;
 namespace wind::game {
 
 class HeroProgress;  // 주인공 진행 상태 (참조로만 써서 미리 알려 두기만 해요, 13a)
+class WorldFlags;    // 월드 깃발 (쓰러뜨린 보스는 맵에 안 놓아요, 19b)
 
 // 디버그 화면(F3, 개발자용 정보판)에 보여 줄 필드 상태
 struct FieldDebugInfo {
@@ -112,6 +115,7 @@ public:
                                                             engine::Vec2 viewport,
                                                             HeroProgress& progress,
                                                             const ItemWorld& items, const GearWorld& gear,
+                                                            const WorldFlags& flags,
                                                             std::string_view spawn_id = "default",
                                                             FieldStress stress = {},
                                                             std::string_view start_weather = {},
@@ -189,6 +193,8 @@ public:
     // 지난번 뒤로 쓰러져 룬을 잃었으면 한 번 true (쓰러진 직후 저장, 16c)
     [[nodiscard]] bool take_hero_fell() { return runes_.take_fell(); }
 
+    // 맵 id (보스 깃발 이름에 써요, 19b)
+    [[nodiscard]] const std::string& map_id() const { return map_.map.map_id; }
     // 맵의 보여 줄 이름 (지역 이름 배너용, 예: "시험 초원")
     [[nodiscard]] const std::string& display_name() const { return map_.map.display_name; }
     // 이 맵의 음악 id (17d, 비면 조용). 앱이 바뀐 걸 보고 교차 페이드해요
@@ -238,6 +244,8 @@ private:
 
     // 지금 화면에 그릴 발 위치 (두 박자 사이를 이은 위치)
     [[nodiscard]] engine::Vec2 drawn_feet() const;
+    // 안개 문 한 박자: 주인공이 보스 방에 들어오면 닫고 보스를 깨우고, 싸움이 끝나면 열어요 (19b)
+    void step_gates();
 
     content::LoadedMap map_;                 // 맵과 타일셋 정보
     PlayerSprite sprite_;                    // 캐릭터 그림: 동작 넘기기, 구르기 잔상, 그리기
@@ -274,6 +282,8 @@ private:
     double alpha_ = 1.0;                     // 지금 화면이 두 박자 사이 어디쯤인지
     bool show_collision_ = false;            // F4 충돌 표시가 켜져 있나
     ExitWatcher exits_;                      // 출구를 밟았나 지켜보기 (게임 루프가 요청을 가져가요)
+    std::vector<BossGate> gates_;            // 안개 문들 (보스마다 하나, 19b). 맵의 "지나갈 수 있나" 표를 바꿔요
+    BossGateView gate_view_;                 // 안개 문 그림 (19b, 연출만)
     std::uint32_t tiles_queued_ = 0;         // 이번 화면에 넣은 타일 수
     float scene_seconds_ = 0.0f;             // 이 맵에 들어온 뒤 흐른 시간 (움직이는 타일용)
 };

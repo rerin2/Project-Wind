@@ -9,6 +9,8 @@
 // - 11b: 주인공이 멀리 도망가거나 제자리에서 너무 멀어지면 집으로 가고, 영역 안이면 다시 알아채요
 // - 11b: 같은 씨앗 + 같은 주인공 움직임이면 같은 결과 (재현)
 // - 11d: 맞으면 HP가 줄고 움찔(예고는 취소, 덮치기는 계속)·넉백(벽 미끄러짐), HP 0이면 쓰러져 0.5초 뒤 사라져요
+// - 19b: 보스는 스스로 안 알아채고 wake()로 깨어나며, 맞아도 안 밀리고 추적을 포기하지 않아요.
+//   거리에 맞는 공격을 고르고, 성나면 예고가 짧아지고 빨라져요
 #include "game/monsters/monster.hpp"
 
 #include "game/combat/combat_random.hpp"
@@ -441,4 +443,105 @@ TEST(MonsterAi, FrogShootsOncePerAttackWithoutContactHitbox) {
     EXPECT_FALSE(frog.attack_hitbox().has_value());  // 몸으로는 안 부딪혀요
     EXPECT_TRUE(frog.take_shot());                   // 한 방
     EXPECT_FALSE(frog.take_shot());                  // 두 번은 안 쏴요
+}
+
+// ---------------------------------------------------------------- 19b: 보스·공격 고르기·성남 ----
+
+namespace {
+
+// 보스 하나: 가까이(0~30) 내려찍기, 멀리(30~120) 돌진. 절반 이하에서 2배 빠르기
+wind::combat::MonsterData boss_data() {
+    auto data = fighter_data();
+    data.max_hp = 100;
+    data.detect_range = 120.0f;
+    data.attack_range = 120.0f;
+    data.leash_range = 260.0f;
+    data.wander.radius = 0.0f;
+    auto slam = data.attacks.front();
+    slam.id = "slam";
+    slam.lunge = 0.0f;
+    auto charge = data.attacks.front();
+    charge.id = "charge";
+    charge.lunge = 80.0f;
+    data.attacks = {slam, charge};
+    data.attack_choices = {{0.0f, 30.0f, false}, {30.0f, 0.0f, false}};
+    data.enrage = wind::combat::EnrageData{0.5f, 2.0f};
+    data.boss = wind::combat::BossData{};
+    return data;
+}
+
+// 알아채기가 끝나 쫓기 시작할 때까지
+void step_until(Monster& m, MonsterState state, const wind::world::MapData& map, CombatRandom& random,
+                wind::engine::Vec2 hero, int limit = 600) {
+    for (int i = 0; i < limit && m.state() != state; ++i) m.step(kDt, map, random, hero);
+}
+
+}  // namespace
+
+TEST(MonsterBoss, SleepsUntilWokenThenNeverGivesUp) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    Monster queen("queen", boss_data(), wide_center());
+    const auto near = wide_center() + wind::engine::Vec2{60.0f, 0.0f};  // 감지 거리 안이지만
+    for (int i = 0; i < 120; ++i) queen.step(kDt, map, random, near);
+    EXPECT_EQ(queen.state(), MonsterState::Idle);  // 스스로 알아채지 않아요
+    queen.wake();
+    EXPECT_EQ(queen.state(), MonsterState::Notice);
+    // 추적 한계(260)보다 멀리 가도 포기하지 않아요
+    const auto far = wide_center() + wind::engine::Vec2{300.0f, 0.0f};
+    for (int i = 0; i < 120; ++i) queen.step(kDt, map, random, far);
+    EXPECT_NE(queen.state(), MonsterState::Return);
+    // 주인공이 쓰러지면(없음) 돌아가요
+    step_until(queen, MonsterState::Chase, map, random, far);
+    queen.step(kDt, map, random, std::nullopt);
+    EXPECT_EQ(queen.state(), MonsterState::Return);
+}
+
+TEST(MonsterBoss, IgnoresKnockbackAndStagger) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    Monster queen("queen", boss_data(), wide_center());
+    queen.wake();
+    const auto hero = wide_center() + wind::engine::Vec2{20.0f, 0.0f};  // 가까이: 내려찍기 예고
+    step_until(queen, MonsterState::Windup, map, random, hero);
+    ASSERT_EQ(queen.state(), MonsterState::Windup);
+    const auto before = queen.feet();
+    (void)queen.take_damage(10);
+    queen.push({1.0f, 0.0f}, 200.0f);
+    EXPECT_EQ(queen.state(), MonsterState::Windup);  // 예고가 끊기지 않아요
+    queen.step(kDt, map, random, hero);
+    EXPECT_EQ(queen.feet(), before);                 // 밀리지도 않아요
+}
+
+TEST(MonsterBoss, ChoosesSlamUpCloseAndChargeFromAfar) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    Monster close_queen("queen", boss_data(), wide_center());
+    close_queen.wake();
+    step_until(close_queen, MonsterState::Windup, map, random, wide_center() + wind::engine::Vec2{20.0f, 0.0f});
+    ASSERT_NE(close_queen.attack(), nullptr);
+    EXPECT_EQ(close_queen.attack()->id, "slam");
+    Monster far_queen("queen", boss_data(), wide_center());
+    far_queen.wake();
+    step_until(far_queen, MonsterState::Windup, map, random, wide_center() + wind::engine::Vec2{100.0f, 0.0f});
+    EXPECT_EQ(far_queen.attack()->id, "charge");
+    EXPECT_EQ(far_queen.state(), MonsterState::Windup);
+}
+
+TEST(MonsterBoss, EnragedWindupIsShorter) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    Monster queen("queen", boss_data(), wide_center());
+    queen.wake();
+    const auto hero = wide_center() + wind::engine::Vec2{20.0f, 0.0f};
+    EXPECT_FALSE(queen.enraged());
+    (void)queen.take_damage(50);  // 100 중 50: 절반
+    EXPECT_TRUE(queen.enraged());
+    step_until(queen, MonsterState::Windup, map, random, hero);
+    ASSERT_EQ(queen.state(), MonsterState::Windup);
+    // 예고 0.6초 ÷ 2 = 0.3초 (18박자) 뒤 공격
+    for (int i = 0; i < 17; ++i) queen.step(kDt, map, random, hero);
+    EXPECT_EQ(queen.state(), MonsterState::Windup);
+    for (int i = 0; i < 2; ++i) queen.step(kDt, map, random, hero);
+    EXPECT_EQ(queen.state(), MonsterState::Attack);
 }

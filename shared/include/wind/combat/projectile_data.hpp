@@ -16,6 +16,7 @@ struct ProjectileData {
     int count = 1;               // 한 번에 몇 개 (별무리 5개). 9단계는 1개만 움직여요
     float homing = 0.0f;         // 유도 세기 0~1 (0 = 똑바로). 15단계에서 움직여요
     float orbit_seconds = 0.0f;  // 날아가기 전에 주위를 도는 시간 (별무리). 15단계에서 움직여요
+    float spread_degrees = 0.0f; // 몬스터가 count개를 쏠 때 펼치는 부채꼴 각도 (도, 0~180, 19b 수정 여왕)
 };
 
 }  // namespace wind::combat

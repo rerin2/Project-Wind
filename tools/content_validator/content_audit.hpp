@@ -52,6 +52,8 @@ private:
     void check_tiles(const world::MapData& map, const world::Tileset& tileset);
     void check_ambience(const std::string& path, const world::Ambience& ambience);
     void check_entities(const std::string& path, const world::MapData& map);
+    // 안개 문이 지키는 몬스터가 보스인지 (19b)
+    void check_gate(const std::string& path, const world::MapData& map, const world::MapEntity& gate);
     void check_exits();
     void check_aliases();
 

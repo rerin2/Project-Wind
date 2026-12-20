@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 19b — the crystal queen
+- Boss 수정 여왕 갑옷벌레 `crystal_queen` in the cave boss room: slam up close, 200 px charge from afar, and at half HP she speeds up (× 1.35) and adds a 3-shard fan. 1,500 runes, and she teaches 혜성 광선 (comet beam).
+- Monster attack choice by distance and HP phase, in data: attack entries may be `{ "path", "min_range", "max_range", "enraged_only" }`, plus `enrage` and `boss` blocks. Projectiles gain `spread_degrees`. Existing monsters behave and replay exactly as before.
+- New map entity `boss_gate`: a fog wall seals the boss door while the fight runs and opens when the boss or the hero falls.
+- Defeated bosses are saved in `world_flags` (`boss:<map>/<id>`) and never return; the save schema stays at version 3. Defeating a boss saves to the auto slot.
+- The content validator checks that boss spells exist and that fog gates guard a boss.
+- 1120 CTest tests; `wind_content_validator` reports 0 problems.
+
 ### Phase 19a — crystal cave
 - New map `maps/cave.json` (수정 동굴, 44×30) at the right end of the forest path (iris): five halls, a dead-end grotto, cushion `cave_cushion` before an empty boss room, 21 lights, 12 monsters. Village → meadow → forest → cave is one road.
 - The phase 5 test cave and its meadow entrance are removed; `save_aliases.json` maps `maps/test_cave.json` to `maps/cave.json`.

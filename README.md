@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 19b — the crystal queen.** Past the cave cushion, step through the boss door and a violet fog seals it behind you. The crystal queen wakes up: she slams the ground when you are close and charges when you keep away. At half health she turns faster and spits fans of crystal shards. Beat her for 1,500 runes and the comet beam spell. She stays gone for good, even after resting or reloading.
+
 **Phase 19a — crystal cave.** The forest path now ends at a stone arch: step in and an iris closes on 수정 동굴, a dark blue cave lit by torches and softly pulsing crystals. Fight through bats and the new 수정 갑옷벌레 (armoured beetles that lower their heads, glow and charge — roll aside and hit their backs) to a cushion by the boss door. The boss room is still empty; the boss arrives in 19b. The old test cave left of the meadow is gone, and saves made there move to the new cave.
 
 **Phase 18d — quest list.** Open the pause menu (Esc or Tab) and turn to 퀘스트 to see what you promised, how far along you are and what you will get. In the village, a gold "!" floats over anyone with something to ask, and a green "?" over anyone with a reward waiting for you.

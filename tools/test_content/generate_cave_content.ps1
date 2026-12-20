@@ -4,9 +4,10 @@
 # 사용법 (저장소 맨 위 폴더에서):  powershell -NoProfile -File tools\test_content\generate_cave_content.ps1
 # 만들어지는 파일:
 #   content/monsters/crystal_beetle.bmp  수정 갑옷벌레 (64x32: 보통 / 돌진 예고, 칸 32x32)
+#   content/monsters/crystal_queen.bmp   수정 여왕 갑옷벌레, 보스 (128x64: 보통 / 공격 예고, 칸 64x64, 19b)
 #   content/maps/cave.json               가로 44칸 x 세로 30칸 수정 동굴 (왼쪽 끝 입구가 숲으로 이어져요)
 # 동굴 타일(22 바닥, 23 벽, 24 수정)은 generate_test_content.ps1이 test_tiles.bmp에 그려요.
-# 몬스터 설명(monsters/crystal_beetle.json)과 공격(attacks/beetle_charge.json)은 사람이 직접 고치는 파일이라 만들지 않아요.
+# 몬스터 설명(monsters/crystal_beetle.json, crystal_queen.json)과 공격(attacks/*.json)은 사람이 직접 고치는 파일이라 만들지 않아요.
 # 이미 있는 cave.json은 덮어쓰지 않아요(손으로 고친 배치 지키기). 처음 모양으로 되돌리려면 -OverwriteMaps를 붙여요.
 # 분홍색(255,0,255)은 "투명"이라는 약속이에요.
 
@@ -116,10 +117,73 @@ Draw-Beetle 32 $true
 Save-Bmp $bmp (Join-Path $content 'monsters\crystal_beetle.bmp')
 $g.Dispose(); $bmp.Dispose()
 
+# ------------------------------------------------- 수정 여왕 갑옷벌레 (19b) ----
+# 그림 판 (128x64, 칸 64x64): 0 = 보통, 1 = 공격 예고(몸을 낮추고 왕관 수정이 하얗게 달아오름, 눈이 빨개짐).
+# 벌레보다 두 배 크고, 등에 수정 왕관(다섯 개)과 가운데 보랏빛 보석이 있어요. 좌우가 같아요.
+# 발 위치는 칸의 (32, 58): monsters/crystal_queen.json의 "origin"과 같아요.
+$canvas = New-Canvas 128 64
+$bmp = $canvas[0]; $g = $canvas[1]
+$qnShell = Brush 58 46 96; $qnShellLight = Brush 92 78 140; $qnShellShine = Brush 140 128 190
+$qnHead = Brush 42 34 70; $qnGem = Brush 176 96 208; $qnGemLight = Brush 228 168 244
+
+# 왕관 수정 하나 (x: 가운데, top: 꼭대기, base: 밑동, half: 반폭, hot: 예고 때 달아오름)
+function Draw-CrownCrystal([int]$x, [int]$top, [int]$base, [int]$half, [bool]$hot) {
+    Poly $btInk @(($x - $half - 1), $base, ($x - $half - 1), ($top + 3), $x, ($top - 1), ($x + $half + 1), ($top + 3), ($x + $half + 1), $base)
+    Poly $btCrystal @(($x - $half), $base, ($x - $half), ($top + 3), $x, $top, ($x + $half), ($top + 3), ($x + $half), $base)
+    Poly $btCrystalLight @(($x - $half), $base, ($x - $half), ($top + 3), $x, $top, $x, $base)        # 밝은 면
+    if ($hot) { Box $btCore ($x - 1) ($top + 3) 2 ($base - $top - 5) }                                 # 달아오른 심
+    else { Box $btCore ($x - 1) ($top + 4) 1 3 }                                                       # 작은 반짝임
+}
+
+# 여왕 하나 (cellX: 칸 왼쪽, angry: 공격 예고)
+function Draw-Queen([int]$cellX, [bool]$angry) {
+    $script:ox = $cellX; $script:oy = 0
+    $drop = if ($angry) { 3 } else { 0 }                   # 예고 때 몸을 3픽셀 낮춰요
+    $spread = if ($angry) { 3 } else { 0 }                 # 다리를 더 벌려요
+    # 다리 세 쌍 (두 마디: 옆으로 뻗고 바닥 58줄까지 내려와요)
+    foreach ($leg in @(@(10, 34), @(7, 41), @(10, 48))) {
+        Box $btLeg ($leg[0] - $spread) ($leg[1] + $drop) 6 2
+        Box $btLeg ($leg[0] - $spread - 2) ($leg[1] + $drop) 2 (58 - $leg[1] - $drop)
+        Box $btLeg (64 - $leg[0] - 6 + $spread) ($leg[1] + $drop) 6 2
+        Box $btLeg (64 - $leg[0] + $spread) ($leg[1] + $drop) 2 (58 - $leg[1] - $drop)
+    }
+    # 왕관 수정 다섯 개 (껍데기 뒤에서 솟아요, 가운데가 가장 높아요)
+    Draw-CrownCrystal 14 (16 + $drop) (28 + $drop) 3 $angry
+    Draw-CrownCrystal 50 (16 + $drop) (28 + $drop) 3 $angry
+    Draw-CrownCrystal 22 (8 + $drop) (26 + $drop) 4 $angry
+    Draw-CrownCrystal 42 (8 + $drop) (26 + $drop) 4 $angry
+    Draw-CrownCrystal 32 (2 + $drop) (24 + $drop) 5 $angry
+    # 큰 둥근 껍데기
+    Oval $btInk 6 (20 + $drop) 52 34
+    Oval $qnShell 8 (22 + $drop) 48 30
+    Oval $qnShellLight 12 (24 + $drop) 40 13                # 위쪽 밝은 면
+    Box $qnShellShine 18 (26 + $drop) 9 2                   # 가장 밝은 줄
+    Box $btInk 31 (22 + $drop) 2 24                         # 껍데기 가운데 이음선
+    # 가운데 보석 (여왕 표시): 예고 때 더 밝게
+    $gem = if ($angry) { $qnGemLight } else { $qnGem }
+    Oval $btInk 27 (27 + $drop) 10 9
+    Oval $gem 28 (28 + $drop) 8 7
+    Box $btCore 30 (29 + $drop) 2 2
+    # 머리 (앞쪽 아래)
+    Oval $btInk 20 (40 + $drop) 24 17
+    Oval $qnHead 22 (42 + $drop) 20 13
+    $eye = if ($angry) { Brush 236 72 72 } else { Brush 242 181 68 }   # 보통은 금빛, 예고 때 빨강
+    Box $eye 25 (46 + $drop) 4 2; Box $eye 35 (46 + $drop) 4 2
+    # 큰턱: 예고 때 바깥으로 벌어지고 끝이 하얘요
+    $jaw = if ($angry) { 3 } else { 0 }
+    Box $btInk (23 - $jaw) (53 + $drop - $jaw) 4 4; Box $btInk (37 + $jaw) (53 + $drop - $jaw) 4 4
+    if ($angry) { $tip = Brush 244 236 220; Box $tip (23 - $jaw) (52 + $drop - $jaw) 2 2; Box $tip (39 + $jaw) (52 + $drop - $jaw) 2 2 }
+}
+Draw-Queen 0 $false
+Draw-Queen 64 $true
+Save-Bmp $bmp (Join-Path $content 'monsters\crystal_queen.bmp')
+$g.Dispose(); $bmp.Dispose()
+
 # --------------------------------------------------------------- 수정 동굴 ----
 # 가로 44칸 x 세로 30칸. 처음엔 전부 동굴 벽(23)이고, 방과 굴을 파서 바닥(22)을 만들어요.
 # 길: 입구 굴 A → 큰 굴 B → (위로) 수정 회랑 C → (아래로) 쿠션 방 D → 보스 문 → 보스 방 E
-#     B 아래로는 연못 굴 F(막다른 옆길)가 있어요. 보스 방은 19a에서는 비어 있어요(보스는 19b).
+#     B 아래로는 연못 굴 F(막다른 옆길)가 있어요. 보스 방 E에는 수정 여왕(19b)이 있고,
+#     보스 문(30, 13~15)에는 안개 문 세 칸이 있어 싸우는 동안 닫혀요.
 $W = 44; $H = 30
 $floor = 22; $wall = 23; $water = 4; $entrance = 12; $rock = 8; $torch = 11; $crystal = 24
 $ground = New-Object 'int[]' ($W * $H)
@@ -200,6 +264,8 @@ $monsters = @(
     @('cave_beetle_6', 27, 26, 'monsters/crystal_beetle.json')
 )
 $cushion = @(24, 16)
+$queen = @('cave_queen', 37, 14)                         # 보스: 보스 방 가운데쯤 (19b)
+$gates = @(@(30, 13), @(30, 14), @(30, 15))              # 안개 문 칸 (보스 문 복도, 양옆 횃불 사이)
 $spawnForest = @(2, 14)
 $spawnDefault = @(3, 14)
 
@@ -226,6 +292,8 @@ while ($queue.Count -gt 0) {
 $mustReach = @(@('exit', 0, 14), @('default', $spawnDefault[0], $spawnDefault[1]), @('cushion', $cushion[0], $cushion[1]),
                @('boss door', 30, 14), @('boss room', 36, 14), @('grotto', 26, 25))
 foreach ($m in $monsters) { $mustReach += , @($m[0], $m[1], $m[2]) }
+$mustReach += , @($queen[0], $queen[1], $queen[2])
+foreach ($gt in $gates) { $mustReach += , @('fog gate', $gt[0], $gt[1]) }
 foreach ($p in $mustReach) {
     if (-not $reach[(Idx $p[1] $p[2])]) { throw "cave: $($p[0]) at ($($p[1]), $($p[2])) is blocked or cut off" }
 }
@@ -242,6 +310,12 @@ $lightLines += '      { "x": 23, "y": 25, "radius": 140, "color": "#5878ff", "in
 $entityLines = @('    { "type": "save_point", "id": "cave_cushion", "x": ' + $cushion[0] + ', "y": ' + $cushion[1] + ', "display_name": "동굴 쉼터" }')
 $entityLines += foreach ($m in $monsters) {
     '    { "type": "monster", "id": "' + $m[0] + '", "x": ' + $m[1] + ', "y": ' + $m[2] + ', "data": "' + $m[3] + '" }'
+}
+$entityLines += '    { "type": "monster", "id": "' + $queen[0] + '", "x": ' + $queen[1] + ', "y": ' + $queen[2] + ', "data": "monsters/crystal_queen.json" }'
+$gateNumber = 0
+$entityLines += foreach ($gt in $gates) {
+    $gateNumber++
+    '    { "type": "boss_gate", "id": "cave_gate_' + $gateNumber + '", "x": ' + $gt[0] + ', "y": ' + $gt[1] + ', "guards": "' + $queen[0] + '" }'
 }
 
 # 한 층(필름)을 맵 파일 글로 바꿔요: 한 줄에 한 행

@@ -158,3 +158,14 @@ TEST(ContentAudit, FindsBrokenQuests) {
     EXPECT_TRUE(copy.found("dialogue/sol.json", "unknown quest: sol_forrest"));
     EXPECT_EQ(copy.count(), 4u);
 }
+
+// 19b: 보스가 가르치는 마술은 있어야 하고, 안개 문은 보스를 지켜야 해요
+TEST(ContentAudit, FindsBrokenBossReferences) {
+    ContentCopy copy("boss");
+    copy.change("monsters/crystal_queen.json", "\"comet_beam\"", "\"comet_bam\"");
+    copy.change("maps/cave.json", "\"guards\": \"cave_queen\"", "\"guards\": \"cave_beetle_1\"");
+    copy.audit();
+    EXPECT_TRUE(copy.found("monsters/crystal_queen.json", "unknown spell: comet_bam"));
+    EXPECT_TRUE(copy.found("maps/cave.json", "guarded monster is not a boss"));
+    EXPECT_EQ(copy.count(), 2u);
+}

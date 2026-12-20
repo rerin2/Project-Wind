@@ -146,6 +146,10 @@ Cave tiles (19a, spec 6.1 "cave = cool blue"), drawn by `generate_test_content.p
 
 수정 갑옷벌레 `crystal_beetle` (`generate_cave_content.ps1`, 32 × 32 frames, feet at (16, 28)): front view of a dark violet dome shell with three blue crystals on its back, gold eyes. Windup frame: body 2 px lower, legs spread, crystal cores glow white, eyes red, jaws open. It vanishes in `fx/crystal_burst.json` (18 ice-blue pixels, additive, falling).
 
+수정 여왕 갑옷벌레 `crystal_queen` (19b boss, `generate_cave_content.ps1`, 64 × 64 frames, feet at (32, 58)): twice the beetle, a deep violet shell (`#3a2e60` / `#5c4e8c`, shine `#8c80be`) under a crown of five ice-blue crystals, highest in the middle, with a violet gem (`#b060d0`) in the centre of the shell and gold eyes. Windup frame: body 3 px lower, legs spread, crown cores glow white, gem brightens, eyes red, white-tipped jaws open. She vanishes in `fx/queen_burst.json` (48 additive pixels, white-blue to violet, 0.6–1.2 s).
+
+Boss fog gate (19b, `game/presentation/boss_gate_view`): closed gate tiles get a violet fog fill `rgba(120, 96, 170, 150)` and three lavender bands `rgba(196, 176, 236, 110)`. The bands are 3 px thick and sway ±3 px at 2.2 rad/s, offset per band and per row. The fog thickens in 0.4 s when the gate closes and clears in 0.6 s when it opens. It is drawn in the Y-sorted layer at the tile's bottom edge, before lighting, so the dark cave tints it. The entrance scene, boss lighting, health bar and camera zoom are 19c.
+
 Map travel fade: black, 0.35 s out (`in_quad`) and 0.35 s in (`out_quad`).
 
 Rules of thumb: keep ambient dark but not black (players must still read walls); torch pools should overlap a little so paths stay readable; avoid many overlapping lights at full intensity (they add up to white).

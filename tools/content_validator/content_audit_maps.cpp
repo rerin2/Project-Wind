@@ -5,6 +5,7 @@
 
 #include "wind/content/day_cycle_loader.hpp"
 #include "wind/content/map_loader.hpp"
+#include "wind/content/monster_loader.hpp"
 #include "wind/content/training_dummy_loader.hpp"
 #include "wind/content/weather_loader.hpp"
 #include "wind/save/save_alias_loader.hpp"
@@ -104,7 +105,23 @@ void ContentAudit::check_entities(const std::string& path, const world::MapData&
                     problem(path, field, "cushion id is already used in " + it->second);
                 }
                 break;
+            case world::EntityType::BossGate:
+                check_gate(path, map, entity);  // 지키는 몬스터가 보스인지 (19b)
+                break;
         }
+    }
+}
+
+// 안개 문 (19b): 지키는 몬스터(맵 로더가 같은 맵에 있는지 이미 확인)의 파일에 "boss" 칸이 있어야 해요.
+// 보스가 아니면 문을 깨워도 몬스터가 스스로 알아채 버리고, 쓰러뜨려도 깃발이 서지 않아요.
+void ContentAudit::check_gate(const std::string& path, const world::MapData& map, const world::MapEntity& gate) {
+    for (const auto& entity : map.entities) {
+        if (entity.type != world::EntityType::Monster || entity.id != gate.guards) continue;
+        const auto loaded = content::load_monster_file(root_, entity.data);
+        if (loaded.ok() && !loaded.value->boss) {
+            problem(path, "entities." + gate.id + ".guards", "guarded monster is not a boss: " + entity.data);
+        }
+        return;
     }
 }
 

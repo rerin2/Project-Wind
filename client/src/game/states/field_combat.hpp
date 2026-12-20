@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace wind::game {
@@ -56,6 +57,8 @@ public:
 
     [[nodiscard]] const std::vector<TrainingDummy>& dummies() const { return dummies_; }
     [[nodiscard]] const std::vector<Monster>& monsters() const { return monsters_; }
+    // 맵 안 이름으로 몬스터를 찾아요 (안개 문이 보스를 깨울 때, 19b). 없으면 nullptr
+    [[nodiscard]] Monster* monster_named(std::string_view name);
     // 날고 있는 빛 탄들
     [[nodiscard]] const std::vector<Projectile>& projectiles() const { return magic_.projectiles(); }
     // 이번 박자에 달빛 칼날이 벤 자리 (연출: 푸른 칼자국, 15c)

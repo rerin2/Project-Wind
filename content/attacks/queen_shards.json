@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "queen_shards",
+  "windup": 0.6,
+  "active": 0.1,
+  "recovery": 0.9,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [0, -16], "size": [10, 10] },
+  "power": 0.8,
+  "knockback": 140,
+  "hitstop": 0.05,
+  "shake": 0.2,
+  "lunge": 0,
+  "projectile": { "speed": 160, "range": 300, "size": [10, 10], "count": 3, "spread_degrees": 36 }
+}

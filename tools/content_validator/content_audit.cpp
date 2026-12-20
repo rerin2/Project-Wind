@@ -169,7 +169,7 @@ void ContentAudit::check_attacks() {
     });
 }
 
-// 몬스터: 그림 두 칸, 사라지는 효과, 떨어뜨리는 아이템이 도감에 있는지
+// 몬스터: 그림 두 칸, 사라지는 효과, 떨어뜨리는 아이템이 도감에 있는지, 보스가 가르치는 마술이 있는지 (19b)
 void ContentAudit::check_monsters() {
     each_json("monsters", [this](const std::string& path) {
         const auto loaded = content::load_monster_file(root_, path);
@@ -181,6 +181,9 @@ void ContentAudit::check_monsters() {
         need_effect(path, "death_fx", monster.death_fx.value_or(""));
         for (const auto& drop : monster.drops) {
             if (items_.find(drop.item_id) == nullptr) problem(path, "drops", "unknown item: " + drop.item_id);
+        }
+        if (monster.boss && !monster.boss->teaches_spell.empty() && !spells_.contains(monster.boss->teaches_spell)) {
+            problem(path, "boss.teaches_spell", "unknown spell: " + monster.boss->teaches_spell);
         }
     });
 }

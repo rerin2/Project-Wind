@@ -3,6 +3,7 @@
 // - 저장소의 진짜 슬라임 파일이 검사를 통과하나
 // - 범위 밖 숫자, 폴더 밖 그림, 거리 순서가 틀린 파일, 쉬는 시간 [최소, 최대]가 뒤집힌 파일은 거절하나
 // - 공격 목록(11b): 비었거나, 못 읽는 공격 파일이 있으면 거절하나
+// - 19b: 공격 칸 묶음(쓰는 거리·성남 전용), 성남 단계, 보스 칸, 수정 여왕 파일
 #include "wind/content/monster_loader.hpp"
 
 #include <gtest/gtest.h>
@@ -191,7 +192,7 @@ TEST(MonsterLoader, ShippedSlimeIsValid) {
 // 13c: 저장소의 새 몬스터 세 종류가 열리고, keep_away는 공격 거리보다 짧아야 해요
 TEST(MonsterLoader, RepositoryMonstersLoad) {
     for (const char* path : {"monsters/slime_green.json", "monsters/bat.json", "monsters/mushroom.json",
-                             "monsters/frog.json", "monsters/crystal_beetle.json"}) {
+                             "monsters/frog.json", "monsters/crystal_beetle.json", "monsters/crystal_queen.json"}) {
         const auto result = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, path);
         ASSERT_TRUE(result.ok()) << path << ": " << wind::content::to_string(result.errors.front());
     }
@@ -274,6 +275,116 @@ TEST(MonsterLoader, RejectsTooManyOrNonListDrops) {
     EXPECT_FALSE(parse(doc).ok());
     doc["drops"] = "jelly";
     EXPECT_FALSE(parse(doc).ok());
+}
+
+}  // namespace
+
+// ---- 공격 고르기·성남·보스 (19b) ----
+
+namespace {
+
+// 공격 두 개: 가까이(0~20) 하나, 멀리(20~28, 성남 전용) 하나. 성남 단계와 보스 칸도 있어요
+json make_boss() {
+    auto doc = make_monster();
+    doc["attacks"] = json::array({json{{"path", "attacks/hop.json"}, {"max_range", 20}},
+                                  json{{"path", "attacks/hop.json"}, {"min_range", 20}, {"enraged_only", true}}});
+    doc["enrage"] = json{{"below_hp", 0.5}, {"speed_scale", 1.5}};
+    doc["boss"] = json{{"teaches_spell", "comet_beam"}};
+    return doc;
+}
+
+TEST(MonsterLoader, ReadsAttackChoicesEnrageAndBoss) {
+    const auto result = parse(make_boss());
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    const auto& data = *result.value;
+    ASSERT_EQ(data.attacks.size(), 2u);
+    ASSERT_EQ(data.attack_choices.size(), 2u);  // 공격과 같은 순서
+    EXPECT_FLOAT_EQ(data.attack_choices[0].min_range, 0.0f);
+    EXPECT_FLOAT_EQ(data.attack_choices[0].max_range, 20.0f);
+    EXPECT_FLOAT_EQ(data.attack_choices[1].min_range, 20.0f);
+    EXPECT_FLOAT_EQ(data.attack_choices[1].max_range, 0.0f);  // 0 = attack_range까지
+    EXPECT_TRUE(data.attack_choices[1].enraged_only);
+    ASSERT_TRUE(data.enrage.has_value());
+    EXPECT_FLOAT_EQ(data.enrage->below_hp, 0.5f);
+    EXPECT_FLOAT_EQ(data.enrage->speed_scale, 1.5f);
+    ASSERT_TRUE(data.boss.has_value());
+    EXPECT_EQ(data.boss->teaches_spell, "comet_beam");
+}
+
+TEST(MonsterLoader, PlainMonsterHasDefaultChoicesAndNoBoss) {
+    const auto result = parse(make_monster());
+    ASSERT_TRUE(result.ok());
+    ASSERT_EQ(result.value->attack_choices.size(), 1u);  // 글자 줄도 기본 거리가 붙어요
+    EXPECT_FALSE(result.value->attack_choices[0].enraged_only);
+    EXPECT_FALSE(result.value->enrage.has_value());
+    EXPECT_FALSE(result.value->boss.has_value());
+}
+
+TEST(MonsterLoader, RejectsBadAttackChoices) {
+    auto doc = make_boss();
+    doc["attacks"][0]["max_range"] = 40;  // 공격 거리 28보다 멀어요
+    EXPECT_TRUE(has_error_at(parse(doc).errors, "attacks[0]"));
+    doc = make_boss();
+    doc["attacks"][1]["min_range"] = 28;  // 최소 = 최대(공격 거리 28): 쓸 수 있는 거리가 없어요
+    EXPECT_TRUE(has_error_at(parse(doc).errors, "attacks[1]"));
+    doc = make_boss();
+    doc.erase("enrage");  // 성남 전용 공격인데 성남 단계가 없어요
+    EXPECT_TRUE(has_error_at(parse(doc).errors, "attacks[1]"));
+    doc = make_boss();
+    doc["attacks"][0]["min_range"] = 5;  // 바짝 붙은 주인공에게 쓸 공격이 없어요
+    EXPECT_TRUE(has_error_at(parse(doc).errors, "attacks"));
+    doc = make_boss();
+    doc["attacks"][0] = json{{"path", "../outside.json"}};  // 폴더 밖
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["attacks"][0] = 7;  // 글자도 묶음도 아니에요
+    EXPECT_TRUE(has_error_at(parse(doc).errors, "attacks[0]"));
+}
+
+TEST(MonsterLoader, RejectsBadEnrageAndBoss) {
+    auto doc = make_boss();
+    doc["enrage"]["below_hp"] = 1.0;  // 처음부터 성나 있어요
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["enrage"]["speed_scale"] = 0.5;  // 느려지는 성남은 없어요
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["enrage"] = 3;  // 묶음이 아니에요
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["boss"]["teaches_spell"] = "";  // 빈 마술 id
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["boss"] = json::object();  // 마술 없는 보스도 돼요
+    const auto result = parse(doc);
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    EXPECT_TRUE(result.value->boss->teaches_spell.empty());
+}
+
+// 19b 수정 여왕: 가까우면 내려찍기, 멀면 돌진, 성나면(절반 이하) 수정 조각 3발 부채꼴. 혜성 광선을 가르쳐요.
+TEST(MonsterLoader, CrystalQueenIsABossWithThreePatterns) {
+    const auto queen = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/crystal_queen.json");
+    ASSERT_TRUE(queen.ok()) << wind::content::to_string(queen.errors.front());
+    const auto& data = *queen.value;
+    ASSERT_TRUE(data.boss.has_value());
+    EXPECT_EQ(data.boss->teaches_spell, "comet_beam");
+    EXPECT_GE(data.rune_reward, 1500);
+    ASSERT_TRUE(data.enrage.has_value());
+    EXPECT_FLOAT_EQ(data.enrage->below_hp, 0.5f);
+    EXPECT_GT(data.enrage->speed_scale, 1.0f);
+    ASSERT_EQ(data.attacks.size(), 3u);
+    const auto& slam = data.attacks[0];
+    EXPECT_FLOAT_EQ(slam.lunge, 0.0f);                   // 제자리 내려찍기
+    EXPECT_GT(slam.hitbox.length, data.body_width * 2);  // 몸 둘레를 넓게
+    EXPECT_FLOAT_EQ(data.attack_choices[0].min_range, 0.0f);
+    const auto& charge = data.attacks[1];
+    EXPECT_GT(charge.lunge, data.attack_choices[1].min_range);  // 멀리서 길게 돌진
+    const auto& shards = data.attacks[2];
+    ASSERT_TRUE(shards.projectile.has_value());
+    EXPECT_EQ(shards.projectile->count, 3);
+    EXPECT_GT(shards.projectile->spread_degrees, 0.0f);
+    EXPECT_TRUE(data.attack_choices[2].enraged_only);
+    EXPECT_EQ(data.sprite.frame_width, 64);  // 64x64 큰 그림
 }
 
 }  // namespace

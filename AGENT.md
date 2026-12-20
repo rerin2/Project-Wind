@@ -197,6 +197,11 @@ CLAUDE.md 9번 규칙("같은 실수 반복 금지")에 따라, 작업 중 실�
   디버그 빌드가 멈췄어요(종료 코드 0x80000003). 빈 쪽을 읽을 수 있으면 `if`로 나눠요.
 - **구조체에 칸을 더하면 위치로 채우는 `{a, b, c}` 초기화를 모두 찾아요 (11a):** `CombatFxSetup`, `CombatTextures`에 칸을 더할 때 `grep -rn "이름{"`로 확인했어요.
 
+- **선택 칸 묶음은 `has()`로 먼저 확인해요 (19b):** `JsonReader::object("enrage")`는 칸이 없어도 "required field is missing"을
+  공책에 적어요. 선택 칸이면 `if (!reader.has("enrage")) return std::nullopt;` 다음에 `object()`를 불러요.
+- **빌드 출력을 `| head`로 자르지 않아요 (19b):** `build.ps1 | grep ... | head -40`은 40줄에서 파이프가 닫혀 빌드가 중간에 멈출 수 있어요.
+  `| grep -E "error|FAILED"`만 쓰거나, 끝을 `| tail`로 봐요.
+
 ## 작업 방식
 
 - 구현 전에 무엇을·왜·어떻게와 문제점·대안을 먼저 말하고, 정해야 할 것은 질문해요 (CLAUDE.md 9번).

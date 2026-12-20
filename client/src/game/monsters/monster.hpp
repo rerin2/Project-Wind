@@ -13,6 +13,8 @@
 // 덮치기 판정은 FieldCombat이 주인공 맞는 상자와 비교해요 (11c).
 // 맞기 (11d): HP가 줄고 맞은 쪽으로 밀려나요(벽 미끄러짐). 덮치는 중이 아니면 움찔(경직)하고, 예고 중이었으면 공격이 취소돼요.
 //   움찔이 끝나면 주인공을 쫓아요(맞으면 알아채요). HP가 0이면 쓰러지고 0.5초 뒤 사라져요(gone).
+// 19b: 예고를 시작할 때 거리·성남에 맞는 공격을 골라요 (monster_tactics). 성나면 걸음이 빨라지고 예고·빈틈이 짧아져요.
+//   보스는 스스로 알아채지 않고 wake()로 깨어나며, 맞아도 움찔·밀림이 없어요.
 
 #include "engine/core/math.hpp"
 #include "game/combat/attack_runner.hpp"
@@ -23,6 +25,7 @@
 #include "wind/combat/monster_data.hpp"
 #include "wind/world/map.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 
@@ -50,7 +53,14 @@ public:
     // 피해를 받아요. 실제로 깎인 양을 돌려줘요. HP가 0이 되면 쓰러져요.
     int take_damage(int amount);
     // 맞은 쪽(direction, 길이 1)으로 knockback(픽셀/초)만큼 밀기 시작해요. 덮치는 중이 아니면 움찔해요.
+    // 보스는 밀리지도 움찔하지도 않아요 (19b: 칼질마다 예고가 끊기면 패턴이 안 보여요).
     void push(engine::Vec2 direction, float knockback);
+    // 잠든 보스를 깨워요 (19b, 안개 문이 닫힐 때). 쉬기·배회·복귀 중일 때만 알아채기로 바뀌어요.
+    void wake();
+    // 보스인가요? (19b)
+    [[nodiscard]] bool boss() const { return data_.boss.has_value(); }
+    // 성났나요? (HP가 enrage 비율 이하, 19b)
+    [[nodiscard]] bool enraged() const;
     // 쓰러졌나요? (HP 0)
     [[nodiscard]] bool defeated() const { return state_ == MonsterState::Dead; }
     // 쓰러진 뒤 다 사라졌나요? (그림도 안 그려요)
@@ -79,7 +89,7 @@ public:
     [[nodiscard]] const std::string& name() const { return name_; }
     [[nodiscard]] const combat::MonsterData& data() const { return data_; }
 
-    // 지금(또는 다음에) 쓰는 공격. 공격이 없는 몬스터면 nullptr
+    // 지금(또는 마지막으로) 고른 공격. 공격이 없는 몬스터면 nullptr (19b: 예고를 시작할 때 골라요)
     [[nodiscard]] const combat::AttackData* attack() const;
     // 공격 예고를 시작할 때 정한 덮칠 방향 (길이 1). 예고·공격·후딜 동안 바뀌지 않아요.
     [[nodiscard]] engine::Vec2 attack_direction() const { return attack_direction_; }
@@ -101,15 +111,19 @@ private:
     void start_idle(CombatRandom& random);
     // 걷기 시작: 제자리 둘레에서 걸어갈 점을 골라요. 못 고르면 다시 쉬어요.
     void start_wander(const world::MapData& map, CombatRandom& random);
-    // 공격 예고 시작: 주인공 쪽으로 덮칠 방향을 정해요
-    void start_windup(engine::Vec2 hero);
+    // 공격 예고 시작: 고른 공격(index)과 주인공 쪽으로 덮칠 방향을 정해요
+    void start_windup(engine::Vec2 hero, std::size_t attack_index);
+    // 지금 공격의 예고·빈틈 시간 (성났으면 짧아져요, 19b)
+    [[nodiscard]] float windup_seconds() const;
+    [[nodiscard]] float recovery_seconds() const;
     // 한 박자 걷기 결과를 몸에 반영해요 (위치, 빠르기, 걸은 거리)
     void apply_move(engine::Vec2 new_feet, float travelled, float dt_seconds);
 
     // 상태마다 한 박자
     void step_rest(float dt_seconds, const world::MapData& map, CombatRandom& random);
     void step_wander(float dt_seconds, const world::MapData& map, CombatRandom& random);
-    void step_chase(float dt_seconds, const world::MapData& map, std::optional<engine::Vec2> hero);
+    void step_chase(float dt_seconds, const world::MapData& map, CombatRandom& random,
+                    std::optional<engine::Vec2> hero);
     void step_attack(float dt_seconds, const world::MapData& map);
     void step_return(float dt_seconds, const world::MapData& map, CombatRandom& random,
                      std::optional<engine::Vec2> hero);
@@ -135,6 +149,7 @@ private:
     float distance_moved_ = 0.0f;   // 걸은 거리의 합 (픽셀)
     bool hit_landed_ = false;       // 이번 덮치기에서 이미 맞혔나 (예고를 시작할 때 지워요)
     bool shot_ready_ = false;       // 이번 공격의 침을 아직 안 쐈나 (13c)
+    std::size_t attack_index_ = 0;  // 고른 공격 번호 (data_.attacks 안, 19b)
     TargetId id_ = 0;               // 맞는 대상 번호 (11d)
     int hp_;                        // 지금 HP (11d)
     HitReaction hit_;               // 맞으면 움찔·넉백 (무적은 없어요: 휘두르기마다 한 번만 맞으니까요)

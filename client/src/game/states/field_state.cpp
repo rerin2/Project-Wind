@@ -12,6 +12,7 @@
 #include "game/physics/tile_collision.hpp"
 #include "game/progression/hero_progress.hpp"
 #include "game/progression/hero_tuning.hpp"
+#include "game/world/boss_record.hpp"
 #include "game/items/loot_store.hpp"
 #include "game/presentation/debug_boxes.hpp"
 #include "game/presentation/footstep_lookup.hpp"
@@ -48,13 +49,18 @@ std::unique_ptr<FieldState> FieldState::create(engine::ResourceManager& resource
                                                std::string_view map_path,
                                                std::string_view player_sheet_path,
                                                engine::Vec2 viewport, HeroProgress& progress,
-                                               const ItemWorld& items, const GearWorld& gear, std::string_view spawn_id,
+                                               const ItemWorld& items, const GearWorld& gear, const WorldFlags& flags,
+                                               std::string_view spawn_id,
                                                FieldStress stress, std::string_view start_weather,
                                                std::optional<engine::Vec2> start_feet) {
     // 1) 파일 준비물: 맵, 주인공 그림 설명서, 등장 자리, 하루 색, 날씨, 효과들
     auto assets = load_field_assets(resources.content_root(), map_path, player_sheet_path, spawn_id,
                                     stress.particles);
     if (!assets) return nullptr;  // 이유는 이미 기록했어요
+    // 이미 쓰러뜨린 보스는 놓지 않아요 (명세 9.5, 19b). 그 보스의 안개 문은 언제나 열려 있어요
+    if (BossRecord::remove_defeated(assets->monsters, assets->map.map.map_id, flags) > 0) {
+        log::info("Defeated boss left out of '{}'", assets->map.map.map_id);
+    }
     assets->start_feet = start_feet;  // 저장을 불러왔으면 등장 자리 대신 그 자리 (16b)
     if (!FieldItems::drops_known(assets->monsters, items.catalog)) return nullptr;  // 드롭 아이템은 도감에 (14b)
     // 2) 그림 파일(텍스처). 없어도 체크무늬로 계속해요 (무엇이 없는지는 리소스 관리자가 기록해요)
@@ -128,6 +134,7 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
     arms_.arm(player_);                          // 끼고 있는 무기, 무거우면 느리게 (15a)
     combat_.set_hero_stats(progress_.derived());   // 칼·빛 탄 공격력의 힘·지능 보너스 (13a)
     if (assets.start_cushion) rest_.sit_on(*assets.start_cushion, player_);  // 쉬기·부활: 쿠션에 앉은 채 (13b)
+    gates_ = BossGate::from_map(map_.map);       // 안개 문 (19b). 처음엔 모두 열려 있어요
 }
 
 FieldState::~FieldState() = default;  // 코드로 만든 그림은 FieldTextures가 지워요
@@ -164,6 +171,7 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
         sounds_.add(kDodgeSound);  // 소리는 바로 모아 둬요 (17d)
     }
     combat_.step(sim_dt, player_, map_.map);  // 칼 판정, 빛 탄 만들기·날리기, 피해·넉백 주기
+    step_gates();  // 안개 문: 보스 방에 들어오면 닫고 보스를 깨워요, 싸움이 끝나면 열어요 (19b)
     runes_.step(combat_, player_);  // 쓰러뜨린 몬스터의 룬, 쓰러지면 절반 잃고 흔적, 흔적 되찾기 (13a, 14e)
     items_.step(static_cast<float>(sim_dt), combat_, player_, map_.map);  // 쓰러진 몬스터의 드롭, 자동 줍기 (14b)
     arms_.step(player_);  // 인벤토리에서 고른 무기 바꿔 끼기 (15a)
@@ -176,6 +184,18 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
     talk_.step(player_);  // E: 마을 사람에게 말 걸기 (18a). 대화창은 앱이 열어요
     // 출구를 밟았나 (쓰러졌거나 쉬는 중이면 떠나지 않아요, 12c·13b)
     exits_.step(map_.map, player_.mover().feet(), !player_.dead() && !player_.rest().active());
+}
+
+void FieldState::step_gates() {
+    // 쓰러진 주인공은 "없음": 문이 열려요 (부활하면 맵을 새로 읽어 보스도 가득 찬 HP로 돌아와요)
+    std::optional<engine::Vec2> hero;
+    if (!player_.dead()) hero = player_.mover().feet();
+    const engine::RectF hero_box = body_box(player_.mover().feet(), player_.mover().tuning().body);
+    for (auto& gate : gates_) {
+        const GateChange change = gate.update(map_.map, combat_.monster_named(gate.boss_id()), hero, hero_box);
+        if (change == GateChange::Closed) log::info("Fog gate closed: boss '{}' wakes up", gate.boss_id());
+        if (change == GateChange::Opened) log::info("Fog gate opened ('{}')", gate.boss_id());
+    }
 }
 
 // 화면을 한 장 그릴 때마다 한 번씩 불려요. (1초에 약 60번)
@@ -207,6 +227,7 @@ void FieldState::frame_update(double dt_seconds, double alpha, float hour) {
     combat_fx_.update(dt, static_cast<float>(alpha), combat_, player_, feet, fx_random_, air_fx_);
     cushion_view_.update(dt, rest_.resting_cushion(), player_.rest(), fx_random_, air_fx_);  // 피어나기, 하트·z (13b)
     npc_view_.update(dt, talk_.nearest(player_));  // 숨 쉬기·깜빡임, 가까운 사람 말풍선 (18a)
+    gate_view_.update(dt, gates_);  // 안개 문 짙어지기·걷히기, 일렁임 (19b)
     auto moving_lights = combat_fx_.lights(combat_, static_cast<float>(alpha));  // 빛 탄 빛 + 쿠션 초록 빛 (13b)
     for (const auto& light : cushion_view_.lights()) moving_lights.push_back(light);
     for (const auto& light : items_.lights()) moving_lights.push_back(light);  // 바닥 아이템 빛 (14b)
@@ -246,6 +267,7 @@ void FieldState::render(engine::RenderQueue& queue) {
     combat_fx_.queue(camera_rig_.camera(), combat_, player_, static_cast<float>(alpha_), show_collision_, queue);
     cushion_view_.queue(camera_rig_.camera(), queue);  // 쿠션과 떠오르는 하트·z (13b)
     npc_view_.queue(camera_rig_.camera(), queue);  // 마을 사람과 말풍선 (18a)
+    gate_view_.queue(camera_rig_.camera(), gates_, static_cast<float>(map_.map.tile_size), queue);  // 안개 문 (19b)
     items_.queue(camera_rig_.camera(), queue);  // 바닥 아이템과 빨려 드는 아이콘 (14b)
     runes_.queue(camera_rig_.camera(), queue);  // 룬 흔적 (14e)
     engine::queue_particles(ground_fx_, camera_rig_.camera(), textures_.particles(), engine::DrawLayer::YSorted, queue);

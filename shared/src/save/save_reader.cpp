@@ -35,7 +35,6 @@ constexpr std::int64_t kMaxCount = 999;            // 한 묶음 개수 (도감 
 constexpr std::size_t kMaxGroundMaps = 256;        // 바닥 아이템이 있는 맵
 constexpr std::size_t kMaxQuests = 256;           // 받은 퀘스트
 constexpr std::size_t kMaxQuestCounts = 16;       // 퀘스트 하나의 목표 수
-constexpr std::size_t kMaxWorldFlags = 4096;       // 월드 깃발
 constexpr std::int64_t kMaxDay = 1'000'000;        // 게임 날짜
 constexpr double kHoursPerDay = 24.0;
 

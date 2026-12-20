@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "queen_charge",
+  "windup": 0.7,
+  "active": 0.5,
+  "recovery": 1.1,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [14, -14], "size": [40, 32] },
+  "power": 1.2,
+  "knockback": 220,
+  "hitstop": 0.08,
+  "shake": 0.4,
+  "lunge": 200
+}

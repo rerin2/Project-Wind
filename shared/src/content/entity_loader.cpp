@@ -6,6 +6,7 @@
 #include "wind/content/content_path.hpp"
 #include "wind/content/json_reader.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <set>
 #include <string_view>
@@ -23,6 +24,7 @@ std::optional<world::EntityType> parse_type(std::string_view text) {
     if (text == "monster") return world::EntityType::Monster;               // 몬스터 (11a)
     if (text == "save_point") return world::EntityType::SavePoint;          // 캣닢 쿠션 (13b)
     if (text == "npc") return world::EntityType::Npc;                       // 마을 사람 (18a)
+    if (text == "boss_gate") return world::EntityType::BossGate;            // 안개 문 (19b)
     return std::nullopt;                                                     // 모르는 종류
 }
 
@@ -32,6 +34,17 @@ bool on_spawn(const world::MapData& map, world::TileCoord tile) {
         if (spawn.position == tile) return true;   // 같은 칸이면 겹쳐요
     }
     return false;  // 겹치는 등장 자리 없음
+}
+
+// 안개 문마다 지키는 몬스터(guards)가 같은 맵의 몬스터여야 해요 (19b). 아니면 문이 영영 안 닫히거나 안 열려요.
+void check_gate_targets(const std::string& file, const world::MapData& map, ErrorList& errors) {
+    for (const auto& gate : map.entities) {
+        if (gate.type != world::EntityType::BossGate) continue;
+        const bool found = std::ranges::any_of(map.entities, [&gate](const world::MapEntity& e) {
+            return e.type == world::EntityType::Monster && e.id == gate.guards;
+        });
+        if (!found) errors.add(file, "entities." + gate.id + ".guards", "no monster with id " + gate.guards);
+    }
 }
 
 }  // namespace
@@ -62,13 +75,17 @@ void parse_entities(const nlohmann::json& list, const std::string& file, world::
         const auto x = reader.integer("x", 0, map.width - 1);   // 가로 칸 (맵 안)
         const auto y = reader.integer("y", 0, map.height - 1);  // 세로 칸 (맵 안)
         // 설명 파일 (콘텐츠 폴더 안). 쿠션은 설명 파일이 없어요 (그림은 공용 props/catnip_cushion.json, 13b)
+        // 안개 문도 설명 파일 대신 지키는 몬스터 id("guards")를 적어요 (19b)
         const bool cushion = type == world::EntityType::SavePoint;
-        auto data = cushion ? std::optional<std::string>{std::string{}} : reader.content_path("data");
+        const bool gate = type == world::EntityType::BossGate;
+        auto data = cushion || gate ? std::optional<std::string>{std::string{}} : reader.content_path("data");
+        std::optional<std::string> guards = std::string{};
+        if (gate) guards = reader.string("guards", kMaxIdLength);
         std::string display_name;                                // 쿠션 이름 (선택, 13b)
         if (cushion && reader.has("display_name")) {
             if (auto name = reader.string("display_name", kMaxNameLength)) display_name = std::move(*name);
         }
-        if (!type || !id || !x || !y || !data) continue;        // 하나라도 틀리면 이 물건은 빼요
+        if (!type || !id || !x || !y || !data || !guards) continue;  // 하나라도 틀리면 이 물건은 빼요
 
         const world::TileCoord tile{static_cast<std::int32_t>(*x), static_cast<std::int32_t>(*y)};
         bool ok = true;  // 아래 검사를 모두 통과했나
@@ -93,9 +110,11 @@ void parse_entities(const nlohmann::json& list, const std::string& file, world::
             ok = false;
         }
         if (ok) {  // 다 통과한 물건만 맵에 넣어요
-            map.entities.push_back({*type, std::move(*id), tile, std::move(*data), std::move(display_name)});
+            map.entities.push_back(
+                {*type, std::move(*id), tile, std::move(*data), std::move(display_name), std::move(*guards)});
         }
     }
+    check_gate_targets(file, map, errors);  // 안개 문이 지키는 몬스터가 이 맵에 있나 (19b)
 }
 
 }  // namespace wind::content

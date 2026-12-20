@@ -1,5 +1,7 @@
 // 이 파일은 무엇을 하나요?
 // 몬스터 설명 파일을 한 칸씩 확인하며 읽는 곳이에요. (11a)
+// 19b: 공격 칸은 글자(파일 위치) 또는 묶음 { path, min_range, max_range, enraged_only }이고,
+//      성남 단계(enrage)와 보스(boss) 칸이 생겼어요.
 
 #include "wind/content/monster_loader.hpp"
 
@@ -34,6 +36,45 @@ constexpr double kMaxNotice = 2.0;          // 알아채기 멈춤 최대 (초)
 constexpr std::size_t kMaxAttacks = 6;      // 공격 목록 최대 (명세 14.4)
 constexpr double kMaxStagger = 2.0;         // 맞았을 때 움찔 최대 (초)
 constexpr std::int64_t kMaxRuneReward = 9999999;  // 한 마리가 주는 룬 상한 (보스도 넉넉히)
+constexpr double kMinEnrageHp = 0.01;       // 성나는 HP 비율 최소 (0이면 영영 안 성나요)
+constexpr double kMaxEnrageHp = 0.99;       // 최대 (1이면 처음부터 성나 있어요)
+constexpr double kMaxSpeedScale = 3.0;      // 성났을 때 빨라지는 배수 최대
+
+// 공격 목록 한 줄을 읽은 결과: 공격 파일 위치와 쓰는 거리
+struct AttackEntry {
+    std::optional<std::string> path;  // 콘텐츠 폴더 안 위치 (틀리면 없음)
+    combat::AttackChoice choice;      // 쓰는 거리 (글자 줄이면 기본값)
+    bool ok = true;                   // 묶음 칸이 모두 맞았나
+};
+
+// 공격 목록 한 줄: "attacks/x.json" 또는 { "path": ..., "min_range": 0, "max_range": 60, "enraged_only": true } (19b)
+AttackEntry read_attack_entry(JsonReader& reader, const nlohmann::json& item, const std::string& field) {
+    AttackEntry entry;
+    if (item.is_string()) {  // 글자 줄: 파일 위치만 (기본 거리)
+        entry.path = normalize_content_path(item.get<std::string>());
+        return entry;
+    }
+    if (!item.is_object()) return entry;  // 글자도 묶음도 아니면 위치 없음 (아래에서 공책에 적어요)
+    JsonReader inner(item, reader.file(), field, reader.errors());
+    entry.path = inner.content_path("path");  // 틀리면 공책에 적혀요
+    if (inner.has("min_range")) {
+        const auto min = inner.number("min_range", 0.0, kMaxRange);
+        entry.ok = entry.ok && min.has_value();
+        if (min) entry.choice.min_range = static_cast<float>(*min);
+    }
+    if (inner.has("max_range")) {
+        const auto max = inner.number("max_range", 1.0, kMaxRange);
+        entry.ok = entry.ok && max.has_value();
+        if (max) entry.choice.max_range = static_cast<float>(*max);
+    }
+    if (inner.has("enraged_only")) {
+        const auto only = inner.boolean("enraged_only");
+        entry.ok = entry.ok && only.has_value();
+        if (only) entry.choice.enraged_only = *only;
+    }
+    if (!entry.path) entry.ok = false;
+    return entry;
+}
 
 // "wander": { "radius": 40, "speed": 18, "pause": [1.0, 2.5] }
 std::optional<combat::WanderData> read_wander(JsonReader& parent) {
@@ -52,23 +93,31 @@ std::optional<combat::WanderData> read_wander(JsonReader& parent) {
                               static_cast<float>((*pause)[0]), static_cast<float>((*pause)[1])};
 }
 
-// "attacks": ["attacks/slime_hop.json"] — 공격 파일들을 읽어요 (11b). 실패한 파일의 오류도 공책에 옮겨 적어요.
-std::vector<combat::AttackData> read_attacks(JsonReader& reader, const AttackSource& load_attack) {
+// 읽은 공격 목록: 공격들과 쓰는 거리 (같은 순서)
+struct AttackList {
     std::vector<combat::AttackData> attacks;
+    std::vector<combat::AttackChoice> choices;
+};
+
+// "attacks": ["attacks/slime_hop.json", { "path": ... }] — 공격 파일들을 읽어요 (11b, 19b).
+// 실패한 파일의 오류도 공책에 옮겨 적어요.
+AttackList read_attacks(JsonReader& reader, const AttackSource& load_attack) {
+    AttackList result;
+    auto& attacks = result.attacks;
     const auto* list = reader.array("attacks", kMaxAttacks);  // 없거나 너무 많으면 공책에 적혀요
-    if (list == nullptr) return attacks;
+    if (list == nullptr) return result;
     if (list->empty()) {                                       // 공격이 하나도 없으면 덤빌 수 없어요
         reader.error("attacks", "needs at least one attack");
-        return attacks;
+        return result;
     }
     for (std::size_t i = 0; i < list->size(); ++i) {
         const auto field = reader.index_path("attacks", i);
-        const auto& item = (*list)[i];
-        const auto path = item.is_string() ? normalize_content_path(item.get<std::string>()) : std::nullopt;
-        if (!path) {                                           // 글자가 아니거나 폴더 밖이면
-            reader.error(field, "expected a path inside the content folder");
+        const auto entry = read_attack_entry(reader, (*list)[i], field);
+        if (!entry.ok || !entry.path) {                        // 위치가 틀리거나 묶음 칸이 틀리면
+            if (!entry.path) reader.error(field, "expected a path inside the content folder");
             continue;
         }
+        const auto& path = entry.path;
         auto loaded = load_attack(*path);                      // 공격 파일 읽기
         if (!loaded.ok()) {
             reader.error(field, "attack file failed to load: " + *path);
@@ -78,8 +127,64 @@ std::vector<combat::AttackData> read_attacks(JsonReader& reader, const AttackSou
             continue;
         }
         attacks.push_back(std::move(*loaded.value));
+        result.choices.push_back(entry.choice);
     }
-    return attacks;
+    return result;
+}
+
+// "enrage": { "below_hp": 0.5, "speed_scale": 1.35 } — 성남 단계 (선택, 19b). 없으면 nullopt, 틀리면 공책에 적혀요
+std::optional<combat::EnrageData> read_enrage(JsonReader& parent, bool& ok) {
+    ok = true;
+    if (!parent.has("enrage")) return std::nullopt;  // 없으면 성나지 않는 몬스터
+    const auto* object = parent.object("enrage");
+    if (object == nullptr) {  // 칸이 있는데 묶음이 아니면 틀린 것 (공책에 적혀요)
+        ok = false;
+        return std::nullopt;
+    }
+    JsonReader reader(*object, parent.file(), parent.field_path("enrage"), parent.errors());
+    const auto below = reader.number("below_hp", kMinEnrageHp, kMaxEnrageHp);
+    const auto scale = reader.number("speed_scale", 1.0, kMaxSpeedScale);
+    ok = below.has_value() && scale.has_value();
+    if (!ok) return std::nullopt;
+    return combat::EnrageData{static_cast<float>(*below), static_cast<float>(*scale)};
+}
+
+// "boss": { "teaches_spell": "comet_beam" } — 보스 (선택, 19b). 마술 id는 선택이에요
+std::optional<combat::BossData> read_boss(JsonReader& parent, bool& ok) {
+    ok = true;
+    if (!parent.has("boss")) return std::nullopt;  // 없으면 보스가 아니에요
+    const auto* object = parent.object("boss");
+    if (object == nullptr) {  // 묶음이 아니면 틀린 것 (공책에 적혀요)
+        ok = false;
+        return std::nullopt;
+    }
+    JsonReader reader(*object, parent.file(), parent.field_path("boss"), parent.errors());
+    combat::BossData boss;
+    ok = true;
+    if (reader.has("teaches_spell")) {
+        const auto spell = reader.string("teaches_spell", kMaxIdLength);
+        ok = spell.has_value() && !spell->empty();
+        if (!ok && spell) reader.error(reader.field_path("teaches_spell"), "must not be empty");
+        if (spell) boss.teaches_spell = *spell;
+    }
+    if (!ok) return std::nullopt;
+    return boss;
+}
+
+// 공격 거리 검사 (19b): 최대 거리는 attack_range 이하, 최소 < 최대, 성남 공격은 enrage가 있어야 하고,
+// 언제나 쓸 수 있는(성남 아님) 가까운 공격(최소 0)이 하나는 있어야 해요. 아니면 바짝 붙은 주인공에게 아무것도 못 해요.
+void check_attack_choices(const combat::MonsterData& data, JsonReader& reader) {
+    bool close_attack = false;  // 최소 0이고 언제나 쓸 수 있는 공격이 있나
+    for (std::size_t i = 0; i < data.attack_choices.size(); ++i) {
+        const auto& choice = data.attack_choices[i];
+        const auto field = reader.index_path("attacks", i);
+        const float max = choice.max_range > 0.0f ? choice.max_range : data.attack_range;
+        if (max > data.attack_range) reader.error(field, "max_range must not be larger than attack_range");
+        if (choice.min_range >= max) reader.error(field, "min_range must be smaller than max_range");
+        if (choice.enraged_only && !data.enrage) reader.error(field, "enraged_only needs an enrage block");
+        if (choice.min_range <= 0.0f && !choice.enraged_only) close_attack = true;
+    }
+    if (!close_attack) reader.error("attacks", "needs one attack with min_range 0 that is not enraged_only");
 }
 
 // 거리 순서 검사: 공격 거리 <= 감지 거리 <= 추적 한계 거리, 배회 반지름 + 감지 거리 <= 추적 한계 거리.
@@ -126,11 +231,20 @@ LoadResult<combat::MonsterData> parse_monster(const nlohmann::json& document, co
     const auto body = read_number_pair(reader, "body", kMinBody, kMaxBody);   // 발 상자 [가로, 세로]
     const auto hurtbox = read_hurtbox(reader);                                // 맞는 상자
     auto sprite = read_sprite_strip(reader);                                  // 그림 띠
-    auto attacks = read_attacks(reader, load_attack);                         // 공격 목록 (11b)
+    auto attack_list = read_attacks(reader, load_attack);                     // 공격 목록 (11b, 19b)
+    auto& attacks = attack_list.attacks;
     const auto stagger = reader.number("stagger_seconds", 0.0, kMaxStagger);  // 맞으면 움찔 (11d)
     std::optional<std::string> death_fx;                                      // 사라질 때 효과 (선택, 11d)
     if (reader.has("death_fx")) death_fx = reader.content_path("death_fx");    // 틀리면 공책에 적혀 거절돼요
     auto drops = read_drop_table(reader);                                     // 드롭 표 (선택, 14b)
+    bool enrage_ok = true;
+    bool boss_ok = true;
+    auto enrage = read_enrage(reader, enrage_ok);                             // 성남 단계 (선택, 19b)
+    auto boss = read_boss(reader, boss_ok);                                   // 보스 (선택, 19b)
+    if (!enrage_ok || !boss_ok) {
+        if (errors.empty()) errors.add(file, "", "enrage or boss block is invalid");
+        return {std::nullopt, errors.take()};
+    }
     if (!id || !name || !max_hp || !attack || !defense || !runes || !move_speed || !detect || !attack_range ||
         !leash || !notice || !wander || !body || !hurtbox || !sprite || attacks.empty() || !stagger || !drops) {
         if (errors.empty()) errors.add(file, "", "monster is incomplete");
@@ -154,13 +268,17 @@ LoadResult<combat::MonsterData> parse_monster(const nlohmann::json& document, co
     data.hurtbox = *hurtbox;
     data.sprite = std::move(*sprite);
     data.attacks = std::move(attacks);
+    data.attack_choices = std::move(attack_list.choices);
+    data.enrage = enrage;
+    data.boss = std::move(boss);
     data.stagger_seconds = static_cast<float>(*stagger);
     data.death_fx = std::move(death_fx);
     data.drops = std::move(*drops);
     if (reader.has("keep_away")) {  // 물러나는 거리 (선택, 13c). 틀리면 공책에 적혀서 아래에서 거절돼요
         if (const auto keep = reader.number("keep_away", 0.0, kMaxRange)) data.keep_away = static_cast<float>(*keep);
     }
-    check_ranges(data, reader);  // 거리 순서
+    check_ranges(data, reader);          // 거리 순서
+    check_attack_choices(data, reader);  // 공격마다 쓰는 거리 (19b)
     if (!errors.empty()) {
         return {std::nullopt, errors.take()};
     }

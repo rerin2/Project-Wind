@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "queen_burst",
+  "shape": "pixel",
+  "blend": "add",
+  "lifetime": [0.6, 1.2],
+  "speed": [60, 180],
+  "direction": 270,
+  "spread": 360,
+  "gravity": 120,
+  "drag": 1.2,
+  "spawn_radius": 16,
+  "start_size": [2, 4],
+  "end_size": 1,
+  "start_color": "#e0f4ffff",
+  "end_color": "#5f3fa000",
+  "fade_out": 0.5,
+  "burst": 48
+}

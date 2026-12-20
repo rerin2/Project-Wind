@@ -200,6 +200,28 @@ TEST(MapLoader, RepositoryCaveIsValid) {
     EXPECT_GE(beetles, 1);   // 동굴 전용 몬스터
 }
 
+// 19b: 보스 방에 수정 여왕이 있고, 보스 문 복도(30, 13~15)에 안개 문 세 칸이 여왕을 지켜요.
+// 문 칸은 평소에 지나갈 수 있어요 (싸우는 동안만 막혀요).
+TEST(MapLoader, RepositoryCaveHasQueenBehindFogGate) {
+    const auto result = wind::content::load_map_file(WIND_TEST_CONTENT_DIR, "maps/cave.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    const auto& map = result.value->map;
+    const auto queen = std::ranges::find_if(map.entities, [](const auto& e) {
+        return e.data == "monsters/crystal_queen.json";
+    });
+    ASSERT_NE(queen, map.entities.end());
+    int gates = 0;
+    for (const auto& entity : map.entities) {
+        if (entity.type != wind::world::EntityType::BossGate) continue;
+        ++gates;
+        EXPECT_EQ(entity.guards, queen->id);
+        EXPECT_EQ(entity.tile.x, 30);
+        EXPECT_TRUE(map.is_walkable(entity.tile));
+        EXPECT_LT(entity.tile.x, queen->tile.x);  // 문은 보스보다 입구 쪽
+    }
+    EXPECT_EQ(gates, 3);
+}
+
 // 출구 칸이 전부 벽이면 절대 못 쓰는 출구라서 거절해요. 걸어 들어갈 수 있는 칸이면 통과해요.
 // (연습용 맵에서 (1,0)은 벽, (0,1)은 풀)
 TEST(MapLoader, RejectsUnreachableExit) {

@@ -7,6 +7,7 @@
 #include "game/items/field_loot.hpp"
 #include "game/items/loot_store.hpp"
 #include "game/progression/hero_progress.hpp"
+#include "game/world/world_flags.hpp"
 #include "game/save/save_capture.hpp"
 #include "game/world/game_clock.hpp"
 
@@ -39,8 +40,9 @@ struct World {
     wind::game::GameClock clock{9.0f, 60.0f};
     std::string hero_name{"나비"};
     wind::quest::QuestLog quests;
+    wind::game::WorldFlags flags;
 
-    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests}; }
+    wind::game::SaveSources sources() { return {progress, bag, worn, quick, loot, clock, hero_name, quests, flags}; }
 };
 
 const wind::game::HeroPlace kHere{"maps/test_meadow.json", {208.0f, 408.0f}, 77, 31.5f};
@@ -69,6 +71,7 @@ void play_a_while(World& w) {
     w.quests.restore({{"village_greeting", {wind::quest::QuestState::RewardClaimed, {}}},
                       {"meadow_slimes", {wind::quest::QuestState::Active, {4}}}});  // 퀘스트 (18c)
     w.hero_name = "바람 고양이";  // 새 게임에서 지은 이름 (17a)
+    (void)w.flags.raise("boss:cave/cave_queen");  // 쓰러뜨린 보스 (19b)
 }
 
 TEST(SaveApply, CaptureThenApplyRestoresEverything) {
@@ -84,6 +87,7 @@ TEST(SaveApply, CaptureThenApplyRestoresEverything) {
     EXPECT_EQ(after.progress.level(), before.progress.level());
     EXPECT_EQ(after.progress.runes(), before.progress.runes());
     EXPECT_EQ(after.hero_name, "바람 고양이");
+    EXPECT_TRUE(after.flags.has("boss:cave/cave_queen"));  // 보스는 다시 안 나와요 (19b)
     EXPECT_EQ(after.progress.last_cushion()->id, "meadow_cushion");
     EXPECT_EQ(after.progress.trace()->amount, before.progress.trace()->amount);
     EXPECT_EQ(after.progress.spells().selected(3), "moon_blade");
