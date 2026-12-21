@@ -5,6 +5,7 @@
 
 #include "game/entities/facing.hpp"
 #include "game/combat/hero_strike.hpp"
+#include "game/combat/pillar_ring.hpp"
 #include "game/physics/body_separation.hpp"
 
 #include "wind/log.hpp"
@@ -44,6 +45,7 @@ void FieldCombat::step(double dt_seconds, PlayerMotion& player, const world::Map
     hits_.clear();   // 지난 박자 기록 지우기
     hero_hits_.clear();
     vanished_.clear();
+    bursts_.clear();
     runes_earned_ = 0;
     rune_drops_.clear();
     const auto dt = static_cast<float>(dt_seconds);
@@ -62,6 +64,7 @@ void FieldCombat::step(double dt_seconds, PlayerMotion& player, const world::Map
         monster.step(dt, map, monster_random_, hero);  // 주인공 발 위치를 보고 알아채요 (11b)
         if (!was_gone && monster.gone()) vanished_.push_back({i, monster.feet()});  // 사라짐 연출용 (11d)
         if (monster.take_shot()) enemy_shots_.fire(monster);  // 침 공격이 시작됐으면 한 방 (13c 개구리)
+        if (monster.take_burst()) bursts_.push_back({i, monster.pillar_points()});  // 기둥이 솟았어요 (19d)
     }
     resolve_monster_attacks(player);  // 6) 덮치기가 주인공에게 닿았나 (11c)
     enemy_shots_.step(dt, map, player);  // 6-2) 날아가는 침이 주인공에게 닿았나 (13c)
@@ -120,19 +123,27 @@ void FieldCombat::record_hits(const std::vector<HitEvent>& hits) {
 }
 
 // 덮치는 몬스터마다: 판정이 주인공 맞는 상자에 닿고, 주인공이 무적이 아니고, 이번 덮치기에서 처음이면 맞아요.
+// 기둥 고리(19d)는 상자 대신 주인공 발 동그라미가 기둥 동그라미에 닿는지 보고, 바깥쪽으로 밀어요.
 void FieldCombat::resolve_monster_attacks(PlayerMotion& player) {
+    const float body_radius = player.mover().tuning().body.width * 0.5f;  // 발 동그라미 (밀어내기와 같아요)
     for (auto& monster : monsters_) {
-        const auto hitbox = monster.attack_hitbox();             // 덮치는 동안만 있어요
         const combat::AttackData* attack = monster.attack();
-        if (!hitbox || attack == nullptr) continue;
-        const engine::RectF hurtbox = player.hurtbox();
-        if (!hitbox->intersects(hurtbox)) continue;              // 안 닿았어요
+        if (attack == nullptr || monster.state() != MonsterState::Attack) continue;  // 덮치는(솟는) 중만
+        engine::Vec2 direction = monster.attack_direction();     // 밀려날 방향
+        if (attack->ring) {
+            const auto points = monster.pillar_points();
+            if (!pillar_hits(points, attack->ring->pillar_radius, player.mover().feet(), body_radius)) continue;
+            direction = pillar_push(monster.ring_center(), player.mover().feet(), direction);  // 바깥으로
+        } else {
+            const auto hitbox = monster.attack_hitbox();         // 덮치는 동안만 있어요
+            if (!hitbox || !hitbox->intersects(player.hurtbox())) continue;  // 안 닿았어요
+        }
         // 무적(맞은 직후·구르기 처음)이면 이번 박자는 안 맞아요. 덮치기는 "아직 안 맞힘"으로 남아서
         // 무적이 끝났는데 아직 덮치는 중이면 그때 맞을 수 있어요.
         if (!player.can_be_hit()) continue;
         if (!monster.claim_hit()) continue;                      // 이번 덮치기에서 이미 맞혔어요
         // 피해·경직·넉백 (덮친 쪽으로 밀려나요). 침과 같은 규칙 (hero_strike, 13c)
-        hero_hits_.push_back(strike_hero(player, monster.data().attack_power, *attack, monster.attack_direction()));
+        hero_hits_.push_back(strike_hero(player, monster.data().attack_power, *attack, direction));
         log::debug("Hero hit by {} for {} (hp {}/{})", monster.name(), hero_hits_.back().amount,
                    player.health().current(), player.health().max());
     }

@@ -21,6 +21,14 @@ constexpr double kMaxProjectileSize = 64.0;
 constexpr std::int64_t kMaxProjectileCount = 16;
 constexpr double kMaxOrbitSeconds = 10.0;
 constexpr double kMaxSpreadDegrees = 180.0;  // 부채꼴 최대 각도 (반원, 19b)
+constexpr std::int64_t kMinChainCount = 2;   // 이어 하기는 적어도 두 번 (한 번이면 chain이 필요 없어요)
+constexpr std::int64_t kMaxChainCount = 5;
+constexpr double kMinChainWindup = 0.05;     // 초. 0이면 예고 없이 바로 덮쳐서 피할 수 없어요
+constexpr double kMaxChainWindup = 2.0;
+constexpr std::int64_t kMaxPillars = 16;
+constexpr double kMaxRingRadius = 200.0;     // 픽셀
+constexpr double kMinPillarRadius = 2.0;     // 픽셀
+constexpr double kMaxPillarRadius = 64.0;
 
 }  // namespace
 
@@ -61,6 +69,32 @@ std::optional<combat::HitboxShape> read_hitbox(JsonReader& parent, std::string_v
     }
     return combat::HitboxShape{static_cast<float>((*offset)[0]), static_cast<float>((*offset)[1]),
                                static_cast<float>((*size)[0]), static_cast<float>((*size)[1])};
+}
+
+std::optional<combat::AttackChain> read_chain(JsonReader& parent, const std::string& file, ErrorList& errors) {
+    const auto* object = parent.object("chain");
+    if (object == nullptr) return std::nullopt;  // 모양이 틀렸으면 object()가 이미 공책에 적었어요
+    JsonReader reader(*object, file, parent.field_path("chain"), errors);
+    const auto count = reader.integer("count", kMinChainCount, kMaxChainCount);
+    const auto windup = reader.number("windup", kMinChainWindup, kMaxChainWindup);
+    if (!count || !windup) return std::nullopt;
+    return combat::AttackChain{static_cast<int>(*count), static_cast<float>(*windup)};
+}
+
+std::optional<combat::PillarRing> read_ring(JsonReader& parent, const std::string& file, ErrorList& errors) {
+    const auto* object = parent.object("ring");
+    if (object == nullptr) return std::nullopt;
+    JsonReader reader(*object, file, parent.field_path("ring"), errors);
+    const auto count = reader.integer("count", 1, kMaxPillars);
+    const auto radius = reader.number("radius", 0.0, kMaxRingRadius);
+    const auto pillar = reader.number("pillar_radius", kMinPillarRadius, kMaxPillarRadius);
+    combat::PillarRing ring;
+    if (reader.has("burst_fx")) ring.burst_fx = reader.content_path("burst_fx");  // 틀리면 공책에 적혀요
+    if (!count || !radius || !pillar) return std::nullopt;
+    ring.count = static_cast<int>(*count);
+    ring.radius = static_cast<float>(*radius);
+    ring.pillar_radius = static_cast<float>(*pillar);
+    return ring;
 }
 
 std::optional<combat::ProjectileData> read_projectile(JsonReader& parent, const std::string& file,

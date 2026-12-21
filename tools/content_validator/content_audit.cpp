@@ -166,6 +166,8 @@ void ContentAudit::check_attacks() {
         if (!loaded.ok()) return;
         need_sound(path, "sfx", loaded.value->sfx.value_or(""));
         need_sound(path, "hit_sfx", loaded.value->hit_sfx.value_or(""));
+        const auto& ring = loaded.value->ring;  // 수정 기둥 파티클 파일 (19d)
+        if (ring && ring->burst_fx) need_effect(path, "ring.burst_fx", *ring->burst_fx);
     });
 }
 

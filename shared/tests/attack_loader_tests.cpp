@@ -170,3 +170,65 @@ TEST(AttackLoader, RejectsUnsafeOrUnknown) {
 }
 
 }  // namespace
+
+// 19d: 연속 공격(chain) 칸
+TEST(AttackLoader, ReadsChain) {
+    auto doc = make_doc();
+    doc["chain"] = {{"count", 3}, {"windup", 0.35}};
+    const auto result = parse_attack(doc, "attacks/a.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    ASSERT_TRUE(result.value->chain.has_value());
+    EXPECT_EQ(result.value->chain->count, 3);
+    EXPECT_FLOAT_EQ(result.value->chain->windup, 0.35f);
+    EXPECT_FALSE(parse_attack(make_doc(), "attacks/a.json").value->chain.has_value());  // 없으면 한 번만
+
+    for (const json& bad : {json{{"count", 1}, {"windup", 0.3}},     // 한 번은 chain이 아니에요
+                            json{{"count", 6}, {"windup", 0.3}},     // 너무 많아요
+                            json{{"count", 3}, {"windup", 0.0}},     // 예고 없이 덮치면 못 피해요
+                            json{{"count", 3}}}) {                   // 예고 칸이 없어요
+        doc["chain"] = bad;
+        const auto rejected = parse_attack(doc, "attacks/a.json");
+        EXPECT_FALSE(rejected.ok()) << bad.dump();
+    }
+}
+
+// 19d: 기둥 고리(ring) 칸
+TEST(AttackLoader, ReadsRing) {
+    auto doc = make_doc();
+    doc["ring"] = {{"count", 8}, {"radius", 64}, {"pillar_radius", 16}, {"burst_fx", "fx/pillar.json"}};
+    const auto result = parse_attack(doc, "attacks/a.json");
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    const auto& ring = *result.value->ring;
+    EXPECT_EQ(ring.count, 8);
+    EXPECT_FLOAT_EQ(ring.radius, 64.0f);
+    EXPECT_FLOAT_EQ(ring.pillar_radius, 16.0f);
+    EXPECT_EQ(ring.burst_fx, "fx/pillar.json");
+
+    for (const json& bad : {json{{"count", 0}, {"radius", 64}, {"pillar_radius", 16}},
+                            json{{"count", 17}, {"radius", 64}, {"pillar_radius", 16}},
+                            json{{"count", 8}, {"radius", 300}, {"pillar_radius", 16}},
+                            json{{"count", 8}, {"radius", 64}, {"pillar_radius", 1}},
+                            json{{"count", 8}, {"radius", 64}, {"pillar_radius", 16}, {"burst_fx", "../x.json"}}}) {
+        doc["ring"] = bad;
+        EXPECT_FALSE(parse_attack(doc, "attacks/a.json").ok()) << bad.dump();
+    }
+}
+
+// 기둥 고리는 날아가기·덮치기·이어 하기와 함께 쓸 수 없어요 (판정이 둘이 되지 않게)
+TEST(AttackLoader, RingStandsAlone) {
+    const json ring{{"count", 8}, {"radius", 64}, {"pillar_radius", 16}};
+    auto with_lunge = make_doc();
+    with_lunge["ring"] = ring;
+    with_lunge["lunge"] = 40;
+    const auto lunged = parse_attack(with_lunge, "attacks/a.json");
+    EXPECT_FALSE(lunged.ok());
+    EXPECT_TRUE(has_error_at(lunged.errors, "ring"));
+    auto with_chain = make_doc();
+    with_chain["ring"] = ring;
+    with_chain["chain"] = {{"count", 2}, {"windup", 0.3}};
+    EXPECT_FALSE(parse_attack(with_chain, "attacks/a.json").ok());
+    auto with_shot = make_doc();
+    with_shot["ring"] = ring;
+    with_shot["projectile"] = {{"speed", 100}, {"range", 100}, {"size", {4, 4}}};
+    EXPECT_FALSE(parse_attack(with_shot, "attacks/a.json").ok());
+}

@@ -545,3 +545,87 @@ TEST(MonsterBoss, EnragedWindupIsShorter) {
     for (int i = 0; i < 2; ++i) queen.step(kDt, map, random, hero);
     EXPECT_EQ(queen.state(), MonsterState::Attack);
 }
+
+// ---------------------------------------------------------------- 19d: 연속 돌격·수정 기둥 ----
+
+namespace {
+
+// 공격 하나만 가진 보스 (거리 상관없이 그 공격)
+wind::combat::MonsterData one_attack_boss(wind::combat::AttackData attack) {
+    auto data = boss_data();
+    data.attacks = {std::move(attack)};
+    data.attack_choices = {{0.0f, 0.0f, false}};
+    return data;
+}
+
+}  // namespace
+
+TEST(MonsterBoss, ChainChargesThreeTimesWithShortWindupsThenRecovers) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    auto charge = boss_data().attacks[1];  // 80픽셀 돌진, 예고 0.6초
+    charge.chain = wind::combat::AttackChain{3, 0.2f};
+    Monster queen("queen", one_attack_boss(charge), wide_center());
+    queen.wake();
+    auto hero = wide_center() + wind::engine::Vec2{100.0f, 0.0f};
+    step_until(queen, MonsterState::Attack, map, random, hero);
+    ASSERT_EQ(queen.state(), MonsterState::Attack);
+    EXPECT_EQ(queen.chain_step(), 1);
+    EXPECT_TRUE(queen.claim_hit());
+    // 첫 돌진이 끝나면 빈틈 없이 두 번째 예고. 그사이 주인공이 멀리 아래로 옮겨 가면 다시 조준해요
+    // (여왕은 돌진하며 오른쪽으로 더 가니까, 멀리 둬서 거의 아래쪽이 되게 해요)
+    hero = queen.feet() + wind::engine::Vec2{0.0f, 1000.0f};
+    step_until(queen, MonsterState::Windup, map, random, hero);
+    EXPECT_EQ(queen.chain_step(), 2);
+    EXPECT_GT(queen.attack_direction().y, 0.99f);
+    // 두 번째 예고는 0.2초 (12박자)
+    int windup_frames = 0;
+    while (queen.state() == MonsterState::Windup && windup_frames < 60) {
+        queen.step(kDt, map, random, hero);
+        ++windup_frames;
+    }
+    EXPECT_NEAR(windup_frames, 12, 1);
+    EXPECT_EQ(queen.state(), MonsterState::Attack);
+    EXPECT_TRUE(queen.claim_hit());  // 새 돌진은 다시 맞힐 수 있어요
+    step_until(queen, MonsterState::Windup, map, random, hero);
+    EXPECT_EQ(queen.chain_step(), 3);
+    // 세 번째 돌진 뒤에야 빈틈
+    step_until(queen, MonsterState::Attack, map, random, hero);
+    step_until(queen, MonsterState::Recover, map, random, hero);
+    EXPECT_EQ(queen.state(), MonsterState::Recover);
+    EXPECT_EQ(queen.chain_step(), 3);
+}
+
+TEST(MonsterBoss, ChainStopsWhenTheHeroFalls) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    auto charge = boss_data().attacks[1];
+    charge.chain = wind::combat::AttackChain{3, 0.2f};
+    Monster queen("queen", one_attack_boss(charge), wide_center());
+    queen.wake();
+    step_until(queen, MonsterState::Attack, map, random, wide_center() + wind::engine::Vec2{100.0f, 0.0f});
+    for (int i = 0; i < 60 && queen.state() == MonsterState::Attack; ++i) queen.step(kDt, map, random, std::nullopt);
+    EXPECT_EQ(queen.state(), MonsterState::Recover);  // 쓰러진 주인공에게는 또 돌진하지 않아요
+}
+
+TEST(MonsterBoss, PillarRingWarnsThenBurstsOnceWithoutContactHitbox) {
+    const auto map = wide_map();
+    CombatRandom random(1);
+    auto pillars = boss_data().attacks[0];  // 제자리 공격
+    pillars.ring = wind::combat::PillarRing{8, 64.0f, 16.0f, std::nullopt};
+    Monster queen("queen", one_attack_boss(pillars), wide_center());
+    queen.wake();
+    const auto hero = wide_center() + wind::engine::Vec2{0.0f, 60.0f};  // 아래쪽
+    EXPECT_TRUE(queen.pillar_points().empty());  // 예고 전에는 기둥 자리가 없어요
+    step_until(queen, MonsterState::Windup, map, random, hero);
+    const auto points = queen.pillar_points();
+    ASSERT_EQ(points.size(), 8u);
+    EXPECT_NEAR(points[0].y - queen.ring_center().y, 64.0f, 0.01f);  // 첫 기둥은 주인공 쪽
+    EXPECT_FALSE(queen.take_burst());                                   // 예고 중에는 안 솟아요
+    step_until(queen, MonsterState::Attack, map, random, hero);
+    EXPECT_FALSE(queen.attack_hitbox().has_value());  // 몸 판정은 없어요 (기둥이 맞혀요)
+    EXPECT_TRUE(queen.take_burst());
+    EXPECT_FALSE(queen.take_burst());                 // 한 번만
+    step_until(queen, MonsterState::Recover, map, random, hero);
+    EXPECT_EQ(queen.pillar_points().size(), 8u);      // 빈틈 동안 가라앉는 그림용으로 남아요
+}

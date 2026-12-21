@@ -74,4 +74,15 @@ public static partial class WindSynth {
         AddNote(b, rate, 0.30, 0.6, 96, 0.08, 0.002, 0.4, 2, false, 0);
         return FadeEnd(b, rate);
     }
+
+    // 수정 기둥이 땅을 뚫고 솟는 소리 (19d): 짧은 쿵 + 바스러지는 소리 + 높은 수정 울림
+    public static double[] CrystalBurst(int rate) {
+        double[] b = Silence(rate, 0.7);
+        AddSweep(b, rate, 0.0, 0.004, 0.06, 160, 50, 1, 0.8);                     // 땅이 쿵
+        AddNoise(b, rate, 0.0, 0.003, 0.07, 2400, 900, 1.5, 0.45, 81, false);     // 바위가 바스러짐
+        AddNoise(b, rate, 0.02, 0.01, 0.12, 5200, 3000, 4.0, 0.2, 82, false);     // 수정 조각이 쨍
+        AddNote(b, rate, 0.03, 0.5, 91, 0.12, 0.002, 0.18, 2, false, 0);          // 높은 수정 울림 (솔)
+        AddNote(b, rate, 0.05, 0.5, 98, 0.08, 0.002, 0.15, 2, false, 0);          // 한 옥타브 위 레
+        return FadeEnd(b, rate);
+    }
 }

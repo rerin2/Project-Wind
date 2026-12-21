@@ -22,6 +22,7 @@ add_library(wind_shared STATIC
     src/cli.cpp
     src/world/direction.cpp
     src/world/map.cpp
+    src/world/map_reach.cpp
     src/world/day_cycle.cpp
     src/content/content_path.cpp
     src/content/error_list.cpp
@@ -119,6 +120,7 @@ if(WIND_BUILD_TESTS)
         tests/quest_reward_tests.cpp
         tests/trade_tests.cpp
         tests/map_checks_tests.cpp
+        tests/map_reach_tests.cpp
         tests/training_dummy_loader_tests.cpp
         tests/monster_loader_tests.cpp
         tests/stats_tests.cpp

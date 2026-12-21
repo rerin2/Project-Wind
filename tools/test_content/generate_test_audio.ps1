@@ -9,7 +9,7 @@
 #   synth_ui.cs     메뉴: ui_move, ui_confirm, ui_back
 #   synth_field.cs  필드: 발소리 3, 휘두름 3, 맞힘 4, 피격·구르기·몬스터 사라짐, 마술 3
 #   synth_music.cs  음악: title, meadow, forest, cave
-#   synth_boss.cs   보스 (19c): 음악 boss, 포효 boss_roar
+#   synth_boss.cs   보스 (19c): 음악 boss, 포효 boss_roar, 수정 기둥 crystal_burst (19d)
 #   synth_village.cs 마을 (18a): 음악 village, 대화 글자 소리 ui_talk, 상점 거래 소리 ui_trade (18b), 퀘스트 소리 ui_quest (18c)
 # 효과음은 44100 Hz, 음악은 22050 Hz, 모두 16비트 모노 WAV예요.
 # 음악은 끝과 처음이 이어지게 만들어요: 끝에서 넘친 소리 꼬리를 처음에 더해서(빙 돌려 쓰기) 반복할 때 끊기지 않아요.
@@ -37,7 +37,7 @@ $effects = @(
     @('hit', 'Hit'), @('hit_heavy', 'HitHeavy'), @('hit_magic', 'HitMagic'), @('hit_crit', 'HitCrit'),
     @('hero_hurt', 'HeroHurt'), @('dodge', 'Dodge'), @('monster_vanish', 'MonsterVanish'),
     @('spell_star', 'SpellStar'), @('spell_moon', 'SpellMoon'), @('spell_beam', 'SpellBeam'),
-    @('boss_roar', 'BossRoar')
+    @('boss_roar', 'BossRoar'), @('crystal_burst', 'CrystalBurst')
 )
 foreach ($e in $effects) {
     $samples = [WindSynth]::($e[1]).Invoke($sfxRate)

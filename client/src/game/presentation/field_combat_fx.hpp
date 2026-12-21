@@ -20,6 +20,7 @@
 #include "engine/fx/particle_random.hpp"
 #include "engine/light/light.hpp"
 #include "engine/render/render_queue.hpp"
+#include "game/monsters/pillar_burst_event.hpp"
 #include "game/presentation/beam_view.hpp"
 #include "game/presentation/combat_view.hpp"
 #include "game/presentation/damage_numbers.hpp"
@@ -88,6 +89,9 @@ private:
     // 다 사라진 몬스터 자리에서 사라짐 파티클을 터뜨려요 (11d)
     void play_vanish(const MonsterVanishEvent& vanish, const FieldCombat& combat, engine::ParticleRandom& random,
                      engine::ParticlePool& air_fx) const;
+    // 수정 기둥이 솟은 일 하나를 흔들림·파티클로 바꿔요 (19d)
+    void play_burst(const PillarBurstEvent& burst, const FieldCombat& combat, engine::ParticleRandom& random,
+                    engine::ParticlePool& air_fx);
     // 모아 둔 맞은 일 하나를 번쩍임·흔들림·숫자·불꽃으로 바꿔요
     void play_hit(const HitEvent& hit, const FieldCombat& combat, engine::ParticleRandom& random,
                   engine::ParticlePool& air_fx);
@@ -113,6 +117,7 @@ private:
     std::vector<ProjectileEndEvent> pending_ends_;  // 지난 화면 뒤에 사라진 빛 탄
     std::vector<HeroHitEvent> pending_hero_hits_;   // 지난 화면 뒤에 주인공이 맞은 일 (11c)
     std::vector<MonsterVanishEvent> pending_vanished_;  // 지난 화면 뒤에 다 사라진 몬스터 (11d)
+    std::vector<PillarBurstEvent> pending_bursts_;      // 지난 화면 뒤에 솟은 수정 기둥 (19d)
     const std::map<std::string, engine::ParticleEffect>* monster_fx_;  // 몬스터 사라짐 효과 (없으면 nullptr)
     std::vector<RuneDropEvent> pending_drops_;    // 지난 화면 뒤에 룬이 나온 자리 (13c)
     RuneOrbs runes_;                              // 빨려 드는 룬 알갱이 (13c)

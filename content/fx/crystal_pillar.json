@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "crystal_pillar",
+  "shape": "pixel",
+  "blend": "add",
+  "lifetime": [0.3, 0.6],
+  "speed": [40, 110],
+  "direction": 270,
+  "spread": 120,
+  "gravity": 260,
+  "drag": 0.8,
+  "spawn_radius": 5,
+  "start_size": [1, 3],
+  "end_size": 1,
+  "start_color": "#e8e0ffff",
+  "end_color": "#6a48c000",
+  "fade_out": 0.4,
+  "burst": 10
+}

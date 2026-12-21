@@ -7,6 +7,7 @@
 #include "game/presentation/enemy_bar_drawing.hpp"
 #include "game/presentation/monster_marks.hpp"
 #include "game/presentation/monster_pose.hpp"
+#include "game/presentation/pillar_marks.hpp"
 #include "game/presentation/shadow_drawing.hpp"
 
 #include <algorithm>
@@ -16,6 +17,25 @@
 
 namespace wind::game {
 namespace {
+
+// 수정 기둥 빛 (19d): 솟은 기둥 고리를 보랏빛으로 비춰요. 값의 이유는 VISUALS.md "Boss show"
+constexpr engine::Color kPillarLightColor{176, 124, 232, 255};
+constexpr float kPillarLightPad = 30.0f;        // 고리 반지름보다 이만큼 더 넓게
+constexpr float kPillarLightIntensity = 0.7f;   // 다 솟았을 때 밝기
+
+// 기둥이 솟은 뒤 흐른 시간 (초). 솟는 중이면 판정 시간, 빈틈이면 판정 시간 + 빈틈 시간. 그 밖에는 음수
+float seconds_since_burst(const Monster& monster) {
+    const combat::AttackData* attack = monster.attack();
+    if (attack == nullptr || !attack->ring) return -1.0f;
+    if (monster.state() == MonsterState::Attack) return monster.state_seconds();
+    if (monster.state() == MonsterState::Recover) return attack->active + monster.state_seconds();
+    return -1.0f;
+}
+
+// 기둥 하나의 바닥 경고: 기둥 동그라미 크기의 둥근 표시
+TelegraphShape pillar_shape(engine::Vec2 point, float pillar_radius) {
+    return TelegraphShape{point, point, pillar_radius * 2.0f};
+}
 
 // 발밑 그림자 (슬라임은 납작하고 넓어서 몸통 폭 정도)
 constexpr float kShadowWidth = 18.0f;
@@ -111,6 +131,7 @@ void MonsterView::queue(const engine::Camera2D& camera, std::span<const Monster>
         if (monsters[i].gone()) continue;                    // 다 사라진 몬스터는 그리지 않아요 (11d)
         queue_telegraph_mark(camera, monsters[i], queue);   // 바닥 경고 (몸·그림자 아래)
         queue_monster(camera, monsters[i], i, alpha, queue);
+        queue_pillars(camera, monsters[i], show_boxes, queue);  // 수정 기둥 (19d)
         if (show_boxes) queue_boxes(camera, monsters[i], queue);
     }
 }
@@ -170,14 +191,48 @@ std::vector<engine::Light> MonsterView::lights(std::span<const Monster> monsters
         if (const auto shape = telegraph_shape(monster)) {  // 예고 중인 몬스터마다 붉은 빛 하나
             result.push_back(telegraph_light(*shape, monster.state_progress()));
         }
+        if (const auto light = pillar_light(monster)) result.push_back(*light);  // 기둥 고리 (19d)
     }
     return result;
+}
+
+std::optional<engine::Light> MonsterView::pillar_light(const Monster& monster) {
+    const combat::AttackData* attack = monster.attack();
+    if (attack == nullptr || !attack->ring) return std::nullopt;
+    const float radius = attack->ring->radius + kPillarLightPad;
+    if (monster.state() == MonsterState::Windup) {  // 예고: 고리 전체를 덮는 붉은 빛
+        const TelegraphShape whole{monster.ring_center(), monster.ring_center(), radius * 2.0f};
+        return telegraph_light(whole, monster.state_progress());
+    }
+    const float height = pillar_height(seconds_since_burst(monster));  // 솟은 동안: 보랏빛
+    if (height <= 0.0f) return std::nullopt;
+    engine::Light light;
+    light.position = monster.ring_center();
+    light.radius = radius;
+    light.color = kPillarLightColor;
+    light.intensity = kPillarLightIntensity * height;
+    return light;
+}
+
+void MonsterView::queue_pillars(const engine::Camera2D& camera, const Monster& monster, bool show_boxes,
+                                engine::RenderQueue& queue) const {
+    const float height = pillar_height(seconds_since_burst(monster));
+    if (height <= 0.0f) return;
+    const combat::AttackData* attack = monster.attack();
+    for (const engine::Vec2 point : monster.pillar_points()) {
+        queue_crystal_pillar(camera, point, height, queue);
+        if (show_boxes && monster.state() == MonsterState::Attack) {  // F4: 맞히는 동그라미를 감싸는 네모
+            const float r = attack->ring->pillar_radius;
+            queue.push_fill(engine::DrawLayer::DebugOverlay, 1.0f, to_screen(camera, {point.x - r, point.y - r, r * 2.0f, r * 2.0f}),
+                            kHitboxColor);
+        }
+    }
 }
 
 std::optional<TelegraphShape> MonsterView::telegraph_shape(const Monster& monster) {
     const auto end = monster.lunge_end();          // 예고 중일 때만 있어요
     const combat::AttackData* attack = monster.attack();
-    if (!end || attack == nullptr) return std::nullopt;
+    if (!end || attack == nullptr || attack->ring) return std::nullopt;  // 기둥 고리는 기둥마다 따로 (19d)
     // 덮칠 길: 지금 발에서 덮치기 끝까지, 히트박스가 앞으로 나간 만큼 더 (바닥이라 위아래 lift는 빼요)
     const engine::Vec2 ahead = monster.attack_direction() * attack->hitbox.forward;
     return TelegraphShape{monster.feet() + ahead, *end + ahead, attack->hitbox.width};
@@ -187,6 +242,12 @@ void MonsterView::queue_telegraph_mark(const engine::Camera2D& camera, const Mon
                                        engine::RenderQueue& queue) const {
     if (const auto shape = telegraph_shape(monster)) {
         queue_telegraph(camera, glow_, *shape, monster.state_progress(), monster.feet().y, queue);
+    }
+    const combat::AttackData* attack = monster.attack();
+    if (attack == nullptr || !attack->ring || monster.state() != MonsterState::Windup) return;
+    for (const engine::Vec2 point : monster.pillar_points()) {  // 기둥이 솟을 자리마다 붉은 동그라미 (19d)
+        queue_telegraph(camera, glow_, pillar_shape(point, attack->ring->pillar_radius), monster.state_progress(),
+                        point.y, queue);
     }
 }
 

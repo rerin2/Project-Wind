@@ -52,7 +52,7 @@ Executables are written to `build\<preset>\bin\`.
 
 Like `build.ps1`, `run_tests.ps1` loads the MSVC developer environment first, so it also works on a PC where `ctest` comes only with Visual Studio and is not on `PATH`. When running `ctest` by hand, dot-source `scripts\dev_environment.ps1` first.
 
-The run on 2026-11-10 passed 182/182 tests: GoogleTest cases for the shared and client modules, including validation of the repository's real test map and sprite sheet.
+The run on 2026-12-21 (phase 19d) passed 1156/1156 tests: GoogleTest cases for the shared, client and validator modules, including a full check of the repository's real `content/` folder. What the tests cover, the latest results and the play-test list: [TESTING.md](TESTING.md).
 
 ## 4. Run
 
@@ -63,7 +63,29 @@ The run on 2026-11-10 passed 182/182 tests: GoogleTest cases for the shared and 
 
 Pass `-Preset windows-release` to run the Release build. The client lists its options with `--help`.
 
-Controls: arrow keys / WASD move, Shift (held) run, J / Z attack, Space (or K / X) dodge, F3 debug overlay (hidden at start), F4 collision overlay, F5 skip 3 hours, F6 next weather, F7 UI test panel (↑/↓ choose, Enter press, Esc close), F12 screenshot, Esc quit.
+Without `--new-game` or `--continue` the game opens on the title screen (new game, continue, settings, quit). A new game starts in the village.
+
+Controls (default keys; change them in Settings → keys):
+
+| Key | Action |
+|---|---|
+| Arrow keys / WASD | move |
+| Shift (held) | run |
+| J / Z | attack (press again for the combo) |
+| Space / K / X | dodge |
+| L / C | cast the chosen spell (hold for the comet beam) |
+| Q | next spell |
+| E | talk, rest at a cat-nip cushion |
+| 1–4 | quick item slots |
+| I | bag |
+| Esc / Tab | pause menu (bag, equipment, spells, stats, quests, settings) |
+| Enter / Esc | confirm / back in menus; skip the boss entrance scene |
+| F3 / F4 | debug panel / collision boxes |
+| F5 / F6 | skip 3 hours / next weather (checks) |
+| F7 | UI test panel |
+| F12 | screenshot |
+
+Close the window to quit (the pause menu can also go back to the title).
 
 Screenshots go to `%APPDATA%\ProjectWIND\screenshots` (640×360 BMP). For automated checks, save frames without pressing keys:
 

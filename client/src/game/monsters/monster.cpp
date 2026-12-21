@@ -6,6 +6,7 @@
 
 #include "game/combat/combat_random.hpp"
 #include "game/combat/hitbox_placement.hpp"
+#include "game/combat/pillar_ring.hpp"
 #include "game/entities/facing.hpp"
 #include "game/monsters/monster_moves.hpp"
 #include "game/monsters/monster_senses.hpp"
@@ -75,7 +76,7 @@ void Monster::step(float dt_seconds, const world::MapData& map, CombatRandom& ra
             if (move != nullptr && state_seconds_ >= windup_seconds()) enter(MonsterState::Attack);
             break;
         case MonsterState::Attack:
-            step_attack(dt_seconds, map);
+            step_attack(dt_seconds, map, hero);
             break;
         case MonsterState::Recover:        // 빈틈이 끝나면 계속 쫓을지 돌아갈지 정해요
             if (move == nullptr || state_seconds_ >= recovery_seconds()) after_recover(hero);
@@ -125,7 +126,10 @@ bool Monster::enraged() const {
 
 float Monster::windup_seconds() const {
     const combat::AttackData* move = attack();
-    return move != nullptr ? move->windup / monster_tempo(data_, enraged()) : 0.0f;  // 성나면 짧아요
+    if (move == nullptr) return 0.0f;
+    // 연속 공격의 두 번째부터는 짧은 예고 (19d)
+    const float windup = chain_step_ > 1 && move->chain ? move->chain->windup : move->windup;
+    return windup / monster_tempo(data_, enraged());  // 성나면 짧아요
 }
 
 float Monster::recovery_seconds() const {
@@ -143,8 +147,8 @@ std::optional<engine::Vec2> Monster::lunge_end() const {
 
 std::optional<engine::RectF> Monster::attack_hitbox() const {
     const combat::AttackData* move = attack();
-    // 침을 쏘는 공격(13c)은 몸으로 부딪히지 않아요: 판정은 날아가는 침이 해요 (FieldCombat)
-    if (state_ != MonsterState::Attack || move == nullptr || move->projectile) return std::nullopt;
+    // 침을 쏘는 공격(13c)과 기둥 고리(19d)는 몸으로 부딪히지 않아요: 판정은 침·기둥이 해요 (FieldCombat)
+    if (state_ != MonsterState::Attack || move == nullptr || move->projectile || move->ring) return std::nullopt;
     // 히트박스는 4방향 기준이라, 덮칠 방향에 가장 가까운 방향으로 놓아요
     const world::Direction facing = facing_from_vector(attack_direction_, world::Direction::Down);
     return place_hitbox(move->hitbox, feet_, facing);
@@ -194,6 +198,7 @@ void Monster::enter(MonsterState state) {
     stuck_seconds_ = 0.0f;
     // 날아가는 공격(침)이면 공격을 시작하는 순간 한 방을 쏠 준비 (13c). 그 밖에는 쏠 것이 없어요.
     shot_ready_ = state == MonsterState::Attack && attack() != nullptr && attack()->projectile.has_value();
+    burst_ready_ = state == MonsterState::Attack && attack() != nullptr && attack()->ring.has_value();  // 19d
 }
 
 void Monster::start_idle(CombatRandom& random) {
@@ -225,7 +230,21 @@ void Monster::start_windup(engine::Vec2 hero, std::size_t attack_index) {
     const engine::Vec2 toward = engine::normalized(hero - feet_);  // 주인공 쪽
     if (engine::length(toward) > 0.0f) attack_direction_ = toward;  // 겹쳐 있으면 지난 방향 그대로
     hit_landed_ = false;                                            // 새 공격: 아직 아무도 안 맞혔어요
+    chain_step_ = 1;                                                // 연속 공격이면 첫 번째부터 (19d)
+    ring_center_ = feet_;                                           // 기둥 고리 가운데 (19d)
     enter(MonsterState::Windup);
+}
+
+bool Monster::chain_next(std::optional<engine::Vec2> hero) {
+    const combat::AttackData* move = attack();
+    if (move == nullptr || !move->chain || chain_step_ >= move->chain->count) return false;  // 다 했어요
+    if (!monster_can_keep_chasing(data_, feet_, home_, hero)) return false;  // 주인공이 쓰러졌거나 너무 멀어요
+    const engine::Vec2 toward = engine::normalized(*hero - feet_);           // 다시 조준
+    if (engine::length(toward) > 0.0f) attack_direction_ = toward;
+    hit_landed_ = false;                                                     // 새 돌격: 다시 맞힐 수 있어요
+    ++chain_step_;
+    enter(MonsterState::Windup);                                             // 짧은 예고 (windup_seconds)
+    return true;
 }
 
 void Monster::apply_move(engine::Vec2 new_feet, float travelled, float dt_seconds) {
@@ -272,7 +291,7 @@ void Monster::step_chase(float dt_seconds, const world::MapData& map, CombatRand
     apply_move(step.feet, step.travelled, dt_seconds);
 }
 
-void Monster::step_attack(float dt_seconds, const world::MapData& map) {
+void Monster::step_attack(float dt_seconds, const world::MapData& map, std::optional<engine::Vec2> hero) {
     const combat::AttackData* move = attack();
     if (move == nullptr) {                     // 공격이 없는 몬스터는 덮칠 수 없어요 (예고로 오지 않지만 안전하게)
         enter(MonsterState::Recover);
@@ -286,7 +305,8 @@ void Monster::step_attack(float dt_seconds, const world::MapData& map) {
         const MonsterStep step = step_along(map, body(), feet_, attack_direction_, speed * moving);
         apply_move(step.feet, step.travelled, dt_seconds);
     }
-    if (state_seconds_ >= move->active) enter(MonsterState::Recover);  // 판정 끝: 빈틈
+    if (state_seconds_ < move->active) return;
+    if (!chain_next(hero)) enter(MonsterState::Recover);  // 판정 끝: 연속 공격이 남았으면 또, 아니면 빈틈
 }
 
 void Monster::step_return(float dt_seconds, const world::MapData& map, CombatRandom& random,
@@ -311,6 +331,18 @@ void Monster::after_recover(std::optional<engine::Vec2> hero) {
 
 bool Monster::take_shot() {
     return std::exchange(shot_ready_, false);  // 한 번만 (FieldCombat이 침 한 방을 만들어요)
+}
+
+bool Monster::take_burst() {
+    return std::exchange(burst_ready_, false);  // 한 번만 (FieldCombat이 솟음 일을 남겨요, 19d)
+}
+
+std::vector<engine::Vec2> Monster::pillar_points() const {
+    const combat::AttackData* move = attack();
+    if (move == nullptr || !move->ring) return {};
+    // 예고·솟음·빈틈 동안 (빈틈에는 그림만 가라앉아요. 맞히기는 솟는 동안만, FieldCombat)
+    if (state_ != MonsterState::Windup && state_ != MonsterState::Attack && state_ != MonsterState::Recover) return {};
+    return game::pillar_points(ring_center_, attack_direction_, *move->ring);
 }
 
 // 너무 가까우면 주인공 반대쪽으로 한 걸음 물러나요 (개구리, 13c). 막혀서 못 물러나면 false

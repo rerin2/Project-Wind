@@ -400,18 +400,27 @@ TEST(MonsterLoader, CrystalQueenIsABossWithThreePatterns) {
     ASSERT_TRUE(data.enrage.has_value());
     EXPECT_FLOAT_EQ(data.enrage->below_hp, 0.5f);
     EXPECT_GT(data.enrage->speed_scale, 1.0f);
-    ASSERT_EQ(data.attacks.size(), 3u);
+    ASSERT_EQ(data.attacks.size(), 5u);  // 내려찍기·수정 기둥·돌격·수정 조각·연속 돌격 (19d에 둘 더함)
     const auto& slam = data.attacks[0];
     EXPECT_FLOAT_EQ(slam.lunge, 0.0f);                   // 제자리 내려찍기
     EXPECT_GT(slam.hitbox.length, data.body_width * 2);  // 몸 둘레를 넓게
     EXPECT_FLOAT_EQ(data.attack_choices[0].min_range, 0.0f);
-    const auto& charge = data.attacks[1];
-    EXPECT_GT(charge.lunge, data.attack_choices[1].min_range);  // 멀리서 길게 돌진
-    const auto& shards = data.attacks[2];
+    const auto& pillars = data.attacks[1];  // 19d: 둘레 고리 기둥, 성나기 전에도 써요
+    ASSERT_TRUE(pillars.ring.has_value());
+    EXPECT_GT(pillars.ring->radius - pillars.ring->pillar_radius, data.body_width * 0.5f);  // 몸 바로 옆은 안전
+    EXPECT_FALSE(data.attack_choices[1].enraged_only);
+    const auto& charge = data.attacks[2];
+    EXPECT_GT(charge.lunge, data.attack_choices[2].min_range);  // 멀리서 길게 돌진
+    const auto& shards = data.attacks[3];
     ASSERT_TRUE(shards.projectile.has_value());
     EXPECT_EQ(shards.projectile->count, 3);
     EXPECT_GT(shards.projectile->spread_degrees, 0.0f);
-    EXPECT_TRUE(data.attack_choices[2].enraged_only);
+    EXPECT_TRUE(data.attack_choices[3].enraged_only);
+    const auto& chain = data.attacks[4];    // 19d: 성나면 세 번 연속 돌격
+    ASSERT_TRUE(chain.chain.has_value());
+    EXPECT_EQ(chain.chain->count, 3);
+    EXPECT_LT(chain.chain->windup, chain.windup);
+    EXPECT_TRUE(data.attack_choices[4].enraged_only);
     EXPECT_EQ(data.sprite.frame_width, 64);  // 64x64 큰 그림
 }
 

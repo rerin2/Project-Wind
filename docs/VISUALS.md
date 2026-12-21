@@ -163,6 +163,8 @@ Boss show (19c, `game/presentation/boss_show`, `boss_intro`, app `boss_hud`):
 | Boss light | `#b07ce8`, radius 120 px, intensity 0.55, pulse 0.4 Hz depth 0.25. Roar adds radius +70 and intensity +0.45; a windup adds intensity +0.25 |
 | Win flash | white, at most 85 %, fades at 1.8/s, scaled by the flash setting. Shake 0.8 |
 | Shadows | monsters wider than 30 px get a shadow 60 % of the frame width (the queen gets 38 × 13 px). Smaller monsters keep 18 × 6 |
+| Crystal pillars (19d) | windup: a red ground circle (the attack-warning glow, 2 × pillar radius) at every pillar, plus one red light over the whole ring. Burst: each pillar is three pixel blocks in the Y-sorted layer, base 10 px, middle 8 px, tip 4 × 6 px, 30 px tall, body `#9678e8`, lit left edge `#e2d4ff`, shaded right edge `#6046b4`, tip `#f4f0ff`. Rises in 0.08 s, stands until 0.45 s, sinks by 0.75 s (`game/presentation/pillar_marks`). A violet light `#b07ce8` (ring radius + 30 px, intensity 0.7 × height) lights the ring. Each pillar throws 10 lavender sparks (`fx/crystal_pillar.json`), the screen shakes 0.45, and `crystal_burst` sounds once |
+| Chain charge (19d) | each repeat shows the usual red warning line, so the player sees every new aim |
 
 Map travel fade: black, 0.35 s out (`in_quad`) and 0.35 s in (`out_quad`).
 

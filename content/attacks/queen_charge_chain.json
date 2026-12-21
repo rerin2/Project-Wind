@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "queen_charge_chain",
+  "windup": 0.7,
+  "active": 0.45,
+  "recovery": 1.4,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [14, -14], "size": [40, 32] },
+  "power": 1.0,
+  "knockback": 220,
+  "hitstop": 0.08,
+  "shake": 0.35,
+  "lunge": 180,
+  "chain": { "count": 3, "windup": 0.45 }
+}

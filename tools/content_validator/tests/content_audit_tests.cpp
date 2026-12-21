@@ -159,6 +159,18 @@ TEST(ContentAudit, FindsBrokenQuests) {
     EXPECT_EQ(copy.count(), 4u);
 }
 
+// 19d: 걸어서 못 가는 곳에 놓인 몬스터를 찾아요. (10, 1)은 벽에 둘러싸인 작은 바닥 한 칸이에요.
+// 등장 자리 두 곳에서 각각 못 닿으니 두 번 알려요.
+TEST(ContentAudit, FindsThingsThatCannotBeReached) {
+    ContentCopy copy("reach");
+    copy.change("maps/cave.json", "\"id\": \"cave_bat_1\", \"x\": 14, \"y\": 10",
+                "\"id\": \"cave_bat_1\", \"x\": 10, \"y\": 1");
+    copy.audit();
+    EXPECT_TRUE(copy.found("maps/cave.json", "entity cannot be reached from spawn point default"));
+    EXPECT_TRUE(copy.found("maps/cave.json", "entity cannot be reached from spawn point from_forest"));
+    EXPECT_EQ(copy.count(), 2u);
+}
+
 // 19b: 보스가 가르치는 마술은 있어야 하고, 안개 문은 보스를 지켜야 해요
 TEST(ContentAudit, FindsBrokenBossReferences) {
     ContentCopy copy("boss");

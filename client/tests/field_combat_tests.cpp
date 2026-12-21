@@ -519,3 +519,62 @@ TEST(FieldCombat, MonsterEngagedWhileSlimeNoticesHero) {
     }
     EXPECT_TRUE(engaged);
 }
+
+// ---------------------------------------------------------------- 19d: 수정 기둥 고리 ----
+
+// 저장소의 진짜 여왕에서 수정 기둥 공격만 남겨요 (고리 반지름 64, 기둥 16)
+wind::game::Monster make_pillar_queen(float feet_x) {
+    auto data = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/crystal_queen.json");
+    EXPECT_TRUE(data.ok());
+    auto queen = std::move(*data.value);
+    const auto pillars = std::find_if(queen.attacks.begin(), queen.attacks.end(),
+                                      [](const auto& a) { return a.ring.has_value(); });
+    EXPECT_NE(pillars, queen.attacks.end());
+    queen.attacks = {*pillars};
+    queen.attack_choices = {{0.0f, 0.0f, false}};
+    return wind::game::Monster("queen", std::move(queen), {feet_x, 300.0f});
+}
+
+// 주인공이 고리 위(64픽셀)에 서 있으면 기둥에 한 번 맞고, 기둥이 솟은 일이 한 번 남아요
+TEST(FieldCombat, PillarRingHitsHeroStandingOnTheRing) {
+    auto player = make_player();  // 발 (100, 300)
+    FieldCombat combat({}, 1, 0.0f, {make_pillar_queen(164.0f)});
+    combat.monster_named("queen")->wake();
+    const auto map = open_map();
+    std::vector<wind::game::HeroHitEvent> hits;
+    int bursts = 0;
+    for (int i = 0; i < 60 * 4; ++i) {  // 알아채기 1.0 + 예고 0.9 + 솟음 0.25 + 빈틈 1.0 안쪽
+        player.step(kDt, {}, false, map);
+        combat.step(kDt, player, map);
+        hits.insert(hits.end(), combat.hero_hits().begin(), combat.hero_hits().end());
+        bursts += static_cast<int>(combat.bursts().size());
+        if (bursts > 0 && combat.monsters()[0].state() == wind::game::MonsterState::Recover) break;
+    }
+    EXPECT_EQ(bursts, 1);
+    ASSERT_EQ(hits.size(), 1u);              // 여러 기둥에 닿아도 한 번만
+    EXPECT_LT(hits[0].direction.x, -0.9f);   // 고리 바깥(왼쪽)으로 밀려요
+    EXPECT_LT(player.health().current(), 100);
+}
+
+// 여왕 몸에 바짝 붙어 있으면 고리 안쪽이라 안 맞아요
+TEST(FieldCombat, PillarRingMissesHeroHuggingTheQueen) {
+    auto player = make_player();
+    FieldCombat combat({}, 1, 0.0f, {make_pillar_queen(124.0f)});  // 24픽셀: 고리 안쪽
+    combat.monster_named("queen")->wake();
+    const auto map = open_map();
+    int bursts = 0;
+    std::vector<wind::game::HeroHitEvent> hits;
+    for (int i = 0; i < 60 * 4 && bursts == 0; ++i) {
+        player.step(kDt, {}, false, map);
+        combat.step(kDt, player, map);
+        hits.insert(hits.end(), combat.hero_hits().begin(), combat.hero_hits().end());
+        bursts += static_cast<int>(combat.bursts().size());
+    }
+    for (int i = 0; i < 30; ++i) {  // 솟는 동안 끝까지
+        player.step(kDt, {}, false, map);
+        combat.step(kDt, player, map);
+        hits.insert(hits.end(), combat.hero_hits().begin(), combat.hero_hits().end());
+    }
+    EXPECT_EQ(bursts, 1);
+    EXPECT_TRUE(hits.empty());
+}

@@ -29,6 +29,9 @@ void FieldSounds::collect(const FieldCombat& combat, const PlayerMotion& player)
     for (const auto& hit : combat.hits()) add_hit(hit);
     for (std::size_t i = 0; i < combat.hero_hits().size(); ++i) add(kHeroHurtSound);
     for (std::size_t i = 0; i < combat.vanished().size(); ++i) add(kVanishSound);
+    for (const auto& burst : combat.bursts()) {  // 수정 기둥이 솟는 소리: 그 공격의 sfx (19d)
+        if (burst.index < combat.monsters().size()) add_swing(combat.monsters()[burst.index].attack());
+    }
 }
 
 void FieldSounds::walk(float distance, bool moving, std::string_view footstep) {

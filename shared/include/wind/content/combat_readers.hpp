@@ -30,6 +30,14 @@ namespace wind::content {
                                                             const std::string& file,
                                                             ErrorList& errors);
 
+// "chain" 묶음 (19d): { "count": 2~5, "windup": 초 }
+[[nodiscard]] std::optional<combat::AttackChain> read_chain(JsonReader& parent, const std::string& file,
+                                                           ErrorList& errors);
+
+// "ring" 묶음 (19d): { "count": 1~16, "radius": 픽셀, "pillar_radius": 픽셀, "burst_fx": 효과 파일(선택) }
+[[nodiscard]] std::optional<combat::PillarRing> read_ring(JsonReader& parent, const std::string& file,
+                                                         ErrorList& errors);
+
 // "projectile" 묶음
 [[nodiscard]] std::optional<combat::ProjectileData> read_projectile(JsonReader& parent,
                                                                    const std::string& file,

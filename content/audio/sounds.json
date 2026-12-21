@@ -29,7 +29,8 @@
     { "id": "spell_moon", "file": "audio/sfx/spell_moon.wav", "volume": 0.5, "max_voices": 2, "pitch_jitter": 0.05 },
     { "id": "spell_beam", "file": "audio/sfx/spell_beam.wav", "volume": 0.5, "max_voices": 1 },
 
-    { "id": "boss_roar", "file": "audio/sfx/boss_roar.wav", "volume": 0.7, "max_voices": 1 }
+    { "id": "boss_roar", "file": "audio/sfx/boss_roar.wav", "volume": 0.7, "max_voices": 1 },
+    { "id": "crystal_burst", "file": "audio/sfx/crystal_burst.wav", "volume": 0.65, "max_voices": 2 }
   ],
   "music": [
     { "id": "title", "file": "audio/music/title.wav", "volume": 0.7 },

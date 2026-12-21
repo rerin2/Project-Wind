@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "queen_pillars",
+  "windup": 0.9,
+  "active": 0.25,
+  "recovery": 1.0,
+  "cancel_window": [0, 0],
+  "hitbox": { "offset": [0, 0], "size": [1, 1] },
+  "power": 1.1,
+  "knockback": 200,
+  "hitstop": 0.08,
+  "shake": 0.45,
+  "sfx": "crystal_burst",
+  "ring": { "count": 8, "radius": 64, "pillar_radius": 16, "burst_fx": "fx/crystal_pillar.json" }
+}

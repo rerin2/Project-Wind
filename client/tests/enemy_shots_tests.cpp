@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 using wind::engine::Vec2;
@@ -101,7 +102,10 @@ TEST(EnemyShots, QueenShardsFanOut) {
     auto data = wind::content::load_monster_file(WIND_TEST_CONTENT_DIR, "monsters/crystal_queen.json");
     ASSERT_TRUE(data.ok());
     auto shards_only = *data.value;
-    shards_only.attacks = {data.value->attacks[2]};  // 수정 조각만 (지금 공격 = 0번)
+    const auto& attacks = data.value->attacks;  // 날아가는 공격(수정 조각)만 남겨요 (지금 공격 = 0번)
+    const auto shards = std::find_if(attacks.begin(), attacks.end(), [](const auto& a) { return a.projectile; });
+    ASSERT_NE(shards, attacks.end());
+    shards_only.attacks = {*shards};
     shards_only.attack_choices.clear();
     const wind::game::Monster queen("q", shards_only, {640.0f, 320.0f});
     wind::game::EnemyShots shots;

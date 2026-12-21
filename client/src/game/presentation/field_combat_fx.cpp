@@ -79,6 +79,8 @@ void FieldCombatFx::collect(const FieldCombat& combat) {
     pending_hero_hits_.insert(pending_hero_hits_.end(), hero_hits.begin(), hero_hits.end());
     const auto& vanished = combat.vanished();
     pending_vanished_.insert(pending_vanished_.end(), vanished.begin(), vanished.end());
+    const auto& bursts = combat.bursts();  // 솟은 수정 기둥 (19d)
+    pending_bursts_.insert(pending_bursts_.end(), bursts.begin(), bursts.end());
     const auto& drops = combat.rune_drops();  // 룬이 나온 자리 (13c)
     pending_drops_.insert(pending_drops_.end(), drops.begin(), drops.end());
     const auto& spit_ends = combat.enemy_shots().ended();  // 사라진 침 (13c)
@@ -106,6 +108,8 @@ void FieldCombatFx::update(float dt_seconds, float alpha, const FieldCombat& com
         play_vanish(vanish, combat, random, air_fx);
     }
     pending_vanished_.clear();
+    for (const auto& burst : pending_bursts_) play_burst(burst, combat, random, air_fx);  // 쿵 + 수정 조각 (19d)
+    pending_bursts_.clear();
     for (const auto& drop : pending_drops_) runes_.spawn(drop.at, drop.amount, random);  // 룬 알갱이 톡 (13c)
     pending_drops_.clear();
     for (const auto& end : pending_spit_ends_) {  // 침이 사라진 자리에서 초록 방울이 톡 (13c)
@@ -144,6 +148,19 @@ void FieldCombatFx::play_vanish(const MonsterVanishEvent& vanish, const FieldCom
     if (it == monster_fx_->end()) return;                               // 파일을 못 읽었으면 효과만 빠져요
     // 몸 가운데 높이(발에서 조금 위)에서 사방으로 튀어요
     (void)engine::emit_burst(it->second, {vanish.at.x, vanish.at.y - kVanishLift}, 0.0f, random, air_fx);
+}
+
+// 수정 기둥이 솟은 순간: 공격의 흔들림 한 번, 기둥 자리마다 파티클 (파일은 ring.burst_fx)
+void FieldCombatFx::play_burst(const PillarBurstEvent& burst, const FieldCombat& combat,
+                               engine::ParticleRandom& random, engine::ParticlePool& air_fx) {
+    if (burst.index >= combat.monsters().size()) return;
+    const combat::AttackData* attack = combat.monsters()[burst.index].attack();
+    if (attack == nullptr || !attack->ring) return;
+    shake_.add(attack->shake);
+    if (monster_fx_ == nullptr || !attack->ring->burst_fx) return;
+    const auto it = monster_fx_->find(*attack->ring->burst_fx);
+    if (it == monster_fx_->end()) return;  // 파일을 못 읽었으면 파티클만 빠져요
+    for (const engine::Vec2 point : burst.points) (void)engine::emit_burst(it->second, point, 0.0f, random, air_fx);
 }
 
 void FieldCombatFx::play_hit(const HitEvent& hit, const FieldCombat& combat,

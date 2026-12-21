@@ -101,6 +101,7 @@ add_library(wind_game_core STATIC
     src/game/combat/hit_resolution.cpp
     src/game/combat/hero_strike.cpp
     src/game/combat/enemy_shots.cpp
+    src/game/combat/pillar_ring.cpp
     src/game/monsters/monster.cpp
     src/game/monsters/monster_moves.cpp
     src/game/monsters/monster_senses.cpp
@@ -119,6 +120,7 @@ add_library(wind_game_core STATIC
     src/game/presentation/hero_blink.cpp
     src/game/presentation/death_fx.cpp
     src/game/presentation/monster_view.cpp
+    src/game/presentation/pillar_marks.cpp
     src/game/presentation/slash_arc.cpp
     src/game/presentation/ambient_particles.cpp
     src/game/presentation/field_lighting.cpp
@@ -363,6 +365,7 @@ if(WIND_BUILD_TESTS)
         tests/field_runes_tests.cpp
         tests/rune_trace_view_tests.cpp
         tests/enemy_shots_tests.cpp
+        tests/pillar_ring_tests.cpp
         tests/monster_senses_tests.cpp
         tests/monster_tests.cpp
         tests/monster_tactics_tests.cpp

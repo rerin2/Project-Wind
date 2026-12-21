@@ -72,6 +72,12 @@ LoadResult<combat::AttackData> parse_attack(const nlohmann::json& document,
     if (reader.has("projectile")) {  // 날아가는 공격 (선택). 틀리면 공책에 적혀서 아래에서 거절돼요
         attack.projectile = read_projectile(reader, file, errors);
     }
+    if (reader.has("chain")) attack.chain = read_chain(reader, file, errors);  // 연속 공격 (선택, 19d)
+    if (reader.has("ring")) attack.ring = read_ring(reader, file, errors);     // 기둥 고리 (선택, 19d)
+    // 기둥 고리는 제자리에서 솟는 공격이라 날아가거나 덮치거나 이어 하지 않아요 (판정이 하나만 남게)
+    if (attack.ring && (attack.projectile || attack.chain || attack.lunge > 0.0f)) {
+        reader.error("ring", "cannot be used with projectile, chain or lunge");
+    }
     read_optional_path(reader, "fx", attack.fx);
     attack.sfx = read_optional_sound_id(reader, "sfx");          // 소리 id (17d)
     attack.hit_sfx = read_optional_sound_id(reader, "hit_sfx");

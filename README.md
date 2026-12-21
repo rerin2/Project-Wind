@@ -6,6 +6,8 @@ All game content and branding are original. See [docs/MASTER_SPEC.md](docs/MASTE
 
 ## Status
 
+**Phase 19d-1 — whole-game checks.** Every map is checked so that each exit, monster, villager and cushion can be reached on foot from wherever you arrive. The first playable checklist is complete, with the tests behind each item listed in [docs/TESTING.md](docs/TESTING.md). The crystal queen also learnt two new moves: a ring of crystal pillars bursting out of the ground around her, and, once enraged, three charges in a row. Next is a full play test from the title to the crystal queen.
+
 **Phase 19c — boss show.** When the fog seals the boss door, black bars slide in, the camera zooms in on the crystal queen and she roars as her name appears. Press Enter or Esc to skip. Her health bar fills along the bottom of the screen and a new boss song takes over. Beat her and time slows, the screen flashes white, and the music falls quiet before the cave song returns.
 
 **Phase 19b — the crystal queen.** Past the cave cushion, step through the boss door and a violet fog seals it behind you. The crystal queen wakes up: she slams the ground when you are close and charges when you keep away. At half health she turns faster and spits fans of crystal shards. Beat her for 1,500 runes and the comet beam spell. She stays gone for good, even after resting or reloading.

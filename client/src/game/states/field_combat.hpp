@@ -28,6 +28,7 @@
 #include "game/combat/training_dummy.hpp"
 #include "game/monsters/monster.hpp"
 #include "game/monsters/monster_vanish_event.hpp"
+#include "game/monsters/pillar_burst_event.hpp"
 #include "game/entities/player_motion.hpp"
 
 #include "wind/progression/derived_stats.hpp"
@@ -75,6 +76,8 @@ public:
     [[nodiscard]] const std::vector<HeroHitEvent>& hero_hits() const { return hero_hits_; }
     // 이번 박자에 다 사라진(쓰러진 뒤 0.5초) 몬스터들 (다음 박자에 지워져요, 11d)
     [[nodiscard]] const std::vector<MonsterVanishEvent>& vanished() const { return vanished_; }
+    // 이번 박자에 수정 기둥이 솟은 일 (다음 박자에 지워져요, 19d 연출용)
+    [[nodiscard]] const std::vector<PillarBurstEvent>& bursts() const { return bursts_; }
     // 이번 박자에 맞은 일(허수아비·주인공) 중 가장 긴 멈칫 시간 (아무도 안 맞았으면 0). 히트스톱에 넘겨요.
     [[nodiscard]] float strongest_hitstop() const;
     // 이번 박자에 주인공이 마지막 한 방을 맞고 쓰러졌나요? (12b: 슬로모션 시작)
@@ -115,6 +118,7 @@ private:
     std::vector<HitEvent> hits_;              // 이번 박자에 맞은 일
     std::vector<HeroHitEvent> hero_hits_;     // 이번 박자에 주인공이 맞은 일 (11c)
     std::vector<MonsterVanishEvent> vanished_;  // 이번 박자에 다 사라진 몬스터 (11d)
+    std::vector<PillarBurstEvent> bursts_;      // 이번 박자에 솟은 수정 기둥 (19d)
     std::optional<HitEvent> last_hit_;        // 마지막으로 맞은 일
     CombatRandom random_;                     // 치명타 주사위 (시드가 있어 재현 가능)
     CombatRandom monster_random_;             // 몬스터 행동 주사위 (치명타와 따로: 칼질이 걷는 길을 바꾸지 않게)

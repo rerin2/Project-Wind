@@ -9,6 +9,7 @@
 #include "wind/content/training_dummy_loader.hpp"
 #include "wind/content/weather_loader.hpp"
 #include "wind/save/save_alias_loader.hpp"
+#include "wind/world/map_reach.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -43,6 +44,7 @@ void ContentAudit::check_maps() {
         check_tiles(map, loaded.value->tileset);
         check_ambience(path, map.ambience);
         check_entities(path, map);
+        check_reach(path, map);
         maps_.emplace(path, std::move(map));
     });
 }
@@ -122,6 +124,34 @@ void ContentAudit::check_gate(const std::string& path, const world::MapData& map
             problem(path, "entities." + gate.id + ".guards", "guarded monster is not a boss: " + entity.data);
         }
         return;
+    }
+}
+
+// 막히는 곳 찾기 (19d): 등장 자리마다 걸어서 닿는 칸을 퍼뜨려 보고,
+// 출구·다른 등장 자리·물건(몬스터, 쿠션, 마을 사람…) 중 못 닿는 것이 있으면 알려요.
+// 어느 등장 자리로 들어오든 맵 전체를 다닐 수 있어야 플레이어가 갇히지 않아요.
+// 안개 문은 평소 열려 있으니 지나갈 수 있는 칸으로 셉니다(싸움 중에만 막혀요).
+void ContentAudit::check_reach(const std::string& path, const world::MapData& map) {
+    for (const auto& spawn : map.spawn_points) {
+        if (!map.is_walkable(spawn.position)) continue;  // 벽 위 등장 자리는 맵 읽기에서 이미 알려요
+        const auto reached = world::reachable_from(map, spawn.position);
+        const std::string from = " from spawn point " + spawn.id;
+        for (std::size_t i = 0; i < map.exits.size(); ++i) {
+            const auto& exit = map.exits[i];
+            if (!world::reaches_area(map, reached, exit.area_min, exit.area_max)) {
+                problem(path, "exits[" + std::to_string(i) + "]", "exit cannot be reached" + from);
+            }
+        }
+        for (const auto& other : map.spawn_points) {
+            if (!world::reaches(map, reached, other.position)) {
+                problem(path, "spawn_points." + other.id, "spawn point cannot be reached" + from);
+            }
+        }
+        for (const auto& entity : map.entities) {
+            if (!world::reaches(map, reached, entity.tile)) {
+                problem(path, "entities." + entity.id, "entity cannot be reached" + from);
+            }
+        }
     }
 }
 

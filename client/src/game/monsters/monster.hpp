@@ -28,6 +28,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace wind::game {
 
@@ -101,6 +102,14 @@ public:
     bool claim_hit();
     // 침을 쏠 때인가요? (날아가는 공격이 막 시작된 박자에 한 번만 true, 13c). FieldCombat이 침 한 방을 만들어요.
     bool take_shot();
+    // 기둥이 솟을 때인가요? (기둥 고리 공격의 판정이 막 시작된 박자에 한 번만 true, 19d)
+    bool take_burst();
+    // 기둥 고리 공격의 기둥 자리 (예고·솟음·빈틈 동안만, 아니면 빈 목록, 19d). 첫 기둥은 예고 때 주인공 쪽이에요.
+    [[nodiscard]] std::vector<engine::Vec2> pillar_points() const;
+    // 기둥 고리의 가운데 (예고를 시작할 때 발 위치, 19d)
+    [[nodiscard]] engine::Vec2 ring_center() const { return ring_center_; }
+    // 연속 공격에서 이번이 몇 번째인가요? (1부터, 연속이 아니면 늘 1, 19d)
+    [[nodiscard]] int chain_step() const { return chain_step_; }
     // 밖에서 밀어요 (11c: 몸끼리 밀어내기). 벽에 닿으면 벽을 따라 미끄러져요. 상태는 바꾸지 않아요.
     void shove(engine::Vec2 delta, const world::MapData& map);
 
@@ -124,7 +133,9 @@ private:
     void step_wander(float dt_seconds, const world::MapData& map, CombatRandom& random);
     void step_chase(float dt_seconds, const world::MapData& map, CombatRandom& random,
                     std::optional<engine::Vec2> hero);
-    void step_attack(float dt_seconds, const world::MapData& map);
+    void step_attack(float dt_seconds, const world::MapData& map, std::optional<engine::Vec2> hero);
+    // 연속 공격이 남았으면 주인공 쪽으로 다시 조준해서 짧은 예고로 넘어가요 (19d). 넘어갔으면 true
+    bool chain_next(std::optional<engine::Vec2> hero);
     void step_return(float dt_seconds, const world::MapData& map, CombatRandom& random,
                      std::optional<engine::Vec2> hero);
     // 후딜이 끝났을 때: 계속 쫓을지, 돌아갈지
@@ -149,6 +160,9 @@ private:
     float distance_moved_ = 0.0f;   // 걸은 거리의 합 (픽셀)
     bool hit_landed_ = false;       // 이번 덮치기에서 이미 맞혔나 (예고를 시작할 때 지워요)
     bool shot_ready_ = false;       // 이번 공격의 침을 아직 안 쐈나 (13c)
+    bool burst_ready_ = false;      // 이번 공격의 기둥이 아직 안 솟았나 (19d)
+    int chain_step_ = 1;            // 연속 공격에서 몇 번째인가 (19d)
+    engine::Vec2 ring_center_;      // 기둥 고리 가운데 (예고 때 발 위치, 19d)
     std::size_t attack_index_ = 0;  // 고른 공격 번호 (data_.attacks 안, 19b)
     TargetId id_ = 0;               // 맞는 대상 번호 (11d)
     int hp_;                        // 지금 HP (11d)

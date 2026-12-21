@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Phase 19d-1 — whole-game checks
+- Two new crystal queen patterns (decided with the developer): **crystal pillars** rise on a ring around her after 0.9 s of red ground circles (safe hugging her or far away), and when enraged a **chain charge** of three re-aimed charges. Attack files gain optional `ring` and `chain` blocks (loader, validator `ring.burst_fx`, tests). New sound `crystal_burst`, effect `fx/crystal_pillar.json`, pixel pillars with a violet light.
+- Reach check: the content validator now walks every map from every spawn point (`world::reachable_from`, four directions) and reports any exit, spawn point or entity that cannot be reached on foot. The real content has none.
+- `docs/TESTING.md`: kinds of checks, latest results, evidence for each item of the first playable checklist, and the play-test list for 19d-2. All checklist items in spec 24 are ticked.
+- `docs/BUILD.md`: current test count, title screen, and the full key table.
+- Rule (CLAUDE.md, spec 2.4): files are split by class and job, not by line count.
+- 1156 CTest tests; `wind_content_validator` reports 0 problems; smoke runs of all four maps and a `--continue` load show no warnings.
+
 ### Phase 19c — boss show
 - Entrance scene when the fog gate closes: black bars, camera to the queen, smooth 2× zoom, roar (new sound `boss_roar`), title card. Game time stops during it, and Enter or Esc skips it. It plays on every try.
 - Boss HP bar at the bottom centre: fills up after the scene, slow damage trail, 50 % enrage notch, changes colour when she is enraged.

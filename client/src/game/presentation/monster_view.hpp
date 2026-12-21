@@ -50,6 +50,11 @@ private:
     // 예고 중이면 바닥 표시 모양 (덮칠 길), 아니면 없음
     [[nodiscard]] static std::optional<TelegraphShape> telegraph_shape(const Monster& monster);
     // 공격 예고 중이면 덮칠 길을 바닥에 붉게 (판정과 같은 "지금 박자" 위치)
+    // 기둥 고리 공격의 빛: 예고 중이면 붉게, 솟은 동안 보랏빛 (19d)
+    [[nodiscard]] static std::optional<engine::Light> pillar_light(const Monster& monster);
+    // 솟은 수정 기둥들 (F4면 맞히는 자리도, 19d)
+    void queue_pillars(const engine::Camera2D& camera, const Monster& monster, bool show_boxes,
+                       engine::RenderQueue& queue) const;
     void queue_telegraph_mark(const engine::Camera2D& camera, const Monster& monster,
                               engine::RenderQueue& queue) const;
     // F4 상자는 판정과 같은 "지금 박자" 위치에 그려요 (보간하지 않아요)

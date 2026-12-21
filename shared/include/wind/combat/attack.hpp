@@ -6,6 +6,7 @@
 //   준비(windup) -> 판정(active, 이때만 맞아요) -> 후딜(recovery, 빈틈)
 // 숫자는 content/attacks/*.json 파일에서 읽어요. 코드에 숫자를 박아 두지 않아요.
 
+#include "wind/combat/attack_patterns.hpp"
 #include "wind/combat/projectile_data.hpp"
 
 #include <optional>
@@ -40,6 +41,8 @@ struct AttackData {
     int mp_cost = 0;               // 시작할 때 쓰는 MP (보통 0)
     float lunge = 0.0f;            // 판정 구간 동안 몸이 앞으로 나가는 거리 (픽셀, 선택, 몬스터 덮치기 11b)
     std::optional<ProjectileData> projectile;  // 날아가는 공격이면 있어요 (선택, 9.2)
+    std::optional<AttackChain> chain;          // 이어서 또 하는 공격이면 있어요 (선택, 19d 연속 돌격)
+    std::optional<PillarRing> ring;            // 둘레에 기둥이 솟는 공격이면 있어요 (선택, 19d 수정 기둥)
     std::optional<std::string> fx;          // 맞을 때 효과 파일 (선택)
     std::optional<std::string> sfx;         // 휘두를 때 소리 id (선택, 17d. 예: "swing")
     std::optional<std::string> hit_sfx;     // 맞혔을 때 소리 id (선택, 17d. 예: "hit")
