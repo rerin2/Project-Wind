@@ -148,7 +148,21 @@ Cave tiles (19a, spec 6.1 "cave = cool blue"), drawn by `generate_test_content.p
 
 수정 여왕 갑옷벌레 `crystal_queen` (19b boss, `generate_cave_content.ps1`, 64 × 64 frames, feet at (32, 58)): twice the beetle, a deep violet shell (`#3a2e60` / `#5c4e8c`, shine `#8c80be`) under a crown of five ice-blue crystals, highest in the middle, with a violet gem (`#b060d0`) in the centre of the shell and gold eyes. Windup frame: body 3 px lower, legs spread, crown cores glow white, gem brightens, eyes red, white-tipped jaws open. She vanishes in `fx/queen_burst.json` (48 additive pixels, white-blue to violet, 0.6–1.2 s).
 
-Boss fog gate (19b, `game/presentation/boss_gate_view`): closed gate tiles get a violet fog fill `rgba(120, 96, 170, 150)` and three lavender bands `rgba(196, 176, 236, 110)`. The bands are 3 px thick and sway ±3 px at 2.2 rad/s, offset per band and per row. The fog thickens in 0.4 s when the gate closes and clears in 0.6 s when it opens. It is drawn in the Y-sorted layer at the tile's bottom edge, before lighting, so the dark cave tints it. The entrance scene, boss lighting, health bar and camera zoom are 19c.
+Boss fog gate (19b, `game/presentation/boss_gate_view`): closed gate tiles get a violet fog fill `rgba(120, 96, 170, 150)` and three lavender bands `rgba(196, 176, 236, 110)`. The bands are 3 px thick and sway ±3 px at 2.2 rad/s, offset per band and per row. The fog thickens in 0.4 s when the gate closes and clears in 0.6 s when it opens. It is drawn in the Y-sorted layer at the tile's bottom edge, before lighting, so the dark cave tints it. The entrance scene, boss lighting, health bar and camera zoom are 19c (below).
+
+Boss show (19c, `game/presentation/boss_show`, `boss_intro`, app `boss_hud`):
+
+| What | Value |
+|---|---|
+| Black bars | 36 px top and bottom, black. In over 0.4 s (`out_quad`), out over the last 0.4 s (`in_quad`) |
+| Camera | to the queen's body (feet − half the sprite origin) over 1.0 s (`in_out_quad`); back over 0.8 s from 3.4 s. In the cave the boss room is at the map's right edge, so the camera is already at the map border and moves little |
+| Zoom | 1× → 2× over 0.5 s (`out_quad`) after the pan, 2× → 1× over 0.5 s (`in_out_quad`) from 3.2 s. Centred on the queen's body on screen |
+| Roar | at 1.5 s: windup frame, 8 % taller, 4 % narrower, ±1 px shiver at 60 rad/s. Rises in 0.15 s, holds 0.75 s, settles in 0.3 s. Shake 0.6 (trauma unit of attack `shake`) |
+| Title | 1.8–3.5 s, fades 0.3 s. Epithet `#c4b0ec` Regular 12 px, name `#f4f0ff` Title font 24 px with 28 px lavender lines 10 px from the text. Placed at 70 % of the screen height, under the zoomed queen |
+| Boss bar | 280 × 6 px inside a 1 px `#10131c` border, bottom edge 42 px above the screen bottom (10 px above the quick slots). Empty `#282c3c`, trail `#faeec4`, fill `#c84058`, enraged `#de5cd6`, enrage notch 1 px `rgba(240, 232, 200, 200)`. Name Bold 12 px `#ece4fa` above its left end. Appears at 2.5/s and fills at 1.2/s; the trail waits 0.4 s and drains at 0.5/s; fades out at 1.2/s |
+| Boss light | `#b07ce8`, radius 120 px, intensity 0.55, pulse 0.4 Hz depth 0.25. Roar adds radius +70 and intensity +0.45; a windup adds intensity +0.25 |
+| Win flash | white, at most 85 %, fades at 1.8/s, scaled by the flash setting. Shake 0.8 |
+| Shadows | monsters wider than 30 px get a shadow 60 % of the frame width (the queen gets 38 × 13 px). Smaller monsters keep 18 × 6 |
 
 Map travel fade: black, 0.35 s out (`in_quad`) and 0.35 s in (`out_quad`).
 

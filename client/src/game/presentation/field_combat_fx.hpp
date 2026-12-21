@@ -75,6 +75,12 @@ public:
     [[nodiscard]] std::vector<engine::Light> lights(const FieldCombat& combat, float alpha) const;
     // 카메라를 옮길 흔들림 (픽셀)
     [[nodiscard]] engine::Vec2 shake_offset() const { return shake_.offset(); }
+    // 싸움 밖의 흔들림을 더해요 (19c 보스 포효·쓰러짐). shake: 공격 데이터의 shake와 같은 단위
+    void add_shake(float shake) { shake_.add(shake); }
+    // 보스 포효 자세 0~1 (19c 등장 장면)
+    void set_boss_roar(float amount) { monster_view_.set_boss_roar(amount); }
+    // 번쩍임 세기 0~1 (접근성, 19c 보스 쓰러짐 하얀 화면도 이걸 곱해요)
+    [[nodiscard]] float flash_strength() const { return flash_strength_; }
     // 떠 있는 피해 숫자 (app 층이 글자로 그려요)
     [[nodiscard]] const DamageNumbers& damage_numbers() const { return numbers_; }
 
@@ -91,6 +97,7 @@ private:
 
     CombatView view_;
     MonsterView monster_view_;
+    float flash_strength_ = 1.0f;  // 번쩍임 세기 (접근성, 19c 보스 하얀 화면)
     SlashArc slash_;
     SlashArc moon_slash_;                         // 달빛 칼날 칼자국 (15c)
     std::optional<combat::SpellLight> moon_light_;  // 달빛 칼날 빛 (15c)

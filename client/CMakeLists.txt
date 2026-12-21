@@ -34,6 +34,7 @@ add_library(wind_engine_core STATIC
     src/engine/animation/sprite_sheet_loader.cpp
     src/engine/render/render_queue.cpp
     src/engine/render/desaturate.cpp
+    src/engine/render/zoom_window.cpp
     src/engine/fx/particle_pool.cpp
     src/engine/fx/particle_random.cpp
     src/engine/fx/particle_spawn.cpp
@@ -133,6 +134,8 @@ add_library(wind_game_core STATIC
     src/game/presentation/cushion_view.cpp
     src/game/presentation/npc_view.cpp
     src/game/presentation/boss_gate_view.cpp
+    src/game/presentation/boss_intro.cpp
+    src/game/presentation/boss_show.cpp
     src/game/presentation/debug_boxes.cpp
     src/game/presentation/rune_orbs.cpp
     src/game/presentation/loot_view.cpp
@@ -150,6 +153,7 @@ add_library(wind_game_core STATIC
     src/game/world/exit_watcher.cpp
     src/game/world/npc.cpp
     src/game/world/boss_gate.cpp
+    src/game/states/field_boss.cpp
     src/game/world/world_flags.cpp
     src/game/world/boss_record.cpp
     src/game/shop/shop_counter.cpp
@@ -227,6 +231,7 @@ add_executable(wind_client
     src/app/quest_alerts.cpp
     src/app/damage_number_drawing.cpp
     src/app/loot_toast_drawing.cpp
+    src/app/boss_hud.cpp
     src/app/bag_screen_view.cpp
     src/app/item_hud.cpp
     src/app/pause_menu_panel.cpp
@@ -267,6 +272,7 @@ add_executable(wind_client
     src/app/field_audio.cpp
     src/engine/render/renderer.cpp
     src/engine/render/frame_readback.cpp
+    src/engine/render/frame_zoom.cpp
     src/engine/render/surface_painter.cpp
     src/engine/render/text_renderer.cpp
     src/engine/resources/resource_manager.cpp
@@ -361,6 +367,9 @@ if(WIND_BUILD_TESTS)
         tests/monster_tests.cpp
         tests/monster_tactics_tests.cpp
         tests/boss_gate_tests.cpp
+        tests/boss_intro_tests.cpp
+        tests/boss_show_tests.cpp
+        tests/field_boss_tests.cpp
         tests/boss_record_tests.cpp
         tests/world_flags_tests.cpp
         tests/monster_pose_tests.cpp
@@ -369,6 +378,7 @@ if(WIND_BUILD_TESTS)
         tests/hero_blink_tests.cpp
         tests/death_fx_tests.cpp
         tests/desaturate_tests.cpp
+        tests/zoom_window_tests.cpp
         tests/field_combat_fx_tests.cpp
         tests/slash_arc_tests.cpp
         tests/combat_view_tests.cpp

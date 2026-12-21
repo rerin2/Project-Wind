@@ -480,6 +480,19 @@ Code: `client/src/game/monsters/monster_tactics.*` (attack choice, enrage), `Mon
 - **Never again:** the flag is saved in `world_flags` (no schema change, SAVE_FORMAT.md). Resting, respawning or reloading leaves her out of the map.
 - Balance note: the starting longsword does 14 − 5 = 9 a hit (about 53 hits). The fight is meant for a levelled hero or spells, which comes up again in 19d's play test.
 
+### Boss show (phase 19c, spec 6.8)
+
+Decided with the developer (2026-12-21): the full entrance scene plays on every try and can be skipped; the zoom eases smoothly; a win gets slow motion, a white flash and a music rest; the boss has its own synthesised song.
+
+Code: `game/states/field_boss` (gates + show, moved out of `FieldState`), `game/presentation/boss_show`, `boss_intro`, app `boss_hud`, `Renderer::apply_zoom`. Tests: `boss_intro_tests`, `boss_show_tests`, `field_boss_tests`, `zoom_window_tests`, `input_gate_tests`, `monster_loader_tests`, `content_audit_tests`.
+
+- **Entrance scene (about 4.3 s):** it starts when the fog gate closes. Game time stops: the app runs no fixed steps and gives the field no keys, as when a dialogue is open. So the queen cannot attack and the hero cannot move, and no input is stored for later. The pause menu cannot open. Black bars slide in. The camera moves to the queen and zooms to 2×. She roars (sound `boss_roar`, a shake, rearing pose and a brighter light). Her name appears with the epithet 수정 동굴의 주인. Then the zoom and camera return and the bars leave. The normal HUD is hidden during the scene.
+- **Skip:** Enter or Esc jumps to the way back (about 1.1 s). The camera and zoom ease back from where they were, and the roar and title are skipped. The scene plays again on every try after the hero falls.
+- After the scene the queen still takes her 1.0 s "!" pause, then fights. This gives the player a moment to get ready.
+- **Boss bar:** it sits at the bottom centre, above the quick slots, with the name above it. It fills up from empty when the scene ends. Damage leaves a slow cream trail. A notch marks 50 % (her enrage point), and the bar turns pink-violet once she is enraged. It fades out after a win (once the trail reaches 0) or when the hero falls. The small bar and the "!" over a boss are not drawn.
+- **Music:** the boss song `boss` plays while the gate is closed (crossfade 1.5 s). After a win the music fades out, there are 2.5 s of quiet, then the cave song returns. If the hero falls, the cave song returns at once.
+- **Win:** slow motion as when the hero falls (0.3× back to 1× over 1.5 s, `SimTimeScale`), a big shake, and a white flash. The flash is scaled by the flash setting and is at most 85 % white, fading in about 0.55 s. The 19b banner and autosave follow.
+
 ## Bodies pushing apart (phase 11c, spec 7.3)
 
 Code: `client/src/game/physics/body_separation.*`, `FieldCombat::separate`. Tested in `body_separation_tests.cpp`, `field_combat_tests.cpp`.

@@ -5,6 +5,8 @@
 #include "engine/render/renderer.hpp"
 
 #include "engine/render/frame_readback.hpp"
+#include "engine/render/frame_zoom.hpp"
+#include "engine/render/zoom_window.hpp"
 #include "engine/render/surface_painter.hpp"
 
 #include "wind/log.hpp"
@@ -74,8 +76,8 @@ Renderer::~Renderer() {
     for (const auto& [id, texture] : textures_) {
         SDL_DestroyTexture(texture);
     }
-    // 화면 크기 도화지 셋(그림, 빛 지도, 흑백용)도 버려요.
-    for (SDL_Texture* screen : {frame_target_, light_target_, gray_scratch_}) {
+    // 화면 크기 도화지 넷(그림, 빛 지도, 흑백용, 줌용)도 버려요.
+    for (SDL_Texture* screen : {frame_target_, light_target_, gray_scratch_, zoom_scratch_}) {
         if (screen != nullptr) SDL_DestroyTexture(screen);
     }
 }
@@ -105,6 +107,9 @@ bool Renderer::set_logical_size(std::int32_t width, std::int32_t height) {
     // 도화지를 그대로 덮어써요(NONE). 못 만들어도 게임은 계속돼요 (쓰러졌을 때 흑백만 안 돼요).
     (void)remake_screen_texture(renderer_, gray_scratch_, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
                                 SDL_BLENDMODE_NONE, width, height, "grayscale texture");
+    // 줌용 도화지 (19c): 못 만들어도 게임은 계속돼요 (보스 등장 장면에서 줌만 안 돼요).
+    (void)remake_screen_texture(renderer_, zoom_scratch_, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET,
+                                SDL_BLENDMODE_NONE, width, height, "zoom texture");
     logical_size_ = {static_cast<float>(width), static_cast<float>(height)};
     return true;
 }
@@ -156,6 +161,13 @@ void Renderer::apply_desaturation(float amount) {
         return;
     }
     ++stats_.draw_calls;
+}
+
+void Renderer::apply_zoom(Vec2 focus, float zoom) {
+    if (!(zoom > 1.001f) || zoom_scratch_ == nullptr) return;  // 줌 없음, 또는 줌용 도화지가 없어요
+    if (zoom_frame(renderer_, frame_target_, zoom_scratch_, zoom_window(logical_size_, focus, zoom))) {
+        stats_.draw_calls += 2;  // 베끼기 + 키워 붙이기
+    }
 }
 
 // 순서표에 적힌 대로 하나씩 그려요.

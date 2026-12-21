@@ -163,9 +163,13 @@ TEST(ContentAudit, FindsBrokenQuests) {
 TEST(ContentAudit, FindsBrokenBossReferences) {
     ContentCopy copy("boss");
     copy.change("monsters/crystal_queen.json", "\"comet_beam\"", "\"comet_bam\"");
+    copy.change("monsters/crystal_queen.json", "\"music\": \"boss\"", "\"music\": \"bos\"");      // 19c
+    copy.change("monsters/crystal_queen.json", "\"roar_sfx\": \"boss_roar\"", "\"roar_sfx\": \"roar\"");  // 19c
     copy.change("maps/cave.json", "\"guards\": \"cave_queen\"", "\"guards\": \"cave_beetle_1\"");
     copy.audit();
     EXPECT_TRUE(copy.found("monsters/crystal_queen.json", "unknown spell: comet_bam"));
     EXPECT_TRUE(copy.found("maps/cave.json", "guarded monster is not a boss"));
-    EXPECT_EQ(copy.count(), 2u);
+    EXPECT_TRUE(copy.found("monsters/crystal_queen.json", "unknown music id: bos"));
+    EXPECT_TRUE(copy.found("monsters/crystal_queen.json", "unknown sound id: roar"));
+    EXPECT_EQ(copy.count(), 4u);
 }

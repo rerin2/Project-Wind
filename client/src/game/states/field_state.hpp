@@ -31,9 +31,9 @@
 #include "game/presentation/field_combat_fx.hpp"
 #include "game/presentation/field_effects.hpp"
 #include "game/presentation/field_sounds.hpp"
-#include "game/presentation/boss_gate_view.hpp"
 #include "game/presentation/npc_view.hpp"
 #include "game/states/field_assets.hpp"
+#include "game/states/field_boss.hpp"
 #include "game/states/field_combat.hpp"
 #include "game/states/field_rest.hpp"
 #include "game/states/field_arms.hpp"
@@ -42,7 +42,6 @@
 #include "game/states/field_sprites.hpp"
 #include "game/states/field_talk.hpp"
 #include "game/states/field_runes.hpp"
-#include "game/world/boss_gate.hpp"
 #include "game/world/exit_watcher.hpp"
 #include "game/states/field_textures.hpp"
 #include "game/presentation/field_lighting.hpp"
@@ -197,8 +196,16 @@ public:
     [[nodiscard]] const std::string& map_id() const { return map_.map.map_id; }
     // 맵의 보여 줄 이름 (지역 이름 배너용, 예: "시험 초원")
     [[nodiscard]] const std::string& display_name() const { return map_.map.display_name; }
-    // 이 맵의 음악 id (17d, 비면 조용). 앱이 바뀐 걸 보고 교차 페이드해요
-    [[nodiscard]] const std::string& music() const { return map_.map.ambience.music; }
+    // 지금 틀 음악 id (17d, 비면 조용). 보스와 싸우는 동안은 보스 곡 (19c). 앱이 바뀐 걸 보고 교차 페이드해요
+    [[nodiscard]] std::string music() const { return boss_.show().music(map_.map.ambience.music); }
+    // 보스 등장 장면 중인가요? (19c: 앱이 게임 시간과 입력을 멈춰요) / 건너뛰기 (Enter·Esc)
+    [[nodiscard]] bool boss_intro_playing() const { return boss_.show().intro_playing(); }
+    void skip_boss_intro() { boss_.show().skip_intro(); }
+    // 앱이 그릴 보스 화면 정보: 검은 띠·자막·보스 바·하얀 번쩍임 (19c)
+    [[nodiscard]] BossHud boss_hud() const { return boss_.show().hud(); }
+    // 화면 줌 배율(1~2)과 키울 가운데 (화면 위, 보스 몸). 렌더러가 HUD 전에 월드만 키워요 (19c)
+    [[nodiscard]] float zoom() const { return boss_.show().zoom(); }
+    [[nodiscard]] engine::Vec2 zoom_focus() const;
     // 지난번 뒤 생긴 소리 id들을 꺼내요 (17d). 앱이 화면 한 장마다 꺼내 소리 담당에게 넘겨요
     [[nodiscard]] std::vector<std::string> take_sounds() { return sounds_.take(); }
     // 싸움 결과 (18c: 퀘스트 담당이 이번 박자에 쓰러뜨린 몬스터를 봐요)
@@ -220,7 +227,10 @@ public:
     // 주인공 MP (HUD 바용)
     [[nodiscard]] const Mana& mana() const { return player_.mana(); }
     // 흔들림·번쩍임 세기 (접근성, --shake / --flash). 맵을 옮길 때마다 새 필드에 다시 알려 줘요.
-    void set_feel(const FeelSettings& settings) { combat_fx_.set_settings(settings); }
+    void set_feel(const FeelSettings& settings) {
+        combat_fx_.set_settings(settings);
+        boss_.show().set_flash_strength(settings.flash);  // 보스 쓰러짐 하얀 화면 (19c)
+    }
     // 떠 있는 피해 숫자와, 그것을 화면 위치로 바꿀 카메라 (app 층이 글자로 그려요)
     [[nodiscard]] const DamageNumbers& damage_numbers() const { return combat_fx_.damage_numbers(); }
     [[nodiscard]] const engine::Camera2D& camera() const { return camera_rig_.camera(); }
@@ -245,7 +255,9 @@ private:
     // 지금 화면에 그릴 발 위치 (두 박자 사이를 이은 위치)
     [[nodiscard]] engine::Vec2 drawn_feet() const;
     // 안개 문 한 박자: 주인공이 보스 방에 들어오면 닫고 보스를 깨우고, 싸움이 끝나면 열어요 (19b)
-    void step_gates();
+    BossStep step_boss();
+    // 보스 연출 한 장 (19c): 포효 소리·흔들림, 포효 자세, 카메라를 보스 쪽으로
+    void update_boss_show(float dt);
 
     content::LoadedMap map_;                 // 맵과 타일셋 정보
     PlayerSprite sprite_;                    // 캐릭터 그림: 동작 넘기기, 구르기 잔상, 그리기
@@ -282,8 +294,7 @@ private:
     double alpha_ = 1.0;                     // 지금 화면이 두 박자 사이 어디쯤인지
     bool show_collision_ = false;            // F4 충돌 표시가 켜져 있나
     ExitWatcher exits_;                      // 출구를 밟았나 지켜보기 (게임 루프가 요청을 가져가요)
-    std::vector<BossGate> gates_;            // 안개 문들 (보스마다 하나, 19b). 맵의 "지나갈 수 있나" 표를 바꿔요
-    BossGateView gate_view_;                 // 안개 문 그림 (19b, 연출만)
+    FieldBoss boss_;                         // 보스 싸움: 안개 문(19b)과 등장 장면·보스 바·음악(19c)
     std::uint32_t tiles_queued_ = 0;         // 이번 화면에 넣은 타일 수
     float scene_seconds_ = 0.0f;             // 이 맵에 들어온 뒤 흐른 시간 (움직이는 타일용)
 };

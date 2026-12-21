@@ -42,6 +42,9 @@ struct EnrageData {
 // 한 번 쓰러뜨리면 다시 나타나지 않아요 (월드 깃발, 명세 9.5).
 struct BossData {
     std::string teaches_spell;  // 쓰러뜨리면 배우는 마술 id (선택, 비면 없음. 예: "comet_beam")
+    std::string music;          // 싸우는 동안 틀 음악 id (선택, 비면 맵 음악 그대로, 19c)
+    std::string epithet;        // 등장 자막의 작은 글씨 (선택, 예: "수정 동굴의 주인", 19c)
+    std::string roar_sfx;       // 등장 장면에서 포효할 때 소리 id (선택, 19c)
 };
 
 struct MonsterData {

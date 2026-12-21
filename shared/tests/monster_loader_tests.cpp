@@ -359,6 +359,31 @@ TEST(MonsterLoader, RejectsBadEnrageAndBoss) {
     const auto result = parse(doc);
     ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
     EXPECT_TRUE(result.value->boss->teaches_spell.empty());
+    EXPECT_TRUE(result.value->boss->music.empty());  // 음악·별칭·포효도 선택 (19c)
+}
+
+// 19c: 보스 음악·별칭·포효 소리를 읽고, 틀린 모양은 거절해요
+TEST(MonsterLoader, ReadsBossShowFields) {
+    auto doc = make_boss();
+    doc["boss"]["music"] = "boss";
+    doc["boss"]["epithet"] = "동굴의 주인";
+    doc["boss"]["roar_sfx"] = "boss_roar";
+    const auto result = parse(doc);
+    ASSERT_TRUE(result.ok()) << wind::content::to_string(result.errors.front());
+    EXPECT_EQ(result.value->boss->music, "boss");
+    EXPECT_EQ(result.value->boss->epithet, "동굴의 주인");
+    EXPECT_EQ(result.value->boss->roar_sfx, "boss_roar");
+    doc["boss"]["music"] = "Boss Theme";  // 대문자·빈칸은 소리 id가 아니에요
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["boss"]["epithet"] = "";  // 빈 별칭
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["boss"]["epithet"] = std::string(65, 'a');  // 너무 길어요
+    EXPECT_FALSE(parse(doc).ok());
+    doc = make_boss();
+    doc["boss"]["roar_sfx"] = 7;  // 글자가 아니에요
+    EXPECT_FALSE(parse(doc).ok());
 }
 
 // 19b 수정 여왕: 가까우면 내려찍기, 멀면 돌진, 성나면(절반 이하) 수정 조각 3발 부채꼴. 혜성 광선을 가르쳐요.
@@ -368,6 +393,9 @@ TEST(MonsterLoader, CrystalQueenIsABossWithThreePatterns) {
     const auto& data = *queen.value;
     ASSERT_TRUE(data.boss.has_value());
     EXPECT_EQ(data.boss->teaches_spell, "comet_beam");
+    EXPECT_EQ(data.boss->music, "boss");          // 19c 싸움 음악
+    EXPECT_FALSE(data.boss->epithet.empty());     // 19c 등장 자막
+    EXPECT_EQ(data.boss->roar_sfx, "boss_roar");  // 19c 포효
     EXPECT_GE(data.rune_reward, 1500);
     ASSERT_TRUE(data.enrage.has_value());
     EXPECT_FLOAT_EQ(data.enrage->below_hp, 0.5f);

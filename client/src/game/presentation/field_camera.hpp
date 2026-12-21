@@ -23,6 +23,9 @@ public:
     // 화면 한 장마다: velocity로 앞보기를 정하고, speed / max_speed만큼 더 앞을 봐요.
     void follow(engine::Vec2 feet, engine::Vec2 velocity, float speed, float max_speed, float dt_seconds);
 
+    // 다른 곳 보기 (19c 보스 등장 장면): blend(0~1)만큼 point 쪽으로 그리는 카메라를 옮겨요.
+    // 0이면 주인공 그대로. 따라가는 카메라는 그대로라서, 0으로 돌아오면 덜컥 튀지 않아요. set_shake 전에 불러요.
+    void set_focus(engine::Vec2 point, float blend);
     // 화면 흔들림만큼 그리는 카메라를 옮겨요 (10b). 따라가는 카메라 자체는 흔들리지 않아요.
     void set_shake(engine::Vec2 offset);
 
@@ -36,6 +39,8 @@ private:
     engine::Camera2D camera_;  // 주인공을 부드럽게 따라가는 카메라 (흔들림 없음)
     engine::Camera2D view_;    // camera_ + 흔들림: 실제로 그릴 때 써요
     engine::LookAhead look_ahead_;
+    engine::Vec2 focus_point_;  // 다른 곳 보기: 볼 곳 (19c)
+    float focus_blend_ = 0.0f;  // 다른 곳 보기: 얼마나 옮겨 갔나 0~1
     float half_tile_;
 };
 

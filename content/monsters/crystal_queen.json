@@ -21,7 +21,7 @@
     { "path": "attacks/queen_shards.json", "min_range": 60, "enraged_only": true }
   ],
   "enrage": { "below_hp": 0.5, "speed_scale": 1.35 },
-  "boss": { "teaches_spell": "comet_beam" },
+  "boss": { "teaches_spell": "comet_beam", "music": "boss", "epithet": "수정 동굴의 주인", "roar_sfx": "boss_roar" },
   "stagger_seconds": 0,
   "death_fx": "fx/queen_burst.json",
   "drops": [

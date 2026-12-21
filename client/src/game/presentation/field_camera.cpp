@@ -27,9 +27,16 @@ FieldCamera::FieldCamera(engine::Vec2 viewport, engine::Vec2 map_size, float til
     view_ = camera_;  // 처음엔 흔들림 없음
 }
 
+void FieldCamera::set_focus(engine::Vec2 point, float blend) {
+    focus_point_ = point;
+    focus_blend_ = std::clamp(blend, 0.0f, 1.0f);
+}
+
 void FieldCamera::set_shake(engine::Vec2 offset) {
-    view_ = camera_;                                // 따라가는 카메라를 복사해서
-    view_.center_on(camera_.center() + offset);     // 흔들림만큼 옮겨요 (맵 끝에서는 경계에 막혀요)
+    view_ = camera_;  // 따라가는 카메라를 복사해서
+    // 다른 곳 보기 중이면 그쪽으로 섞고 (19c), 흔들림만큼 옮겨요 (맵 끝에서는 경계에 막혀요)
+    const engine::Vec2 base = camera_.center() + (focus_point_ - camera_.center()) * focus_blend_;
+    view_.center_on(base + offset);
 }
 
 void FieldCamera::follow(engine::Vec2 feet, engine::Vec2 velocity, float speed, float max_speed,

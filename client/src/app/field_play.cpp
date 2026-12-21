@@ -6,6 +6,7 @@
 #include "app/field_play.hpp"
 
 #include "app/app_context.hpp"
+#include "app/boss_hud.hpp"
 #include "app/client_options.hpp"
 #include "app/cushion_menu_panel.hpp"
 #include "app/debug_overlay.hpp"
@@ -189,8 +190,12 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         const bool dialogue_open = villager.is_open();
         if (villager.handle_input(ui_input, bindings, session.field())) esc_used = true;
         // 일시정지 메뉴 (15e): 옮기는 중·쓰러짐·쉬는 중·쿠션 메뉴·시험판·떠나는 중이 아니면 Esc/Tab(I는 가방 탭)으로 열어요.
+        const bool intro = session.field().boss_intro_playing();  // 보스 등장 장면 (19c): 메뉴 없이, Enter·Esc는 건너뛰기
+        if (intro && (bindings.pressed(game::Action::Confirm, ui_input) || bindings.pressed(game::Action::Back, ui_input))) {
+            session.field().skip_boss_intro();
+        }
         const bool pause_allowed = !session.busy() && !session.field().hero_down() && !session.field().hero_resting() &&
-                                   !menu_open && !dialogue_open && !field_ui.captures_input() && !leaving.busy();
+                                   !menu_open && !dialogue_open && !field_ui.captures_input() && !leaving.busy() && !intro;
         const PauseExit exit = pause_menu.handle_input(ui_input, bindings, session.field(), pause_allowed && !esc_used);
         if (!ui_was_open && pause_menu.is_open()) app_.audio.play(kMenuOpenSound);  // 일시정지 메뉴가 열렸어요
         if (exit == PauseExit::Quit) {
@@ -232,7 +237,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         if (options.auto_move) input.set_key(move_key(*options.auto_move), true);
         // 맵을 옮기는 중(페이드)·UI 창·떠나는 중이면 캐릭터가 움직이지 않게 키를 막아요.
         const InputGate gate{session.busy() || leaving.busy(), field_ui.captures_input(), menu_open,
-                             pause_menu.captures_input(), dialogue_open};
+                             pause_menu.captures_input(), dialogue_open, intro};
         const engine::InputState& game_input = gate.blocks_game() ? no_input : input;
 
         // 3. 누른 키를 필드에 알려 줘요 (구르기 버튼은 메모장에 적어 둬요).
@@ -243,6 +248,7 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         const int steps = cushion_menu.is_open() || villager.is_open() ? 0 : ticks;
         std::vector<game::BossDefeat> boss_defeats;  // 이번 장에 쓰러뜨린 보스 (19b)
         for (int i = 0; i < steps; ++i) {
+            if (session.field().boss_intro_playing()) break;  // 등장 장면 동안 게임 시간이 멈춰요 (19c, 메뉴와 같아요)
             session.field().fixed_update(clock.step_seconds(), game_input, bindings);
             quests.step(session.field().combat(), session.map());  // 쓰러뜨린 몬스터·맵·가방 → 퀘스트 공책 (18c)
             for (auto& defeat : bosses.step(session.field().combat(), session.field().map_id())) {
@@ -284,10 +290,11 @@ PlayEnd FieldPlay::run(const PlayRequest& request) {
         draw_world(renderer, painter, queue, session.field());
         // 7. HUD와 메뉴. 화면 가리기보다 아래라서 맵과 함께 어두워져요.
         const engine::Vec2 screen = renderer.logical_size();
-        if (!villager.visible()) {  // 이야기하거나 장을 보는 동안에는 HUD를 치워요 (18a·18b)
+        if (!villager.visible() && !session.field().boss_intro_playing()) {  // 대화·상점(18a·18b)·등장 장면(19c)에는 치워요
             field_ui.draw_hud(painter, screen);
             item_hud.draw(painter, screen);  // 왼쪽 아래 무기·마술 칸과 알림 줄 (14b·15b)
         }
+        draw_boss_hud(painter, screen, session.field().boss_hud());  // 검은 띠·이름 자막·보스 바·번쩍임 (19c)
         villager.draw(painter, screen);    // 대화창·상점 (18a·18b)
         pause_menu.draw(painter, screen);  // 일시정지 메뉴 (15e)
         settings_panel.draw(painter, screen);  // 설정 화면 (17b, 메뉴 위)

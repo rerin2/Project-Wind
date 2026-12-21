@@ -56,6 +56,9 @@ public:
     // CPU로 읽어 와서 바꾸는 느린 방법이라, 0이면 아무것도 안 하고 쓰러져 있을 때만 불러요.
     // 한 번 실패하면 기록을 남기고 그 뒤로는 시도하지 않아요 (매 화면 같은 오류를 쓰지 않게).
     void apply_desaturation(float amount);
+    // 지금까지 그린 화면을 zoom배로 키워요 (19c 보스 등장 장면). focus: 가운데로 둘 화면 위 점.
+    // 1 이하면 아무것도 안 해요. HUD를 그리기 전에 불러서 월드만 커져요.
+    void apply_zoom(Vec2 focus, float zoom);
     // 그림 조각 하나 그리기
     void draw_sprite(const SpriteDraw& sprite);
     // 색칠한 네모 하나 그리기
@@ -107,6 +110,7 @@ private:
     SDL_Renderer* renderer_;  // 빌려 쓰는 SDL 붓
     SDL_Texture* frame_target_ = nullptr;  // 게임 화면을 먼저 그리는 640x360 작은 도화지
     SDL_Texture* light_target_ = nullptr;  // 빛 지도: 밝기를 칠하는 640x360 도화지
+    SDL_Texture* zoom_scratch_ = nullptr;  // 화면 줌 때 도화지를 베껴 두는 640x360 도화지 (19c)
     SDL_Texture* gray_scratch_ = nullptr;  // 흑백으로 바꾼 그림을 다시 올리는 640x360 텍스처 (12b)
     bool desaturate_failed_ = false;       // 흑백이 한 번 실패했으면 다시 시도하지 않아요
     std::unordered_map<std::uint32_t, SDL_Texture*> textures_;  // 번호표 -> 스티커 종이 보관함

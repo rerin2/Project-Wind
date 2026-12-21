@@ -22,6 +22,8 @@ void draw_world(engine::Renderer& renderer, engine::UiPainter& painter, engine::
     renderer.submit(queue, engine::DrawLayer::Glow, engine::DrawLayer::DebugOverlay);
     // 피해 숫자: 조명 뒤라 밤에도 잘 보이고, HUD보다 아래예요 (10b)
     draw_damage_numbers(painter, field.camera(), field.damage_numbers());
+    // 보스 등장 장면 줌 (19c): 다 그린 월드를 보스 몸 가운데로 키워요. HUD는 이 뒤라 그대로예요.
+    renderer.apply_zoom(field.zoom_focus(), field.zoom());
     // 쓰러졌으면 지금까지 그린 월드를 흑백으로 (12b). HUD와 "쓰러졌다" 글자는 이 뒤라 색이 남아요.
     renderer.apply_desaturation(field.desaturation());
 }

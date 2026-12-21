@@ -32,6 +32,8 @@ public:
     void flash(std::span<const Monster> monsters, TargetId target);
     // 번쩍임 세기 0~1 (접근성 --flash). 쓰러질 때 깜빡임에도 곱해요
     void set_flash_strength(float strength);
+    // 보스 포효 자세 0~1 (19c 등장 장면): 보스는 웅크림 그림으로 몸을 일으켜 키가 커져요
+    void set_boss_roar(float amount) { boss_roar_ = amount; }
     // 화면 한 장마다: 연출 시계, 마리마다 뜀 세기·느낌표 나이·HP 바·번쩍임을 흘려요
     void update(float dt_seconds, std::span<const Monster> monsters);
     // 바닥 경고·그림자·몬스터·느낌표를 그리기 목록에 넣어요. show_boxes(F4)면 상자도.
@@ -63,6 +65,7 @@ private:
     std::vector<float> flash_left_;                // 마리마다 남은 번쩍임 시간 (초, 11d)
     float flash_strength_ = 1.0f;                  // 번쩍임 세기 (접근성)
     float clock_ = 0.0f;                           // 숨쉬기·떨림 시계 (초)
+    float boss_roar_ = 0.0f;                       // 보스 포효 자세 0~1 (19c)
 };
 
 }  // namespace wind::game

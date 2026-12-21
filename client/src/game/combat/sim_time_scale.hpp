@@ -21,7 +21,7 @@ public:
     [[nodiscard]] float scale() const { return hit_stop_.time_scale() * slow_motion_.time_scale(); }
 
     // 박자 계산이 끝난 뒤 한 번: 진짜 시간을 흘리고, 이번 박자의 일을 반영해요.
-    // hitstop: 이번에 맞은 일 중 가장 긴 멈칫 (초, 없으면 0), hero_fell: 주인공이 이번에 쓰러졌나
+    // hitstop: 이번에 맞은 일 중 가장 긴 멈칫 (초, 없으면 0), hero_fell: 주인공(12b)이나 보스(19c)가 이번에 쓰러졌나
     void update(float real_dt_seconds, float hitstop, bool hero_fell);
 
     [[nodiscard]] const HitStop& hit_stop() const { return hit_stop_; }

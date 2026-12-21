@@ -185,6 +185,12 @@ void ContentAudit::check_monsters() {
         if (monster.boss && !monster.boss->teaches_spell.empty() && !spells_.contains(monster.boss->teaches_spell)) {
             problem(path, "boss.teaches_spell", "unknown spell: " + monster.boss->teaches_spell);
         }
+        if (monster.boss) {  // 싸움 음악과 포효 소리가 목록에 있나 (19c)
+            if (!monster.boss->music.empty() && !sounds_.find_music(monster.boss->music)) {
+                problem(path, "boss.music", "unknown music id: " + monster.boss->music);
+            }
+            need_sound(path, "boss.roar_sfx", monster.boss->roar_sfx);
+        }
     });
 }
 

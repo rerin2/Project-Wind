@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Phase 19c — boss show
+- Entrance scene when the fog gate closes: black bars, camera to the queen, smooth 2× zoom, roar (new sound `boss_roar`), title card. Game time stops during it, and Enter or Esc skips it. It plays on every try.
+- Boss HP bar at the bottom centre: fills up after the scene, slow damage trail, 50 % enrage notch, changes colour when she is enraged.
+- New synthesised boss song `boss`; after a win the music rests for 2.5 s before the cave song returns.
+- Win: slow motion, big shake and a white flash that follows the flash setting.
+- The queen glows violet, brighter when she roars or winds up. Large monsters get wider shadows.
+- Engine: `Renderer::apply_zoom` enlarges the drawn world before the HUD. Monster `boss` blocks take optional `music`, `epithet` and `roar_sfx`, and the validator checks them.
+- 1140 CTest tests; `wind_content_validator` reports 0 problems.
+
 ### Phase 19b — the crystal queen
 - Boss 수정 여왕 갑옷벌레 `crystal_queen` in the cave boss room: slam up close, 200 px charge from afar, and at half HP she speeds up (× 1.35) and adds a 3-shard fan. 1,500 runes, and she teaches 혜성 광선 (comet beam).
 - Monster attack choice by distance and HP phase, in data: attack entries may be `{ "path", "min_range", "max_range", "enraged_only" }`, plus `enrage` and `boss` blocks. Projectiles gain `spread_degrees`. Existing monsters behave and replay exactly as before.

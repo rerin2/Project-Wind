@@ -41,6 +41,9 @@ constexpr std::uint32_t kFxSeed = 20261109;
 
 // F4: 발 상자 표시 색 (반투명 하늘색)
 constexpr engine::Color kBodyBoxColor{80, 200, 255, 140};
+// 보스 흔들림 (19c, 공격 데이터 shake와 같은 단위): 포효, 쓰러짐
+constexpr float kRoarShake = 0.6f;
+constexpr float kBossFallShake = 0.8f;
 }  // namespace
 
 // 필드 화면 만들기: 파일 준비물을 읽고, 그림을 만들어요. 꼭 필요한 게 잘못되면 nullptr(없음).
@@ -128,13 +131,13 @@ FieldState::FieldState(engine::Renderer& renderer, FieldAssets assets,
                 player_.mover().feet()),
       // 시간·날씨: 날씨 주사위 씨앗은 켤 때마다 달라서, 매번 다른 날씨로 시작해요.
       atmosphere_(std::move(assets.day_cycle), std::move(assets.weather), effects_.weather_fx, effects_.night,
-                  std::random_device{}(), start_weather) {
+                  std::random_device{}(), start_weather),
+      boss_(map_.map) {  // 안개 문 (19b). 처음엔 모두 열려 있어요
     for (const auto& effect : effects_.ambient) ambient_.add(effect);  // 꽃잎·반딧불 같은 분위기 효과
     spells_.arm(player_);                        // 고른 마술 칸의 마술 (15b)
     arms_.arm(player_);                          // 끼고 있는 무기, 무거우면 느리게 (15a)
     combat_.set_hero_stats(progress_.derived());   // 칼·빛 탄 공격력의 힘·지능 보너스 (13a)
     if (assets.start_cushion) rest_.sit_on(*assets.start_cushion, player_);  // 쉬기·부활: 쿠션에 앉은 채 (13b)
-    gates_ = BossGate::from_map(map_.map);       // 안개 문 (19b). 처음엔 모두 열려 있어요
 }
 
 FieldState::~FieldState() = default;  // 코드로 만든 그림은 FieldTextures가 지워요
@@ -171,13 +174,14 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
         sounds_.add(kDodgeSound);  // 소리는 바로 모아 둬요 (17d)
     }
     combat_.step(sim_dt, player_, map_.map);  // 칼 판정, 빛 탄 만들기·날리기, 피해·넉백 주기
-    step_gates();  // 안개 문: 보스 방에 들어오면 닫고 보스를 깨워요, 싸움이 끝나면 열어요 (19b)
+    const BossStep boss = step_boss();  // 안개 문: 보스 방에 들어오면 닫고 보스를 깨워요, 싸움이 끝나면 열어요 (19b)
     runes_.step(combat_, player_);  // 쓰러뜨린 몬스터의 룬, 쓰러지면 절반 잃고 흔적, 흔적 되찾기 (13a, 14e)
     items_.step(static_cast<float>(sim_dt), combat_, player_, map_.map);  // 쓰러진 몬스터의 드롭, 자동 줍기 (14b)
     arms_.step(player_);  // 인벤토리에서 고른 무기 바꿔 끼기 (15a)
     (void)spells_.step(player_);  // Q로 고른 다음 마술 (시전 중이면 버려요, 15b)
-    // 멈춤·느림은 진짜 시간으로 줄고, 이번에 누가 맞았으면 멈칫, 주인공이 쓰러졌으면 슬로모션 (12b)
-    time_scale_.update(static_cast<float>(dt_seconds), combat_.strongest_hitstop(), combat_.hero_fell());
+    // 멈춤·느림은 진짜 시간으로 줄고, 이번에 누가 맞았으면 멈칫, 주인공(12b)이나 보스(19c)가 쓰러졌으면 슬로모션
+    time_scale_.update(static_cast<float>(dt_seconds), combat_.strongest_hitstop(), combat_.hero_fell() || boss.boss_fell);
+    if (boss.boss_fell) combat_fx_.add_shake(kBossFallShake);  // 쿵 (19c)
     combat_fx_.collect(combat_);  // 맞은 일·사라진 빛 탄은 다음 frame_update에서 연출해요 (안 빠지게 모아 둬요)
     sounds_.collect(combat_, player_);  // 휘두름·시전·맞힘·피격·사라짐 소리 (17d)
     rest_.step(static_cast<float>(sim_dt), player_, combat_);  // E: 쿠션에 앉기·일어나기, 쉬기 이동 요청 (13b)
@@ -186,16 +190,21 @@ void FieldState::fixed_update(double dt_seconds, const engine::InputState& input
     exits_.step(map_.map, player_.mover().feet(), !player_.dead() && !player_.rest().active());
 }
 
-void FieldState::step_gates() {
+BossStep FieldState::step_boss() {
     // 쓰러진 주인공은 "없음": 문이 열려요 (부활하면 맵을 새로 읽어 보스도 가득 찬 HP로 돌아와요)
     std::optional<engine::Vec2> hero;
     if (!player_.dead()) hero = player_.mover().feet();
     const engine::RectF hero_box = body_box(player_.mover().feet(), player_.mover().tuning().body);
-    for (auto& gate : gates_) {
-        const GateChange change = gate.update(map_.map, combat_.monster_named(gate.boss_id()), hero, hero_box);
-        if (change == GateChange::Closed) log::info("Fog gate closed: boss '{}' wakes up", gate.boss_id());
-        if (change == GateChange::Opened) log::info("Fog gate opened ('{}')", gate.boss_id());
+    return boss_.step(map_.map, [this](std::string_view id) { return combat_.monster_named(id); }, hero, hero_box);
+}
+
+void FieldState::update_boss_show(float dt) {
+    boss_.update(dt, combat_.monsters());  // 안개, 등장 장면, 보스 바, 번쩍임 (진짜 시간)
+    if (boss_.show().take_roar()) {        // 포효! 소리와 흔들림 한 번
+        sounds_.add(boss_.show().roar_sfx());
+        combat_fx_.add_shake(kRoarShake);
     }
+    combat_fx_.set_boss_roar(boss_.show().roar());  // 몸을 일으키는 자세
 }
 
 // 화면을 한 장 그릴 때마다 한 번씩 불려요. (1초에 약 60번)
@@ -227,8 +236,9 @@ void FieldState::frame_update(double dt_seconds, double alpha, float hour) {
     combat_fx_.update(dt, static_cast<float>(alpha), combat_, player_, feet, fx_random_, air_fx_);
     cushion_view_.update(dt, rest_.resting_cushion(), player_.rest(), fx_random_, air_fx_);  // 피어나기, 하트·z (13b)
     npc_view_.update(dt, talk_.nearest(player_));  // 숨 쉬기·깜빡임, 가까운 사람 말풍선 (18a)
-    gate_view_.update(dt, gates_);  // 안개 문 짙어지기·걷히기, 일렁임 (19b)
+    update_boss_show(dt);  // 안개 문(19b), 보스 등장 장면·바·포효 (19c)
     auto moving_lights = combat_fx_.lights(combat_, static_cast<float>(alpha));  // 빛 탄 빛 + 쿠션 초록 빛 (13b)
+    if (const auto light = boss_.light(combat_.monsters(), static_cast<float>(alpha))) moving_lights.push_back(*light);
     for (const auto& light : cushion_view_.lights()) moving_lights.push_back(light);
     for (const auto& light : items_.lights()) moving_lights.push_back(light);  // 바닥 아이템 빛 (14b)
     for (const auto& light : runes_.lights()) moving_lights.push_back(light);  // 룬 흔적 금빛 (14e)
@@ -245,6 +255,9 @@ void FieldState::frame_update(double dt_seconds, double alpha, float hour) {
     // 카메라: 가는 쪽을 조금 더 보여 주면서 캐릭터 몸 가운데를 따라가고, 흔들림을 얹어요.
     camera_rig_.follow(feet, player_.mover().velocity(), player_.mover().speed(),
                        player_.mover().tuning().max_speed, dt);
+    // 보스 등장 장면이면 보스 쪽으로 옮겨 가요 (19c). 보스가 없으면 0 = 주인공 그대로
+    const auto body = boss_.boss_body(combat_.monsters(), static_cast<float>(alpha));
+    camera_rig_.set_focus(body.value_or(feet), body ? boss_.show().focus() : 0.0f);
     camera_rig_.set_shake(combat_fx_.shake_offset());
 }
 
@@ -267,7 +280,7 @@ void FieldState::render(engine::RenderQueue& queue) {
     combat_fx_.queue(camera_rig_.camera(), combat_, player_, static_cast<float>(alpha_), show_collision_, queue);
     cushion_view_.queue(camera_rig_.camera(), queue);  // 쿠션과 떠오르는 하트·z (13b)
     npc_view_.queue(camera_rig_.camera(), queue);  // 마을 사람과 말풍선 (18a)
-    gate_view_.queue(camera_rig_.camera(), gates_, static_cast<float>(map_.map.tile_size), queue);  // 안개 문 (19b)
+    boss_.queue(camera_rig_.camera(), static_cast<float>(map_.map.tile_size), queue);  // 안개 문 (19b)
     items_.queue(camera_rig_.camera(), queue);  // 바닥 아이템과 빨려 드는 아이콘 (14b)
     runes_.queue(camera_rig_.camera(), queue);  // 룬 흔적 (14e)
     engine::queue_particles(ground_fx_, camera_rig_.camera(), textures_.particles(), engine::DrawLayer::YSorted, queue);
@@ -300,6 +313,13 @@ engine::Vec2 FieldState::drawn_feet() const {
 }
 
 // 주인공 몸 가운데가 화면(640x360)의 어디에 보이는지. 아이리스 전환이 이 점을 향해 오므라들어요.
+// 화면 줌의 가운데 (19c): 보스 몸이 보이는 화면 위치. 보스가 없으면 화면 가운데
+engine::Vec2 FieldState::zoom_focus() const {
+    const auto body = boss_.boss_body(combat_.monsters(), static_cast<float>(alpha_));
+    if (!body) return camera_rig_.camera().viewport() * 0.5f;
+    return camera_rig_.camera().world_to_screen(*body);
+}
+
 engine::Vec2 FieldState::focus_on_screen() const {
     const float half_tile = static_cast<float>(map_.map.tile_size) * 0.5f;
     return camera_rig_.camera().world_to_screen(drawn_feet() - engine::Vec2{0.0f, half_tile});

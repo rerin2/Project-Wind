@@ -13,9 +13,10 @@ struct InputGate {
     bool cushion_menu = false;  // 쿠션 메뉴·레벨업 화면 (13c)
     bool pause_menu = false;    // 일시정지 메뉴 (15e, 가방 탭 포함)
     bool dialogue = false;      // 대화창·상점 (18a·18b)
+    bool cutscene = false;      // 보스 등장 장면 (19c)
 
     [[nodiscard]] bool blocks_game() const {
-        return transition || test_panel || cushion_menu || pause_menu || dialogue;
+        return transition || test_panel || cushion_menu || pause_menu || dialogue || cutscene;
     }
 };
 

@@ -31,4 +31,10 @@ TEST(InputGate, DialogueBlocksGameInput) {  // 18a
     EXPECT_TRUE(gate.blocks_game());
 }
 
+TEST(InputGate, BossIntroBlocksGameInput) {  // 19c: 등장 장면 동안 주인공이 움직이거나 공격을 모아 두지 않아요
+    InputGate gate;
+    gate.cutscene = true;
+    EXPECT_TRUE(gate.blocks_game());
+}
+
 }  // namespace

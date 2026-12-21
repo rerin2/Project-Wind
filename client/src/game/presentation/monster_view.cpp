@@ -21,6 +21,10 @@ namespace {
 constexpr float kShadowWidth = 18.0f;
 constexpr float kShadowHeight = 6.0f;
 constexpr float kShadowAirShrink = 0.08f;  // 1픽셀 뜰 때마다 그림자가 8%씩 작아져요
+constexpr float kShadowPerFrameWidth = 0.6f;  // 큰 몬스터(보스)는 그림 너비의 60%만큼 그림자가 넓어요 (19c)
+// 보스 포효 자세 (19c): 키가 8% 커지고, 좌우로 1픽셀 빠르게 떨어요
+constexpr float kRoarStretch = 0.08f;
+constexpr float kRoarShakeSpeed = 60.0f;  // 떨림 빠르기 (라디안/초)
 // 숨쉬기를 마리마다 엇갈리게: 몇 번째인지 × 이 값 (황금비 조각이라 겹치지 않고 고르게 흩어져요)
 constexpr float kPhaseStep = 0.618f;
 // 느낌표는 알아챈 뒤 쫓기 시작하고도 이만큼 더 보이며 흐려져요 (초). 알아채기 0.4초만으로는 짧아서요.
@@ -116,13 +120,21 @@ void MonsterView::queue_monster(const engine::Camera2D& camera, const Monster& m
     const engine::Vec2 feet = monster.interpolated_feet(alpha);       // 두 박자 사이 위치
     const float phase = std::fmod(static_cast<float>(index) * kPhaseStep, 1.0f);
     // 싸움 동작(알아채기·예고·덮치기·후딜)이면 그 모양, 아니면 숨쉬기·통통 뛰기
-    const MonsterPose pose = slime_action_pose(monster.state(), monster.state_progress(), clock_)
-                                 .value_or(slime_pose(clock_, phase, monster.distance_moved(), hop_blend_[index]));
+    MonsterPose pose = slime_action_pose(monster.state(), monster.state_progress(), clock_)
+                           .value_or(slime_pose(clock_, phase, monster.distance_moved(), hop_blend_[index]));
+    if (monster.boss() && boss_roar_ > 0.0f) {  // 등장 장면 포효 (19c): 몸을 일으키고 살짝 떨어요
+        pose.frame = 1;
+        pose.scale_y = 1.0f + kRoarStretch * boss_roar_;
+        pose.scale_x = 1.0f - kRoarStretch * 0.5f * boss_roar_;
+        pose.offset_x = std::round(std::sin(clock_ * kRoarShakeSpeed) * boss_roar_);
+    }
     // 그림자: 땅에 그대로 두고, 몸이 뜨면 작아져요
-    const float shrink = std::max(0.5f, 1.0f - pose.lift * kShadowAirShrink);
-    queue_shadow(camera, shadow_, feet, {kShadowWidth * shrink, kShadowHeight * shrink}, queue);
-    // 몸: 그림 속 발 위치(origin)를 기준으로 늘이고 줄여서, 발은 늘 땅(또는 뜬 높이)에 붙어 있어요
     const auto& sprite = monster.data().sprite;
+    const float shrink = std::max(0.5f, 1.0f - pose.lift * kShadowAirShrink);
+    const float shadow_w = std::max(kShadowWidth, static_cast<float>(sprite.frame_width) * kShadowPerFrameWidth);
+    const float shadow_h = kShadowHeight * shadow_w / kShadowWidth;  // 넓어진 만큼 두껍게
+    queue_shadow(camera, shadow_, feet, {shadow_w * shrink, shadow_h * shrink}, queue);
+    // 몸: 그림 속 발 위치(origin)를 기준으로 늘이고 줄여서, 발은 늘 땅(또는 뜬 높이)에 붙어 있어요
     const engine::Vec2 screen = camera.world_to_screen(feet);
     const float width = std::round(static_cast<float>(sprite.frame_width) * pose.scale_x);   // 픽셀 단위로 맞춰
     const float height = std::round(static_cast<float>(sprite.frame_height) * pose.scale_y);  // 또렷하게
@@ -140,6 +152,8 @@ void MonsterView::queue_monster(const engine::Camera2D& camera, const Monster& m
         draw.tint = {255, 255, 255, static_cast<std::uint8_t>(std::lround(255.0f * flash))};
         queue.push_sprite(engine::DrawLayer::YSorted, feet.y, draw);
     }
+    // 보스는 머리 위 바와 느낌표 대신 화면 위 보스 바와 등장 장면을 써요 (19c)
+    if (monster.boss()) return;
     // 머리 위 HP 바 (11d): 맞으면 보이고, 가득 찬 채 2.5초면 숨어요
     queue_enemy_bar(camera, feet, pose.lift + origin_y, bars_[index], queue);
     // 느낌표: 머리 꼭대기(그림 칸 위쪽 끝) 위에

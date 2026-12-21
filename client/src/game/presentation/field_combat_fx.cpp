@@ -67,6 +67,7 @@ void FieldCombatFx::set_settings(const FeelSettings& settings) {
     view_.set_flash_strength(settings.flash);
     vignette_.set_strength(settings.flash);  // 붉은 비네트도 번쩍임 설정을 따라요 (11c)
     monster_view_.set_flash_strength(settings.flash);  // 몬스터 번쩍임·쓰러짐 깜빡임 (11d)
+    flash_strength_ = settings.flash;                   // 보스 쓰러짐 하얀 화면 (19c)
 }
 
 void FieldCombatFx::collect(const FieldCombat& combat) {

@@ -12,6 +12,7 @@
 #include "wind/content/drop_table_reader.hpp"
 #include "wind/content/json_file.hpp"
 #include "wind/content/json_reader.hpp"
+#include "wind/content/sound_id.hpp"
 
 #include <optional>
 #include <string>
@@ -149,7 +150,19 @@ std::optional<combat::EnrageData> read_enrage(JsonReader& parent, bool& ok) {
     return combat::EnrageData{static_cast<float>(*below), static_cast<float>(*scale)};
 }
 
-// "boss": { "teaches_spell": "comet_beam" } — 보스 (선택, 19b). 마술 id는 선택이에요
+// 보스 별칭(등장 자막의 작은 글씨)의 최대 길이 (바이트, 한글 21자쯤)
+constexpr std::size_t kMaxEpithetBytes = 64;
+
+// 없어도 되는 소리 id 칸 (19c): 칸이 있는데 틀리면 ok를 끄고(공책에는 이미 적혀요), 맞으면 넣어요
+void read_boss_sound(JsonReader& reader, std::string_view key, std::string& out, bool& ok) {
+    if (!reader.has(key)) return;
+    const auto id = read_optional_sound_id(reader, key);
+    if (id) out = *id;
+    else ok = false;
+}
+
+// "boss": { "teaches_spell": "comet_beam", "music": "boss", "epithet": "…", "roar_sfx": "boss_roar" }
+// 보스 (선택, 19b). 칸은 모두 선택이에요. 음악·별칭·포효는 19c 등장 장면과 싸움 음악
 std::optional<combat::BossData> read_boss(JsonReader& parent, bool& ok) {
     ok = true;
     if (!parent.has("boss")) return std::nullopt;  // 없으면 보스가 아니에요
@@ -166,6 +179,14 @@ std::optional<combat::BossData> read_boss(JsonReader& parent, bool& ok) {
         ok = spell.has_value() && !spell->empty();
         if (!ok && spell) reader.error(reader.field_path("teaches_spell"), "must not be empty");
         if (spell) boss.teaches_spell = *spell;
+    }
+    read_boss_sound(reader, "music", boss.music, ok);        // 싸움 음악 (19c)
+    read_boss_sound(reader, "roar_sfx", boss.roar_sfx, ok);  // 포효 소리 (19c)
+    if (reader.has("epithet")) {                             // 등장 자막 별칭 (19c)
+        const auto epithet = reader.string("epithet", kMaxEpithetBytes);
+        if (epithet && epithet->empty()) reader.error(reader.field_path("epithet"), "must not be empty");
+        if (!epithet || epithet->empty()) ok = false;
+        else boss.epithet = *epithet;
     }
     if (!ok) return std::nullopt;
     return boss;
