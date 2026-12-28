@@ -18,7 +18,7 @@ Rules (CLAUDE.md): do not delete or disable a test to get a green build; tests f
 ## 2. Latest results (2026-12-21, phase 19d-1)
 
 - `scripts/build.ps1`: success (Debug, MSVC, no warnings in project code).
-- `scripts/run_tests.ps1`: **1156 / 1156 passed** (with the queen's two new patterns, `pillar_ring_tests` and the new loader, monster and field-combat tests).
+- `scripts/run_tests.ps1`: **1157 / 1157 passed** (rerun 2026-12-29 after the level-cost change; with the queen's two new patterns, `pillar_ring_tests` and the new loader, monster and field-combat tests).
 - `wind_content_validator content`: **73 file(s) checked, 0 problem(s)** (with the new reach check).
 - Smoke runs, 300 frames each, new game: `village`, `test_meadow`, `test_forest`, `cave` all entered with 0 warnings or errors. A cave save written by the new game was loaded again with `--continue`.
 
@@ -77,7 +77,7 @@ Start with `.\scripts\run_client.ps1` and a fresh slot. Write down where it was 
 
 Questions to answer: Did you ever get stuck or lost? Was a fight unfair or too long? Were there enough runes to level up before the boss? Did any text overflow or any sound feel too loud?
 
-The queen's numbers (HP 480, attack 34) were kept for this play test, as decided with the developer. A full route gives about 2,340 runes (840 without the boss), so she is meant to be fought after some levelling.
+The queen's numbers (HP 480, attack 34) were kept for this play test, as decided with the developer. A full route gives about 2,340 runes (840 without the boss), so she is meant to be fought after some levelling: with the level costs of 2026-12-29 that is about level 6, or level 8 with all four quests.
 
 ## 5. Known limitations
 

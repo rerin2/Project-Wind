@@ -52,7 +52,7 @@ Executables are written to `build\<preset>\bin\`.
 
 Like `build.ps1`, `run_tests.ps1` loads the MSVC developer environment first, so it also works on a PC where `ctest` comes only with Visual Studio and is not on `PATH`. When running `ctest` by hand, dot-source `scripts\dev_environment.ps1` first.
 
-The run on 2026-12-21 (phase 19d) passed 1156/1156 tests: GoogleTest cases for the shared, client and validator modules, including a full check of the repository's real `content/` folder. What the tests cover, the latest results and the play-test list: [TESTING.md](TESTING.md).
+The run on 2026-12-29 (phase 19d) passed 1157/1157 tests: GoogleTest cases for the shared, client and validator modules, including a full check of the repository's real `content/` folder. What the tests cover, the latest results and the play-test list: [TESTING.md](TESTING.md).
 
 ## 4. Run
 

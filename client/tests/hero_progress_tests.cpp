@@ -46,22 +46,22 @@ TEST(HeroProgress, LoadFailsOnMissingFolder) {
 
 TEST(HeroProgress, RaisingVigorLengthensHp) {
     auto progress = make_progress(1000);
-    const Stats target = raised(progress, StatId::Vigor, 2);  // 레벨 1 → 3: 100 + 146 = 246룬
-    EXPECT_EQ(progress.cost_to(target), 246);
+    const Stats target = raised(progress, StatId::Vigor, 2);  // 레벨 1 → 3: 100 + 112 = 212룬
+    EXPECT_EQ(progress.cost_to(target), 212);
     EXPECT_EQ(progress.preview(target).max_hp, 118);           // 미리 보기 (아직 안 바뀜)
     EXPECT_EQ(progress.derived().max_hp, 100);
     ASSERT_TRUE(progress.try_raise(target));
     EXPECT_EQ(progress.level(), 3);
-    EXPECT_EQ(progress.runes(), 1000 - 246);
+    EXPECT_EQ(progress.runes(), 1000 - 212);
     EXPECT_EQ(progress.derived().max_hp, 118);
 }
 
 TEST(HeroProgress, NotEnoughRunesChangesNothing) {
-    auto progress = make_progress(245);                     // 1 모자라요
+    auto progress = make_progress(211);                     // 212룬에서 1 모자라요
     const Stats before = progress.stats();
     EXPECT_FALSE(progress.try_raise(raised(progress, StatId::Strength, 2)));
     EXPECT_EQ(progress.stats(), before);                    // 능력치 그대로
-    EXPECT_EQ(progress.runes(), 245);                       // 룬도 그대로
+    EXPECT_EQ(progress.runes(), 211);                       // 룬도 그대로
     EXPECT_EQ(progress.level(), 1);
 }
 

@@ -313,7 +313,7 @@ Each direction is a row, each animation frame a column. `origin` is the feet poi
 `levels.json`: level-up cost coefficients, cost from level L to L+1 = `floor(a + b·(L−1) + c·(L−1)²)`.
 
 ```json
-{ "schema_version": 1, "a": 100, "b": 40, "c": 6 }
+{ "schema_version": 1, "a": 100, "b": 10, "c": 2 }
 ```
 
 - `a` 1–1,000,000 (every level costs at least 1 rune), `b` 0–100,000, `c` 0–10,000. Levels run 1–251, so 250 → 251 is the last cost.

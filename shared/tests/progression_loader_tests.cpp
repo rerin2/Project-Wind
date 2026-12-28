@@ -31,9 +31,23 @@ TEST(ProgressionLoader, RealFilesLoad) {
     const auto rules = wind::content::load_progression_rules(WIND_TEST_CONTENT_DIR);
     ASSERT_TRUE(rules.ok());
     EXPECT_DOUBLE_EQ(rules.value->levels.a, 100.0);
-    EXPECT_DOUBLE_EQ(rules.value->levels.b, 40.0);
-    EXPECT_DOUBLE_EQ(rules.value->levels.c, 6.0);
+    EXPECT_DOUBLE_EQ(rules.value->levels.b, 10.0);
+    EXPECT_DOUBLE_EQ(rules.value->levels.c, 2.0);
     EXPECT_EQ(rules.value->curves.max_hp.points().size(), 5u);
+}
+
+// 초반 레벨업이 부담스럽지 않게: 1→2부터 10→11까지 비용이 매번 10%대로만 올라요 (2026-12-29 개발자와 정함)
+TEST(ProgressionLoader, EarlyLevelCostsGrowTenToNineteenPercent) {
+    const auto rules = wind::content::load_progression_rules(WIND_TEST_CONTENT_DIR);
+    ASSERT_TRUE(rules.ok());
+    for (int level = 1; level <= 10; ++level) {
+        const auto now = wind::progression::level_up_cost(level, rules.value->levels);
+        const auto next = wind::progression::level_up_cost(level + 1, rules.value->levels);
+        ASSERT_TRUE(now && next);
+        const double growth = static_cast<double>(*next) / static_cast<double>(*now) - 1.0;
+        EXPECT_GE(growth, 0.10) << "level " << level;
+        EXPECT_LT(growth, 0.20) << "level " << level;
+    }
 }
 
 TEST(ProgressionLoader, GoodCurvesPass) {

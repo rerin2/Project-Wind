@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Level-up cost (19d-2 balance)
+- Early levels are cheaper: cost `100 + 10·(L−1) + 2·(L−1)²` (was 40 and 6). Each step grows 10–16 % up to level 16 instead of 46 % on the first one; level 1 → 10 now takes 1,668 runes in all (was 3,564).
+- 1157 CTest tests; `wind_content_validator` reports 0 problems.
+
 ### Phase 19d-1 — whole-game checks
 - Two new crystal queen patterns (decided with the developer): **crystal pillars** rise on a ring around her after 0.9 s of red ground circles (safe hugging her or far away), and when enraged a **chain charge** of three re-aimed charges. Attack files gain optional `ring` and `chain` blocks (loader, validator `ring.burst_fx`, tests). New sound `crystal_burst`, effect `fx/crystal_pillar.json`, pixel pillars with a violet light.
 - Reach check: the content validator now walks every map from every spawn point (`world::reachable_from`, four directions) and reports any exit, spawn point or entity that cannot be reached on foot. The real content has none.
